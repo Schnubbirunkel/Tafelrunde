@@ -67,7 +67,7 @@ Aktualisieren: neuen Stand holen, dann `docker compose pull && docker compose up
 ## Gut zu wissen
 
 - Verborgene Figuren, die SL-Ebene, Geheimtüren und SL-Notizen schickt der Server nicht an Spielende. Was nur im Dunkeln oder unter Nebel liegt, blendet der Browser aus. Wer die Entwicklerwerkzeuge bemüht, könnte es dort finden. Überraschungen deshalb auf „verborgen“ stellen.
-- Tabletop Audio streamt direkt von tabletopaudio.com. Die Klangkulissen stehen unter CC BY-NC-ND 4.0, für private Runden ist das frei. Die Seite lebt von Unterstützung über Patreon. Ist die aktuelle Liste nicht erreichbar, nutzt Tafelrunde eine mitgelieferte mit 313 Titeln.
+- Tabletop Audio streamt direkt von tabletopaudio.com. Verweigert deren Server die Wiedergabe, speichere die Stücke dort mit „Save“ und lade sie im Tabletop-Audio-Fenster hoch, auch mehrere auf einmal. Tafelrunde ordnet sie am Dateinamen zu. Die Klangkulissen stehen unter CC BY-NC-ND 4.0, für private Runden ist das frei. Die Seite lebt von Unterstützung über Patreon. Ist die aktuelle Liste nicht erreichbar, nutzt Tafelrunde eine mitgelieferte mit 313 Titeln.
 - Tafelrunde steht in keiner Verbindung zu den Verlagen der genannten Regelwerke. Die Bögen enthalten nur Wertenamen und Rechenwege, keine Regeltexte.
 
 ## Entwickeln

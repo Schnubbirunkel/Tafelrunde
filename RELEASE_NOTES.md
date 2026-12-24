@@ -1,17 +1,14 @@
-Der Spieltisch läuft jetzt viel flüssiger und lässt sich mit dem Trackpad so bedienen, wie man es erwartet.
+Tabletop Audio lässt sich jetzt auch mit gespeicherten Dateien nutzen, falls deren Server das direkte Abspielen verweigert.
 
-![Spielleitung](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/tisch-spielleitung.png)
+- Stücke auf tabletopaudio.com mit „Save“ speichern und im Tabletop-Audio-Fenster hochladen, auch mehrere auf einmal. Tafelrunde erkennt sie am Dateinamen und stellt vorhandene Stücke in der Runde auf die Datei um, auch die der Demo-Runde.
+- Verweigerte Stücke zeigen eine verständliche Meldung mit Knopf zum Hochladen. Die Sekundenanzeige läuft dabei nicht mehr weiter.
+- Beim Beenden einer Vorschau erscheint keine falsche Fehlermeldung mehr.
 
-- Zoomen und Verschieben ruckeln nicht mehr: Licht, Schatten und Nebel werden nur noch berechnet, wenn sich auf der Karte etwas ändert
-- Trackpad: Wischen mit zwei Fingern verschiebt die Karte, Pinch zoomt. Das Mausrad zoomt weiterhin, jetzt mit weichem Übergang
-- Unter „Einstellungen“, „Nur für mich“ lässt sich festlegen, ob Mausrad und Trackpad verschieben oder zoomen
-- Die Karte kann nicht mehr aus dem Bild rutschen
-- Auf langsamen Geräten sinkt die Auflösung, solange sich die Karte bewegt, im Stand ist sie wieder voll
-- Die Knöpfe „Geräusch“ und „Verborgenes erkennen“ sind weg, auch aus schon angelegten Demo-Runden
+![Tabletop Audio](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/tabletop-audio.png)
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** Zooming and panning the table is much smoother, because light, shadows and fog are only recalculated when something on the map changes. On a trackpad, two fingers pan and pinch zooms; the mouse wheel still zooms, and you can change this in your settings. The “Noise” and “Spot Hidden” buttons are gone, including from existing demo games.
+**English:** Tabletop Audio now also works with saved files, in case their server refuses direct playback. Save tracks on tabletopaudio.com and upload them in the Tabletop Audio window, several at once if you like; Tafelrunde matches them by file name and switches existing tracks over. Refused tracks show a clear message with an upload button, and their clock no longer keeps running. Stopping a preview no longer shows a false error.

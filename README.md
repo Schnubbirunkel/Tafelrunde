@@ -52,7 +52,7 @@ Database and uploads live in the volume `tafelrunde-data`. For a full backup, st
 ## Good to know
 
 - Hidden tokens, the GM layer, secret doors and GM notes are never sent to players. Things that are merely in the dark or under fog are hidden by the browser and could be found with developer tools. Mark surprises as hidden.
-- Tabletop Audio streams directly from tabletopaudio.com. Its ambiences are CC BY-NC-ND 4.0, free for private games. Please consider supporting it on Patreon. If the live list is unavailable, a bundled list of 313 titles is used.
+- Tabletop Audio streams directly from tabletopaudio.com. If their server refuses playback, save the tracks there with “Save” and upload them in the Tabletop Audio window, several at once if you like. Tafelrunde matches them by file name. Its ambiences are CC BY-NC-ND 4.0, free for private games. Please consider supporting it on Patreon. If the live list is unavailable, a bundled list of 313 titles is used.
 - Tafelrunde is not affiliated with the publishers of the game systems mentioned. The sheets contain stat names and arithmetic only, no rules text.
 
 ## Development

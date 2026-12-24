@@ -1,7 +1,7 @@
 name: tafelrunde
 services:
   tafelrunde:
-    image: ghcr.io/schnubbirunkel/tafelrunde:1.0.0
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.2.1
     container_name: tafelrunde
     restart: unless-stopped
     network_mode: bridge
@@ -66,7 +66,7 @@ x-casaos:
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tabletop-audio.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/startseite.png
   category: Games
-  version: "1.0.0"
+  version: "1.2.1"
   architectures:
     - amd64
     - arm64
@@ -97,5 +97,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Much smoother zooming and panning. On a trackpad, two fingers pan and pinch zooms. The “Noise” and “Spot Hidden” buttons are gone."
-    de_DE: "Zoomen und Verschieben laufen viel flüssiger. Auf dem Trackpad verschieben zwei Finger die Karte, Pinch zoomt. Die Knöpfe „Geräusch“ und „Verborgenes erkennen“ sind weg."
+    en_US: "Tabletop Audio: upload saved tracks, matched automatically; clear message when a track is refused."
+    de_DE: "Tabletop Audio: gespeicherte Stücke hochladen, automatisch zugeordnet; klare Meldung, wenn ein Stück verweigert wird."
