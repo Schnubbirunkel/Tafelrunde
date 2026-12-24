@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New map editor: draw dungeons, caves and houses in the browser or roll them, then put them on the table with one click, including walls, doors and lights.",
+  "release_note": "The AI helper now puts sound scenes together: describe a scene, preview and swap the suggested music, ambience and effects, save it and start it with one click. Needs your own OpenAI API key.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86417107,
-    "arm64": 86035536
+    "amd64": 86420160,
+    "arm64": 86038569
   }
 }
