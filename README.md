@@ -1,0 +1,65 @@
+# Tafelrunde
+
+[Deutsch](README.de.md)
+
+A virtual tabletop for pen & paper games that runs as a single Docker container on your own server. Anyone with an account can host games. No video or voice chat.
+
+![The table as the GM sees it](docs/tisch-spielleitung.png)
+
+| Player: only what their token sees | Character sheet |
+|---|---|
+| ![Player view](docs/tisch-spielerin.png) | ![Character sheet](docs/charakterbogen.png) |
+
+![Tabletop Audio](docs/tabletop-audio.png)
+
+## Getting started
+
+```sh
+git clone https://github.com/Schnubbirunkel/Tafelrunde.git
+cd Tafelrunde
+docker compose up -d
+```
+
+This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker builds it from the folder. Then open `http://<server>:8420`. The first account you create manages the server, so create it before you make the address public. The start page offers a demo game to try everything.
+
+**Reachable from outside:** create a public hostname in Cloudflare Tunnel with the service `http://<server-ip>:8420`. Uploads are sent in 8 MB pieces and stay below Cloudflare's 100 MB limit. Any other reverse proxy must allow WebSockets and pass on the `Host` and `X-Forwarded-Proto` headers.
+
+## Features
+
+- **Map:** scenes with images or animated maps (MP4, WebM), square and hex grids, grid matching, four layers, drawing, text, ruler with waypoints, area templates, pings, weather, map pins, split parties
+- **Light and fog:** dynamic lighting with walls, doors, secret doors, windows and curtains, darkvision, coloured and flickering lights, explored areas, manual fog, player preview
+- **Tokens:** three bars linked to the sheet, 28 conditions, auras, light, elevation, over 60 built-in tokens
+- **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls. `/help` lists all commands
+- **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
+- **Music:** Tabletop Audio with search, uploads, web addresses, YouTube; playlists, soundboard, layered tracks, in sync for everyone
+- **More:** handouts, initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `REGISTRATION` | `invite` | `open`: anyone, `invite`: invite link only, `closed`: only you create accounts |
+| `MAX_UPLOAD_MB` | `500` | largest file |
+| `QUOTA_MB` | `0` | storage per account, 0 is unlimited |
+| `PORT`, `DATA_DIR` | `8080`, `/data` | inside the container |
+
+Database and uploads live in the volume `tafelrunde-data`. For a full backup, stop the container and copy the volume.
+
+## Good to know
+
+- Hidden tokens, the GM layer, secret doors and GM notes are never sent to players. Things that are merely in the dark or under fog are hidden by the browser and could be found with developer tools. Mark surprises as hidden.
+- Tabletop Audio streams directly from tabletopaudio.com. Its ambiences are CC BY-NC-ND 4.0, free for private games. Please consider supporting it on Patreon. If the live list is unavailable, a bundled list of 313 titles is used.
+- Tafelrunde is not affiliated with the publishers of the game systems mentioned. The sheets contain stat names and arithmetic only, no rules text.
+
+## Development
+
+```sh
+npm install
+npm run build && npm start    # http://localhost:8080
+npm run dev                   # client with hot reload, server must be running
+npm test
+```
+
+Node 22.13 or newer. Server: Express, ws, Node's built-in SQLite. Client: Preact, Canvas, three.js, cannon-es, pdf.js. Icons: Lucide. Licence: MIT.
+
+The bundled track list (`server/tta-index.json`) holds titles, keywords and addresses from [Tabletop Audio](https://tabletopaudio.com), based on [rsek/tabletop-audio-tracks](https://github.com/rsek/tabletop-audio-tracks). It is not covered by the MIT licence.

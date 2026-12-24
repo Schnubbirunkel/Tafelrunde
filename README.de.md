@@ -1,0 +1,75 @@
+# Tafelrunde
+
+[English](README.md)
+
+Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf dem eigenen Server. Jeder mit Konto kann eigene Runden leiten. Kein Video- und kein Sprachchat.
+
+![Der Tisch aus Sicht der Spielleitung](docs/tisch-spielleitung.png)
+
+| Spielerin: nur, was ihre Figur sieht | Charakterbogen |
+|---|---|
+| ![Sicht der Spielerin](docs/tisch-spielerin.png) | ![Charakterbogen](docs/charakterbogen.png) |
+
+![Tabletop Audio](docs/tabletop-audio.png)
+
+## Starten
+
+```sh
+git clone https://github.com/Schnubbirunkel/Tafelrunde.git
+cd Tafelrunde
+docker compose up -d
+```
+
+Das lädt das fertige Image für x86 und ARM. Ist es nicht erreichbar, baut Docker es selbst aus dem Ordner. Danach `http://<server>:8420` öffnen. Das erste Konto, das du anlegst, verwaltet den Server. Leg es an, bevor du die Adresse öffentlich machst. Auf der Startseite gibt es eine Demo-Runde zum Ausprobieren.
+
+**ZimaOS und CasaOS:** Ordner auf den Server kopieren, per SSH hineinwechseln und den Befehl von oben ausführen.
+
+**Von außen erreichbar:** Im Cloudflare Tunnel einen Public Hostname mit dem Dienst `http://<server-ip>:8420` anlegen. WebSockets laufen dort ohne weitere Einstellung. Uploads gehen in 8-MB-Stücken raus und stoßen daher nicht an Cloudflares 100-MB-Grenze. Bei einem anderen Reverse Proxy müssen WebSockets erlaubt und die Kopfzeilen `Host` und `X-Forwarded-Proto` durchgereicht werden.
+
+## Was drin ist
+
+**Karte:** Szenen mit Bildern oder animierten Karten (MP4, WebM), Quadrat- und Hexraster, Raster auf der Karte aufziehen, vier Ebenen, Zeichnen, Text, Messen mit Wegpunkten, Schablonen für Wirkungsbereiche, Ping und Zeigespur, Wetter, Notiznadeln. Spielende lassen sich einzeln auf verschiedene Szenen verteilen.
+
+**Licht und Nebel:** Dynamisches Licht mit Wänden, Türen, Geheimtüren, Fenstern und Vorhängen, Dunkelsicht, farbige und flackernde Lichtquellen, Entdecktes bleibt sichtbar. Dazu Nebel zum Aufdecken von Hand. Die Spielleitung kann sich die Ansicht der Spielenden zeigen lassen.
+
+**Figuren:** Bis zu drei Balken, mit dem Bogen verbunden, 28 Zustände, Auren, Licht, Höhe, Drehung, Größe. Über 60 fertige Spielsteine ohne Upload.
+
+**Würfel:** 3D-Würfel mit Physik für alle sichtbar, über Knöpfe oder Chat. Gewürfelt wird auf dem Server. Behalten, streichen, explodieren, neu würfeln, Erfolge zählen, verdeckte und blinde Würfe, Proben für Cthulhu, Delta Green und DSA. `/help` im Chat zeigt alles.
+
+**Charakterbögen:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5 und ein freier Bogen. Eigene Bögen als PDF oder Bild hochladen, PDF-Formularfelder direkt ausfüllen und ausgefüllt herunterladen. Baukasten für ganz eigene Bögen mit Formeln und Würfen.
+
+**Musik:** Tabletop Audio mit Suche und Stimmungen, eigene Dateien, Webadressen, YouTube. Playlists, Soundboard, mehrere Stücke gleichzeitig, Überblendung. Alle hören dieselbe Stelle, jeder regelt die eigene Lautstärke.
+
+**Außerdem:** Handouts, Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
+
+## Einstellungen
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `REGISTRATION` | `invite` | `open`: alle, `invite`: nur mit Einladungslink, `closed`: nur du legst Konten an |
+| `MAX_UPLOAD_MB` | `500` | größte Datei |
+| `QUOTA_MB` | `0` | Speicher je Konto, 0 ist unbegrenzt |
+| `PORT`, `DATA_DIR` | `8080`, `/data` | im Container |
+
+Alles liegt im Volume `tafelrunde-data`: Datenbank und Uploads. Für eine vollständige Sicherung den Container stoppen und das Volume kopieren. Einzelne Runden sicherst du in der Oberfläche als ZIP.
+
+Aktualisieren: neuen Stand holen, dann `docker compose pull && docker compose up -d`. Wer selbst baut: `docker compose up -d --build`.
+
+## Gut zu wissen
+
+- Verborgene Figuren, die SL-Ebene, Geheimtüren und SL-Notizen schickt der Server nicht an Spielende. Was nur im Dunkeln oder unter Nebel liegt, blendet der Browser aus. Wer die Entwicklerwerkzeuge bemüht, könnte es dort finden. Überraschungen deshalb auf „verborgen“ stellen.
+- Tabletop Audio streamt direkt von tabletopaudio.com. Die Klangkulissen stehen unter CC BY-NC-ND 4.0, für private Runden ist das frei. Die Seite lebt von Unterstützung über Patreon. Ist die aktuelle Liste nicht erreichbar, nutzt Tafelrunde eine mitgelieferte mit 313 Titeln.
+- Tafelrunde steht in keiner Verbindung zu den Verlagen der genannten Regelwerke. Die Bögen enthalten nur Wertenamen und Rechenwege, keine Regeltexte.
+
+## Entwickeln
+
+```sh
+npm install
+npm run build && npm start    # http://localhost:8080
+npm run dev                   # Oberfläche mit Neuladen, Server muss laufen
+npm test
+```
+
+Node 22.13 oder neuer. Server: Express, ws, SQLite aus Node. Oberfläche: Preact, Canvas, three.js, cannon-es, pdf.js. Symbole: Lucide. Lizenz: MIT.
+
+Die mitgelieferte Titelliste (`server/tta-index.json`) enthält Titel, Stichwörter und Adressen von [Tabletop Audio](https://tabletopaudio.com), zusammengestellt nach [rsek/tabletop-audio-tracks](https://github.com/rsek/tabletop-audio-tracks). Sie gehört nicht zur MIT-Lizenz.

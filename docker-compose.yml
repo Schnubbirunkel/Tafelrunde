@@ -1,0 +1,22 @@
+services:
+  tafelrunde:
+    image: ghcr.io/schnubbirunkel/tafelrunde:latest
+    build: .                   # Rückfall, falls das Image nicht ladbar ist / fallback
+    container_name: tafelrunde
+    restart: unless-stopped
+    init: true
+    ports:
+      - "8420:8080"            # links frei wählbar / left side: any free port
+    volumes:
+      - tafelrunde-data:/data  # Datenbank und Uploads / database and uploads
+    environment:
+      TZ: Europe/Berlin
+      # Wer darf Konten anlegen: open, invite (nur mit Einladungslink), closed
+      REGISTRATION: invite
+      # Größte Datei in MB / largest file in MB
+      MAX_UPLOAD_MB: 500
+      # Speicher je Konto in MB, 0 = ohne Grenze / storage per account, 0 = unlimited
+      QUOTA_MB: 0
+
+volumes:
+  tafelrunde-data:

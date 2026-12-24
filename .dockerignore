@@ -1,0 +1,9 @@
+node_modules
+client/dist
+client/public/pdf
+data
+.git
+docs
+test
+*.log
+.env

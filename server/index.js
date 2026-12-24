@@ -1,0 +1,274 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import express from 'express'
+import { WebSocketServer } from 'ws'
+import { zip, unzipSync, strToU8, strFromU8 } from 'fflate'
+import { db, get, all, run, tx, kvGet, kvSet, newId, ID_RE, inviteCode, hashPass, checkPass, newSession, sessionUser, dropSession, role, createGame, putDoc, assetPath, DATA } from './db.js'
+import { room, rooms, flushAll } from './room.js'
+import { ttaTracks } from './tta.js'
+import { seedDemo } from './demo.js'
+
+const PORT = +(process.env.PORT || 8080)
+const MAX_UPLOAD = +(process.env.MAX_UPLOAD_MB || 500) * 1048576
+const QUOTA = +(process.env.QUOTA_MB || 0) * 1048576
+const registration = () => kvGet('registration', process.env.REGISTRATION || 'invite') // open | invite | closed
+const app = express()
+app.set('trust proxy', process.env.TRUST_PROXY === '0' ? false : true)
+app.disable('x-powered-by')
+
+const DIST = new URL('../client/dist/', import.meta.url).pathname
+app.use((q, r, n) => {
+  r.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' blob: https: http:; font-src 'self' data:; connect-src 'self' ws: wss: blob: data:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" })
+  n()
+})
+app.get('/healthz', (q, r) => r.send('ok'))
+
+const cookie = (q) => /(?:^|;\s*)tr=([\w-]+)/.exec(q.headers.cookie || '')?.[1]
+const setCookie = (q, r, t) => r.cookie('tr', t, { httpOnly: true, sameSite: 'lax', secure: q.secure, maxAge: 90 * 864e5, path: '/' })
+class Fail extends Error { constructor(code, msg) { super(msg); this.code = code } }
+const api = express.Router()
+api.use((q, r, n) => {
+  // a custom header cannot be sent cross-site without CORS, which is never granted
+  if (q.method !== 'GET' && q.get('x-tr') !== '1') return r.status(403).json({ error: 'forbidden' })
+  q.user = sessionUser(cookie(q)); r.set('Cache-Control', 'no-store'); n()
+})
+const raw = express.raw({ type: () => true, limit: '20mb' }), json = express.json({ limit: '10mb' })
+api.use((q, r, n) => (q.path.endsWith('/chunk') ? raw : json)(q, r, n))
+const auth = (q, r, n) => (q.user ? n() : r.status(401).json({ error: 'Bitte anmelden|Please sign in' }))
+const admin = (q, r, n) => (q.user?.admin ? n() : r.status(403).json({ error: 'Nur für die Verwaltung|Administrators only' }))
+const W = (f) => async (q, r, n) => { try { const x = await f(q, r); if (!r.headersSent) r.json(x ?? { ok: true }) } catch (e) { n(e) } }
+
+/* -------------------------------------------------------------- accounts */
+const tries = new Map()
+function throttle(key, max = 10) {
+  const now = Date.now(), t = tries.get(key) || { n: 0, at: now }
+  if (now - t.at > 9e5) { t.n = 0; t.at = now }
+  if (t.n >= max) throw new Fail(429, 'Zu viele Versuche. Warte 15 Minuten|Too many attempts. Wait 15 minutes')
+  t.n++; tries.set(key, t); if (tries.size > 5000) tries.clear()
+}
+const cleanName = (s) => { const n = String(s || '').trim().replace(/\s+/g, ' ').slice(0, 40); if (n.length < 2) throw new Fail(400, 'Der Name braucht mindestens 2 Zeichen|The name needs at least 2 characters'); return n }
+const cleanPass = (p) => { if (String(p || '').length < 8) throw new Fail(400, 'Das Passwort braucht mindestens 8 Zeichen|The password needs at least 8 characters'); return String(p) }
+const gameByInvite = (code) => code && get('SELECT * FROM games WHERE invite=?', String(code).toUpperCase())
+const joinable = (g) => g && !JSON.parse(g.data).locked
+const COLORS = ['#ff7a59', '#4cc9a4', '#5aa9ff', '#ffbe3d', '#c58bff', '#ff6f9f', '#9bd44a', '#43c6db', '#f2905a', '#8f9bff']
+const addUser = (name, pass, guest) => {
+  if (get('SELECT 1 FROM users WHERE name=?', name)) throw new Fail(409, 'Dieser Name ist schon vergeben|This name is already taken')
+  const id = newId('u'), first = !get('SELECT 1 FROM users WHERE guest=0')
+  const n = get('SELECT count(*) c FROM users').c
+  run('INSERT INTO users VALUES(?,?,?,?,?,?,?)', id, name, pass ? hashPass(pass) : null, guest ? 1 : 0, first && !guest ? 1 : 0, JSON.stringify({ color: COLORS[n % COLORS.length] }), Date.now())
+  return id
+}
+const joinGame = (g, uid) => { if (!role(g.id, uid)) { run('INSERT INTO members VALUES(?,?,?,?)', g.id, uid, 'player', Date.now()); rooms.get(g.id)?.presence() } }
+
+api.get('/me', W((q) => ({ user: q.user, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
+api.post('/register', W((q, r) => {
+  const { name, pass, invite } = q.body, first = !get('SELECT 1 FROM users WHERE guest=0'), g = gameByInvite(invite)
+  if (!first && registration() !== 'open' && !(registration() === 'invite' && joinable(g))) throw new Fail(403, 'Ein neues Konto geht hier nur über den Einladungslink einer Runde|New accounts need an invite link to a game')
+  throttle('reg' + q.ip, 20)
+  const id = addUser(cleanName(name), cleanPass(pass)); if (joinable(g)) joinGame(g, id)
+  setCookie(q, r, newSession(id)); return { game: g?.id }
+}))
+api.post('/login', W((q, r) => {
+  const u = get('SELECT * FROM users WHERE name=? AND guest=0', String(q.body.name || '').trim())
+  const key = 'login' + q.ip + String(q.body.name).toLowerCase(); throttle(key)
+  if (!u || !checkPass(q.body.pass || '', u.pass)) throw new Fail(401, 'Name oder Passwort stimmt nicht|Wrong name or password')
+  tries.delete(key); const g = gameByInvite(q.body.invite); if (joinable(g)) joinGame(g, u.id)
+  setCookie(q, r, newSession(u.id)); return { game: g?.id }
+}))
+api.post('/guest', W((q, r) => {
+  const g = gameByInvite(q.body.invite)
+  if (!joinable(g) || !JSON.parse(g.data).allowGuests) throw new Fail(403, 'Diese Runde lässt keine Gäste zu|This game does not allow guests')
+  throttle('guest' + q.ip, 20)
+  const id = addUser(cleanName(q.body.name), null, true); joinGame(g, id); setCookie(q, r, newSession(id)); return { game: g.id }
+}))
+api.post('/logout', W((q, r) => { dropSession(cookie(q)); r.clearCookie('tr') }))
+api.patch('/me', auth, W((q) => {
+  const b = q.body, u = get('SELECT * FROM users WHERE id=?', q.user.id)
+  if (b.pass) {
+    if (u.pass && !checkPass(b.old || '', u.pass)) throw new Fail(403, 'Das bisherige Passwort stimmt nicht|The current password is wrong')
+    run('UPDATE users SET pass=?, guest=0 WHERE id=?', hashPass(cleanPass(b.pass)), u.id) // turns a guest into a full account
+  }
+  if (b.name && b.name !== u.name) { const n = cleanName(b.name), o = get('SELECT id FROM users WHERE name=?', n); if (o && o.id !== u.id) throw new Fail(409, 'Dieser Name ist schon vergeben|This name is already taken'); run('UPDATE users SET name=? WHERE id=?', n, u.id) }
+  if (b.settings) run('UPDATE users SET settings=? WHERE id=?', JSON.stringify({ ...JSON.parse(u.settings), ...b.settings }).slice(0, 20000), u.id)
+  for (const rm of rooms.values()) for (const c of rm.clients) if (c.uid === u.id) { if (b.name) c.name = cleanName(b.name); rm.presence() }
+}))
+
+/* ----------------------------------------------------------------- games */
+const mustGm = (q) => { const g = get('SELECT * FROM games WHERE id=?', q.params.id); if (!g) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists'); if (role(g.id, q.user.id) !== 'gm') throw new Fail(403, 'Nur für die Spielleitung|GM only'); return g }
+const canHost = (q) => { if (q.user.guest) throw new Fail(403, 'Lege in deinem Profil ein Passwort fest, um eigene Runden zu leiten|Set a password in your profile to host your own games') }
+api.get('/games', auth, W((q) => all('SELECT g.*, m.role FROM games g JOIN members m ON m.game_id=g.id WHERE m.user_id=? ORDER BY g.updated DESC', q.user.id).map(g => {
+  const d = JSON.parse(g.data)
+  return { id: g.id, name: g.name, role: g.role, owner: g.owner, system: d.system, img: d.img, desc: d.desc, updated: g.updated, invite: g.role === 'gm' ? g.invite : undefined, members: all('SELECT u.id,u.name,u.settings,m.role FROM members m JOIN users u ON u.id=m.user_id WHERE m.game_id=? ORDER BY m.joined', g.id).map(m => ({ id: m.id, name: m.name, role: m.role, color: JSON.parse(m.settings).color, online: [...(rooms.get(g.id)?.clients || [])].some(c => c.uid === m.id) })) }
+})))
+api.post('/games', auth, W((q) => {
+  canHost(q); const name = String(q.body.name || '').trim().slice(0, 100) || 'Neue Runde'
+  const id = createGame(q.user.id, name, { system: String(q.body.system || 'free') })
+  if (q.body.demo) seedDemo(id, q.user.id, q.body.lang === 'en' ? 1 : 0)
+  return { id }
+}))
+api.delete('/games/:id', auth, W((q) => { const g = mustGm(q); if (g.owner !== q.user.id) throw new Fail(403, 'Nur wer die Runde angelegt hat, kann sie löschen|Only the creator can delete the game'); const rm = rooms.get(g.id); if (rm) { rm.dirty.clear(); rm.gone.clear(); clearTimeout(rm.saveT); for (const t of rm.timers.values()) clearTimeout(t); rm.cast({ t: 'kicked' }); rooms.delete(g.id) } run('DELETE FROM games WHERE id=?', g.id) }))
+api.post('/games/:id/invite', auth, W((q) => { const g = mustGm(q), code = inviteCode(); run('UPDATE games SET invite=? WHERE id=?', code, g.id); const rm = rooms.get(g.id); if (rm) { rm.invite = code; rm.setData({}) } return { invite: code } }))
+api.patch('/games/:id/members/:uid', auth, W((q) => {
+  const g = mustGm(q); if (q.params.uid === g.owner) throw new Fail(400, 'Die Rolle der Gründerin oder des Gründers bleibt SL|The creator always stays GM')
+  run('UPDATE members SET role=? WHERE game_id=? AND user_id=?', q.body.role === 'gm' ? 'gm' : 'player', g.id, q.params.uid)
+  const rm = rooms.get(g.id); if (rm) { for (const c of rm.clients) if (c.uid === q.params.uid) c.send({ t: 'reload' }); rm.presence() }
+}))
+api.delete('/games/:id/members/:uid', auth, W((q) => {
+  const g = get('SELECT * FROM games WHERE id=?', q.params.id); if (!g) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists')
+  if (q.params.uid !== q.user.id) mustGm(q)
+  if (q.params.uid === g.owner) throw new Fail(400, 'Wer die Runde angelegt hat, kann sie nur löschen|The creator can only delete the game')
+  run('DELETE FROM members WHERE game_id=? AND user_id=?', g.id, q.params.uid)
+  const rm = rooms.get(g.id); if (rm) { for (const c of rm.clients) if (c.uid === q.params.uid) { c.send({ t: 'kicked' }); c.ws.close() } rm.presence() }
+}))
+api.get('/join/:code', W((q) => { const g = gameByInvite(q.params.code); if (!joinable(g)) throw new Fail(404, 'Dieser Einladungslink gilt nicht mehr. Bitte die Spielleitung um einen neuen|This invite link is no longer valid. Ask the GM for a new one'); const d = JSON.parse(g.data); return { id: g.id, name: g.name, img: d.img, guests: d.allowGuests, member: !!(q.user && role(g.id, q.user.id)) } }))
+api.post('/join/:code', auth, W((q) => { const g = gameByInvite(q.params.code); if (!joinable(g)) throw new Fail(404, 'Dieser Einladungslink gilt nicht mehr|This invite link is no longer valid'); joinGame(g, q.user.id); return { id: g.id } }))
+
+/* export, import, duplicate: all ids are rewritten, so copies never collide */
+function dump(gid) {
+  rooms.get(gid)?.flush()
+  const g = get('SELECT * FROM games WHERE id=?', gid)
+  return { format: 'tafelrunde', v: 1, name: g.name, data: JSON.parse(g.data), docs: all('SELECT data FROM docs WHERE game_id=?', gid).map(r => JSON.parse(r.data)) }
+}
+function load(json, uid, keepAssets, name) {
+  const map = new Map()
+  const text = JSON.stringify(json).replace(ID_RE, (id) => { if (id[0] === 'a' && keepAssets) return id; if (!map.has(id)) map.set(id, newId(id[0])); return map.get(id) })
+  const j = JSON.parse(text)
+  if (j.format !== 'tafelrunde' || !Array.isArray(j.docs)) throw new Fail(400, 'Das ist kein Tafelrunde-Export|This is not a Tafelrunde export')
+  const gid = tx(() => { const id = createGame(uid, name || j.name, { ...j.data, assign: {} }); for (const d of j.docs) if (/^d_[0-9a-f]{16}$/.test(d?.id) && typeof d.type === 'string') putDoc(id, { ...d, ...(d.type === 'track' ? { play: { on: false } } : {}) }); return id })
+  return { gid, map }
+}
+api.post('/games/:id/duplicate', auth, W((q) => { canHost(q); const g = mustGm(q); return { id: load(dump(g.id), q.user.id, true, g.name + ' (Kopie)').gid } }))
+api.get('/games/:id/export', auth, W(async (q, r) => {
+  const g = mustGm(q), d = dump(g.id), ids = [...new Set(JSON.stringify(d).match(/\ba_[0-9a-f]{16}\b/g) || [])]
+  const files = { 'game.json': strToU8(JSON.stringify(d)) }, meta = {}
+  for (const id of ids) {
+    const a = get('SELECT * FROM assets WHERE id=? AND ready=1', id); if (!a || !fs.existsSync(assetPath(id))) continue
+    meta[id] = { name: a.name, kind: a.kind, mime: a.mime, size: a.size, folder: a.folder, meta: JSON.parse(a.meta) }
+    files['assets/' + id] = [await fs.promises.readFile(assetPath(id)), { level: 0 }]
+    if (fs.existsSync(assetPath(id) + '.t')) files['assets/' + id + '.t'] = [await fs.promises.readFile(assetPath(id) + '.t'), { level: 0 }]
+  }
+  files['assets.json'] = strToU8(JSON.stringify(meta))
+  const buf = await new Promise((ok, no) => zip(files, { level: 6 }, (e, b) => (e ? no(e) : ok(b))))
+  r.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(g.name.replace(/[^\p{L}\p{N} _-]/gu, '') || 'Runde')}.zip` }).send(Buffer.from(buf))
+}))
+api.post('/import', auth, W((q) => {
+  canHost(q); const a = get('SELECT * FROM assets WHERE id=? AND user_id=? AND ready=1', q.body.asset, q.user.id); if (!a) throw new Fail(404, 'Datei nicht gefunden|File not found')
+  try {
+    let z; try { z = unzipSync(fs.readFileSync(assetPath(a.id))); z['game.json'].length } catch { throw new Fail(400, 'Das ist kein Tafelrunde-Export|This is not a Tafelrunde export') }
+    const { gid, map } = load(JSON.parse(strFromU8(z['game.json'])), q.user.id, false), meta = JSON.parse(strFromU8(z['assets.json'] || strToU8('{}')))
+    for (const [old, m] of Object.entries(meta)) {
+      const id = map.get(old), f = z['assets/' + old]; if (!id || !f || !MIME[m.mime]) continue
+      fs.writeFileSync(assetPath(id), f); const t = z['assets/' + old + '.t']; if (t) fs.writeFileSync(assetPath(id) + '.t', t)
+      run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,1,?)', id, q.user.id, gid, String(m.name), MIME[m.mime], m.mime, f.length, String(m.folder || ''), JSON.stringify(m.meta || {}), Date.now())
+    }
+    return { id: gid }
+  } finally { delAsset(a.id) }
+}))
+
+/* ---------------------------------------------------------------- assets */
+const MIME = { 'image/png': 'image', 'image/jpeg': 'image', 'image/webp': 'image', 'image/gif': 'image', 'image/avif': 'image', 'image/svg+xml': 'image', 'video/mp4': 'video', 'video/webm': 'video', 'audio/mpeg': 'audio', 'audio/ogg': 'audio', 'audio/wav': 'audio', 'audio/webm': 'audio', 'audio/flac': 'audio', 'audio/mp4': 'audio', 'audio/aac': 'audio', 'application/pdf': 'pdf', 'application/zip': 'zip' }
+const EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac', pdf: 'application/pdf', zip: 'application/zip' }
+const delAsset = (id) => { run('DELETE FROM assets WHERE id=?', id); for (const s of ['', '.t']) fs.rmSync(assetPath(id) + s, { force: true }) }
+const assetOut = (a) => ({ id: a.id, name: a.name, kind: a.kind, size: a.size, folder: a.folder, meta: JSON.parse(a.meta), mine: a.mine, created: a.created })
+const myAsset = (q) => { const a = get('SELECT * FROM assets WHERE id=?', q.params.id); if (!a || (a.user_id !== q.user.id && role(a.game_id, q.user.id) !== 'gm')) throw new Fail(404, 'Datei nicht gefunden|File not found'); return a }
+api.get('/assets', auth, W((q) => {
+  const g = String(q.query.game || ''), gm = g && role(g, q.user.id) === 'gm'
+  return all("SELECT *, (user_id=?) mine FROM assets WHERE ready=1 AND kind!='zip' AND (user_id=? OR (?=1 AND game_id=?)) ORDER BY created DESC", q.user.id, q.user.id, gm ? 1 : 0, g).map(assetOut)
+}))
+api.post('/assets', auth, W((q) => {
+  const { name, size, folder, game } = q.body, ext = String(name).split('.').pop().toLowerCase(), mime = EXT[ext]
+  if (!mime) throw new Fail(400, `Dieses Dateiformat geht nicht: .${ext}|Unsupported file type: .${ext}`)
+  if (!(size > 0) || size > MAX_UPLOAD) throw new Fail(413, `Die Datei ist zu groß (höchstens ${MAX_UPLOAD / 1048576} MB)|The file is too large (max ${MAX_UPLOAD / 1048576} MB)`)
+  if (QUOTA && !q.user.admin && (get('SELECT sum(size) s FROM assets WHERE user_id=?', q.user.id).s || 0) + size > QUOTA) throw new Fail(413, 'Dein Speicherplatz ist voll. Lösche alte Dateien|Your storage is full. Delete old files')
+  const id = newId('a')
+  run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,0,?)', id, q.user.id, game && role(game, q.user.id) ? game : null, String(name).slice(0, 200), MIME[mime], mime, Math.floor(size), String(folder || '').slice(0, 200), '{}', Date.now())
+  fs.writeFileSync(assetPath(id), ''); return { id }
+}))
+api.put('/assets/:id/chunk', auth, W(async (q) => {
+  const a = myAsset(q); if (a.ready) throw new Fail(409, 'Schon fertig|Already complete')
+  const have = fs.statSync(assetPath(a.id)).size, off = +q.query.o
+  if (off < have) return { have } // repeated chunk after a lost response
+  if (off !== have || have + q.body.length > a.size) throw new Fail(409, 'Upload unterbrochen|Upload interrupted')
+  await fs.promises.appendFile(assetPath(a.id), q.body); return { have: have + q.body.length }
+}))
+api.post('/assets/:id/finish', auth, W((q) => {
+  const a = myAsset(q); if (fs.statSync(assetPath(a.id)).size !== a.size) throw new Fail(409, 'Upload unvollständig|Upload incomplete')
+  const { w, h, dur, thumb } = q.body
+  if (thumb && /^data:image\/(webp|png|jpeg);base64,/.test(thumb)) fs.writeFileSync(assetPath(a.id) + '.t', Buffer.from(thumb.split(',')[1], 'base64'))
+  run('UPDATE assets SET ready=1, meta=? WHERE id=?', JSON.stringify({ w: +w || undefined, h: +h || undefined, dur: +dur || undefined, thumb: !!thumb }), a.id)
+  return assetOut({ ...get('SELECT * FROM assets WHERE id=?', a.id), mine: 1 })
+}))
+api.patch('/assets/:id', auth, W((q) => { const a = myAsset(q); run('UPDATE assets SET name=?, folder=? WHERE id=?', String(q.body.name ?? a.name).slice(0, 200), String(q.body.folder ?? a.folder).slice(0, 200), a.id) }))
+api.delete('/assets/:id', auth, W((q) => delAsset(myAsset(q).id)))
+api.get('/tta', auth, W((q) => ttaTracks(q.query.fresh === '1')))
+
+/* ----------------------------------------------------------------- admin */
+api.get('/admin', admin, W(() => ({
+  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0,
+  users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created'),
+})))
+api.patch('/admin', admin, W((q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration) }))
+api.post('/admin/users', admin, W((q) => ({ id: addUser(cleanName(q.body.name), cleanPass(q.body.pass)) })))
+api.patch('/admin/users/:id', admin, W((q) => {
+  if (q.body.pass) { run('UPDATE users SET pass=?, guest=0 WHERE id=?', hashPass(cleanPass(q.body.pass)), q.params.id); run('DELETE FROM sessions WHERE user_id=?', q.params.id) }
+  if ('admin' in q.body && q.params.id !== q.user.id) run('UPDATE users SET admin=? WHERE id=?', q.body.admin ? 1 : 0, q.params.id)
+}))
+api.delete('/admin/users/:id', admin, W((q) => {
+  if (q.params.id === q.user.id) throw new Fail(400, 'Dein eigenes Konto kannst du hier nicht löschen|You cannot delete your own account here')
+  for (const g of all('SELECT id FROM games WHERE owner=?', q.params.id)) { const rm = rooms.get(g.id); if (rm) { rm.dirty.clear(); rm.gone.clear(); clearTimeout(rm.saveT); rm.cast({ t: 'kicked' }); rooms.delete(g.id) } }
+  for (const rm of rooms.values()) for (const c of rm.clients) if (c.uid === q.params.id) c.ws.close()
+  for (const a of all('SELECT id FROM assets WHERE user_id=?', q.params.id)) delAsset(a.id)
+  run('DELETE FROM users WHERE id=?', q.params.id)
+}))
+api.use((q, r) => r.status(404).json({ error: 'not found' }))
+api.use((e, q, r, n) => {
+  if (!e.code || typeof e.code !== 'number') { if (e.type === 'entity.too.large') e.code = 413; else { console.error(e); return r.status(500).json({ error: 'Auf dem Server ist etwas schiefgegangen|Something went wrong on the server' }) } }
+  r.status(e.code).json({ error: e.message })
+})
+app.use('/api', api)
+
+/* ----------------------------------------------------------------- files */
+app.get('/a/:id{/:t}', (q, r) => {
+  if (!sessionUser(cookie(q))) return r.status(401).end()
+  if (!/^a_[0-9a-f]{16}$/.test(q.params.id)) return r.status(404).end()
+  const a = get('SELECT mime,name FROM assets WHERE id=? AND ready=1', q.params.id), thumb = q.params.t && fs.existsSync(assetPath(q.params.id) + '.t')
+  if (!a) return r.status(404).end()
+  // user content never runs scripts, even when opened directly
+  r.set({ 'Content-Type': thumb ? 'image/webp' : a.mime, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; sandbox", 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.name)}` })
+  r.sendFile(assetPath(q.params.id) + (thumb ? '.t' : ''), { dotfiles: 'allow', cacheControl: false, headers: {} }, (e) => { if (e && !r.headersSent) r.status(404).end() })
+})
+app.use(express.static(DIST, { index: false, setHeaders: (r, p) => { if (p.includes('/assets/')) r.set('Cache-Control', 'public, max-age=31536000, immutable') } }))
+app.use((q, r) => { if (!/^(GET|HEAD)$/.test(q.method) || /\.\w+$/.test(q.path)) return r.status(404).end(); r.set('Cache-Control', 'no-cache').sendFile(path.join(DIST, 'index.html'), (e) => { if (e && !r.headersSent) r.status(503).send('Client not built: npm run build') }) })
+
+/* ------------------------------------------------------------- websocket */
+const server = http.createServer(app)
+const wss = new WebSocketServer({ noServer: true, maxPayload: 12 * 1048576 })
+server.on('upgrade', (q, sock, head) => {
+  const deny = (c) => { sock.write(`HTTP/1.1 ${c}\r\nConnection: close\r\n\r\n`); sock.destroy() }
+  const url = new URL(q.url, 'http://x'); if (url.pathname !== '/ws') return deny('404 Not Found')
+  try { const o = q.headers.origin && new URL(q.headers.origin).host; if (o && o !== q.headers.host && o !== q.headers['x-forwarded-host']) return deny('403 Forbidden') } catch { return deny('403 Forbidden') }
+  const user = sessionUser(cookie(q)), gid = url.searchParams.get('game'), rl = user && role(gid, user.id)
+  if (!user) return deny('401 Unauthorized')
+  if (!rl) return deny('403 Forbidden')
+  wss.handleUpgrade(q, sock, head, (ws) => {
+    const rm = room(gid); if (!rm) return ws.close()
+    const c = { ws, uid: user.id, name: user.name, gm: rl === 'gm', want: url.searchParams.get('scene'), raw: (s) => ws.readyState === 1 && ws.send(s), send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) }
+    let budget = 400, alive = true
+    const tick = setInterval(() => { budget = 400 }, 1000)
+    const ping = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping() }, 25000)
+    ws.on('pong', () => (alive = true))
+    ws.on('message', (d) => { alive = true; if (--budget < 0) return; let m; try { m = JSON.parse(d) } catch { return } try { rm.handle(c, m) } catch (e) { console.error('[ws]', e) } })
+    ws.on('close', () => { clearInterval(tick); clearInterval(ping); rm.leave(c) })
+    ws.on('error', () => {})
+    rm.join(c)
+  })
+})
+// unfinished uploads
+for (const a of all('SELECT id FROM assets WHERE ready=0 AND created<?', Date.now() - 864e5)) delAsset(a.id)
+
+server.listen(PORT, () => console.log(`Tafelrunde läuft auf Port ${PORT}, Daten in ${DATA}`))
+const bye = () => { flushAll(); db.close(); process.exit(0) }
+process.on('SIGTERM', bye); process.on('SIGINT', bye)
+process.on('unhandledRejection', (e) => console.error(e))
