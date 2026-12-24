@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "The 3D dice now roll smoothly, even many at once and on slower devices."
-    de_DE: "Die 3D-Würfel rollen jetzt flüssig, auch viele auf einmal und auf langsameren Geräten."
+    en_US: "Build your own dice and keep them as buttons in the dice bar: d66 with fixed tens and ones, dice pools, dice with your own symbols, texts for results."
+    de_DE: "Eigene Würfel bauen und als Knöpfe in die Würfelleiste legen: W66 mit fester Zehner- und Einerstelle, Würfelpools, Würfel mit eigenen Symbolen, Texte zum Ergebnis."

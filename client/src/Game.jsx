@@ -15,6 +15,7 @@ import { MapEditor, drawing, newMap } from './draw/MapEditor.jsx'
 import { CharWin } from './sheet/Sheet.jsx'
 import { TokenWin } from './sheet/Token.jsx'
 import { DiceTray, DiceStage } from './dice/DiceTray.jsx'
+import { DiceKitHost } from './dice/DiceKit.jsx'
 import { needClick, unlock } from './audio.js'
 
 const TABS = [['chat', 'MessagesSquare', 'Chat|Chat', ChatPanel], ['chars', 'Users', 'Figuren|Characters', CharsPanel], ['journal', 'BookOpenText', 'Handouts|Handouts', JournalPanel], ['maps', 'DraftingCompass', 'Karten zeichnen|Draw maps', MapsPanel], ['rules', 'LibraryBig', 'Regelwerke|Rulebooks', RulesPanel], ['combat', 'Swords', 'Kampf|Combat', CombatPanel], ['audio', 'Music', 'Musik und Geräusche|Music and sounds', AudioPanel], ['kit', 'Spade', 'Makros, Tabellen, Decks|Macros, tables, decks', KitPanel], ['assets', 'Images', 'Bibliothek|Library', AssetsPanel], ['set', 'Settings', 'Einstellungen|Settings', SettingsPanel]]
@@ -38,7 +39,7 @@ export function Game({ id, leave }) {
   }, [id])
   const g = S.game.value; useEffect(() => { document.title = g ? `${g.name} – Tafelrunde` : 'Tafelrunde' }, [g?.name])
   if (!g || !S.me.value) return <div class="loading"><img src="/icon.svg" width="72" height="72" alt="" /><p>{t('Der Tisch wird gedeckt …|Setting the table …')}</p><Btn onClick={leave}>{t('Zurück|Back')}</Btn><Toasts /></div>
-  const tb = S.tab.value, so = S.sideOpen.value, tabs = TABS.filter(x => x[0] !== 'maps' || S.isGm()), P = (tabs.find(x => x[0] === tb) || tabs[0])[3], macros = S.list('macro').filter(m => m.bar).sort(S.cmp), typing = S.isGm()
+  const tb = S.tab.value, so = S.sideOpen.value, tabs = TABS.filter(x => x[0] !== 'maps' || S.isGm()), P = (tabs.find(x => x[0] === tb) || tabs[0])[3], macros = S.list('macro').filter(m => m.bar && !m.die).sort(S.cmp), typing = S.isGm()
   const pick = (k) => { if (tb === k && so) S.sideOpen.value = false; else { S.tab.value = k; S.sideOpen.value = true } }
   return <div class={`game ${so ? 'side-on' : ''}`}>
     <main class="table"><BoardView /><DiceStage /><header class="top"><IBtn i="ArrowLeft" title="Zu deinen Runden|Back to your games" onClick={leave} /><SceneBar /></header><Toolbar />
@@ -52,6 +53,6 @@ export function Game({ id, leave }) {
       {so && <div class="sbody"><h2 class="sh">{t((tabs.find(x => x[0] === tb) || tabs[0])[2])}</h2><Guard key={tb}><P /></Guard></div>}</aside>
     {S.windows.value.map(w => { const C = WINS[w.type]; return C && <Guard key={w.key} w={w}><C w={w} /></Guard> })}
     {drawing.value && S.isGm() && S.get(drawing.value) && <Guard key={drawing.value}><MapEditor id={drawing.value} /></Guard>}
-    <Toasts /><PickHost /><AskHost />
+    <Toasts /><DiceKitHost /><PickHost /><AskHost />
   </div>
 }

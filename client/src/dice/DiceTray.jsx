@@ -3,6 +3,7 @@ import { t } from '../i18n.js'
 import * as S from '../store.js'
 import { Ic, IBtn, Btn, Seg } from '../ui.jsx'
 import { rolling, sendChat } from '../panels/Chat.jsx'
+import { KitButtons } from './DiceKit.jsx'
 import { knock } from '../audio.js'
 
 const SHAPE = { 4: 'M12 3 22 20H2z', 6: 'M4 4h16v16H4z', 8: 'M12 2l9 10-9 10-9-10z', 10: 'M12 2l10 8-3 7-7 5-7-5-3-7z', 12: 'M12 2l9.500 7-3.600 11H6.100L2.500 9z', 20: 'M12 1.500l9 5.200v10.600l-9 5.200-9-5.200V6.700z', '%': 'M12 2a10 10 0 100 20 10 10 0 000-20z' }
@@ -10,13 +11,15 @@ const Die = ({ d }) => <svg viewBox="0 0 24 24" width="34" height="34" aria-hidd
 export function DiceTray() {
   const [p, sp] = useState({}), [mod, sm] = useState(0), [adv, sa] = useState(0), [vis, sv] = useState('all'), [open, so] = useState(false)
   const n = Object.values(p).reduce((a, b) => a + b, 0), add = (d, k) => sp(o => ({ ...o, [d]: Math.max(0, Math.min(40, (o[d] || 0) + k)) }))
+  const pre = { all: '/r', gm: '/gr', blind: '/blind', self: '/sr' }[vis]
   const roll = (single) => {
     const q = single ? { [single]: 1 } : p, e = Object.entries(q).filter(([, k]) => k).map(([d, k]) => (d === '20' && k === 1 && adv ? (adv > 0 ? '2d20kh1' : '2d20kl1') : `${k}d${d}`)).join('+') || (adv ? (adv > 0 ? '2d20kh1' : '2d20kl1') : ''); if (!e) return
-    sendChat(`${{ all: '/r', gm: '/gr', blind: '/blind', self: '/sr' }[vis]} ${e}${mod ? (mod > 0 ? '+' : '') + mod : ''}`); if (!single) sp({})
+    sendChat(`${pre} ${e}${mod ? (mod > 0 ? '+' : '') + mod : ''}`); if (!single) sp({})
   }
   return <div class={`tray ${open ? 'open' : ''}`}>
     {open && <div class="tray-x"><Seg label="Wer sieht den Wurf?|Who sees the roll?" v={vis} on={sv} opts={[['all', 'Alle|Everyone'], ['gm', 'Nur SL|GM only'], ['blind', 'Blind|Blind'], ['self', 'Nur ich|Only me']]} /><Seg label="W20|d20" v={adv} on={sa} opts={[[-1, 'Nachteil|Disadvantage'], [0, 'Normal|Normal'], [1, 'Vorteil|Advantage']]} /><div class="row"><span>{t('Modifikator|Modifier')}</span><IBtn i="Minus" title="Kleiner|Less" onClick={() => sm(mod - 1)} /><b class="modv">{mod > 0 ? '+' : ''}{mod}</b><IBtn i="Plus" title="Größer|More" onClick={() => sm(mod + 1)} /></div></div>}
     <div class="dice">{[4, 6, 8, 10, 12, 20, '%'].map(d => <button type="button" key={d} class="die" title={t('Klick: hinzufügen. Rechtsklick: entfernen. Doppelklick: sofort würfeln|Click: add. Right-click: remove. Double-click: roll now')} aria-label={t('W{d} hinzufügen|Add d{d}', { d })} onClick={() => add(d, 1)} onContextMenu={e => { e.preventDefault(); add(d, -1) }} onDblClick={() => { sp({}); roll(d) }}><Die d={d} />{p[d] > 0 && <b>{p[d]}</b>}</button>)}
+      <i class="dsep" /><KitButtons pre={pre} mod={mod} />
       <button type="button" class="btn pri rollb" disabled={!n && !adv} onClick={() => roll()}>{t('Würfeln|Roll')}{vis !== 'all' && <Ic n="EyeOff" s={14} />}</button>{n > 0 && <IBtn i="X" title="Auswahl leeren|Clear" onClick={() => sp({})} />}<IBtn i="SlidersHorizontal" title="Modifikator, Vorteil, verdeckt|Modifier, advantage, hidden" on={open || !!(mod || adv || vis !== 'all')} onClick={() => so(!open)} /></div>
   </div>
 }

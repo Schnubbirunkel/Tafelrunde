@@ -14,6 +14,8 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 |---|---|
 | ![Karten-Editor](docs/karten-zeichnen.png) | ![Gezeichnete Karte als Szene](docs/karte-im-raum.png) |
 
+![Eigene Würfel bauen](docs/wuerfel.png)
+
 ![Regelwerke und Blade-Runner-Bogen](docs/regelwerke.png)
 
 ![NSC mit der KI-Hilfe entwerfen](docs/ki-hilfe.png)
@@ -55,7 +57,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **Figuren:** Bis zu drei Balken, mit dem Bogen verbunden, 28 Zustände, Auren, Licht, Höhe, Drehung, Größe. Über 60 fertige Spielsteine ohne Upload.
 
-**Würfel:** 3D-Würfel mit Physik für alle sichtbar, über Knöpfe oder Chat. Gewürfelt wird auf dem Server. Behalten, streichen, explodieren, neu würfeln, Erfolge zählen, verdeckte und blinde Würfe, Proben für Cthulhu, Delta Green, DSA, Blade Runner und Cyberpunk. `/help` im Chat zeigt alles.
+**Würfel:** 3D-Würfel mit Physik für alle sichtbar, über Knöpfe oder Chat. Gewürfelt wird auf dem Server. Behalten, streichen, explodieren, neu würfeln, Erfolge zählen, verdeckte und blinde Würfe, Proben für Cthulhu, Delta Green, DSA, Blade Runner und Cyberpunk. Eigene Würfel als Knöpfe in der Leiste: W66 mit fester Zehner- und Einerstelle, Pools, Seiten mit eigenen Symbolen, Texte zum Ergebnis. `/help` im Chat zeigt alles.
 
 **Charakterbögen:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 und ein freier Bogen. Eigene Bögen als PDF oder Bild hochladen, PDF-Formularfelder direkt ausfüllen und ausgefüllt herunterladen. Baukasten für ganz eigene Bögen mit Formeln und Würfen.
 

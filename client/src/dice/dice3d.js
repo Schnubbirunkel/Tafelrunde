@@ -38,7 +38,7 @@ function atlas(labels, color, style) {
   const k = labels.join() + color + style; if (atlases.has(k)) return atlases.get(k)
   const n = Math.ceil(Math.sqrt(labels.length)), cv = document.createElement('canvas'); cv.width = cv.height = n * CELL; const x = cv.getContext('2d'); paint(x, color, style)
   x.fillStyle = lum(color) > 0.55 ? '#14252b' : '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'
-  labels.forEach((l, i) => { const s = l.length > 1 ? 74 : 92; x.font = `700 ${s}px "Bricolage Grotesque Variable",Arial,sans-serif`; const cx = (i % n + 0.5) * CELL, cy = (Math.floor(i / n) + 0.5) * CELL; x.fillText(l, cx, cy + 5); if (l === '6' || l === '9') x.fillRect(cx - 20, cy + 42, 40, 7) })
+  labels.forEach((l, i) => { const s = l.length > 3 ? 150 / l.length : l.length > 2 ? 52 : l.length > 1 ? 74 : 92; x.font = `700 ${s}px "Bricolage Grotesque Variable",Arial,sans-serif`; const cx = (i % n + 0.5) * CELL, cy = (Math.floor(i / n) + 0.5) * CELL; x.fillText(l, cx, cy + 5); if (l === '6' || l === '9') x.fillRect(cx - 20, cy + 42, 40, 7) })
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const r = { tx, n }; atlases.set(k, r); return r
 }
 function d4tex(vlab, color, style) { // each corner shows its own number; the top corner counts
@@ -54,6 +54,10 @@ function spec(d) {
   if (d.u) return [10, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], d.v % 10]
   if (d.s === 2) return [6, ['1', '2', '1', '2', '1', '2'], d.v - 1]
   if (d.s === 3) return [6, ['1', '2', '3', '1', '2', '3'], d.v - 1]
+  if (d.s === 'X') { // own faces, repeated on the next larger solid (a d4 has no readable top face)
+    const n = [6, 8, 10, 12, 20].find(k => k >= d.f.length && !(k % d.f.length)) || [6, 8, 10, 12, 20].find(k => k >= d.f.length)
+    return n ? [n, Array.from({ length: n }, (_, i) => d.f[i % d.f.length].slice(0, 9) || ' '), d.v] : null
+  }
   if (VERTS[d.s]) return [d.s, num(d.s), d.v - 1]
   return null
 }
@@ -84,7 +88,7 @@ export class DiceBox {
 
   /** Rolls dice [{s,v}]; resolves when they lie still. */
   roll(dice, { color = '#ffbe3d', style = 'plain', onHit } = {}) {
-    dice = dice.flatMap(d => (d.s === 100 ? [{ s: 'T', v: Math.floor((d.v % 100) / 10) }, { s: 10, v: d.v % 10 || 10, u: 1 }] : [d])).filter(d => spec(d)).slice(0, 24)
+    dice = dice.flatMap(d => (d.s === 100 ? [{ s: 'T', v: Math.floor((d.v % 100) / 10), c: d.c }, { s: 10, v: d.v % 10 || 10, u: 1, c: d.c }] : [d])).filter(d => spec(d)).slice(0, 24)
     if (!dice.length || this.dead) return Promise.resolve()
     const w = new C.World({ gravity: new C.Vec3(0, 0, -45) }); w.allowSleep = false; w.solver.iterations = 8; w.defaultContactMaterial.friction = 0.18; w.defaultContactMaterial.restitution = 0.42
     // dice meet walls with their real shape and each other as spheres, which is many times faster
@@ -102,8 +106,8 @@ export class DiceBox {
     const metal = style === 'metal', glass = style === 'glass'
     const meshes = dice.map((d, i) => {
       const [kind, labels, idx] = spec(d), s = shape(kind), q = new THREE.Quaternion(...frames.at(-1)[i].slice(3)), up = new V(0, 0, 1); let at, ln
-      if (kind === 4) { const lab = ['1', '2', '3', '4']; let top = 0, best = -9; s.vs.forEach((v, n) => { const z = v.clone().applyQuaternion(q).z; if (z > best) { best = z; top = n } }); [lab[top], lab[idx]] = [lab[idx], lab[top]]; at = d4tex(lab, color, style); ln = [0, 1, 2, 3] }
-      else { let top = 0, best = -9; s.faces.forEach((f, n) => { const z = f.n.clone().applyQuaternion(q).dot(up); if (z > best) { best = z; top = n } }); ln = labels.map((_, n) => n); [ln[top], ln[idx]] = [ln[idx], ln[top]]; at = atlas(labels, color, style) }
+      if (kind === 4) { const lab = ['1', '2', '3', '4']; let top = 0, best = -9; s.vs.forEach((v, n) => { const z = v.clone().applyQuaternion(q).z; if (z > best) { best = z; top = n } }); [lab[top], lab[idx]] = [lab[idx], lab[top]]; at = d4tex(lab, d.c || color, style); ln = [0, 1, 2, 3] }
+      else { let top = 0, best = -9; s.faces.forEach((f, n) => { const z = f.n.clone().applyQuaternion(q).dot(up); if (z > best) { best = z; top = n } }); ln = labels.map((_, n) => n); [ln[top], ln[idx]] = [ln[idx], ln[top]]; at = atlas(labels, d.c || color, style) }
       const pos = [], uv = [], nor = []
       s.faces.forEach((f, n) => { const c = ln[n], cu = (c % at.n + 0.5) / at.n, cv = 1 - (Math.floor(c / at.n) + 0.5) / at.n, k = (kind === 4 ? 55 / 128 : 0.5 / TXT[kind] * 0.55) / at.n; for (let t = 1; t < f.v.length - 1; t++) for (const vi of [f.v[0], f.v[t], f.v[t + 1]]) { const p = s.vs[vi], o = p.clone().sub(f.c); pos.push(p.x, p.y, p.z); nor.push(f.n.x, f.n.y, f.n.z); const lim = 0.49 / at.n; uv.push(cu + Math.max(-lim, Math.min(lim, o.dot(f.right) * k)), cv + Math.max(-lim, Math.min(lim, o.dot(f.up) * k))) } })
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))

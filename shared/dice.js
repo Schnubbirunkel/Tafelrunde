@@ -3,8 +3,16 @@
 //
 //   4d6kh3  2d20kl1  1d20+5  3w6  d%  4dF  5d10>7f1  3d6!  3d6!!  3d6!p
 //   2d6r<2  2d6ro1  1d20cs>19cf<2  {2d6,1d12}kh1  floor(7/2)  1d8[fire]
+//   d66  d666  digits(1d6[tens],1d6[ones])  digitshi() digitslo(): highest or lowest die first
+//   digits0(): all zeros count as 100      2d{hit,hit,shield,-}  d{-1,0,1}: dice with own faces
+//   1d6[#c8372d]: colour of the die
 
 const MAX_DICE = 500
+const HEX = /^#[0-9a-f]{6}$/i, NUMFACE = /^[+-]?\d+(\.\d+)?$/, BLANK = /^[-–—]?$/
+/** Which die is which has to be visible, so tens and ones never share a colour. */
+export const DIGIT_COLORS = ['#c8372d', '#f4efe2', '#2f7fb8', '#3b9a5b']
+const DIGIT_NAMES = ['Einer|Ones', 'Zehner|Tens', 'Hunderter|Hundreds', 'Tausender|Thousands']
+export const digitName = (i, n) => DIGIT_NAMES[n - 1 - i] || ''
 const FUNCS = {
   floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs, sqrt: Math.sqrt,
   min: Math.min, max: Math.max, sign: Math.sign,
@@ -58,8 +66,15 @@ class Parser {
     if (this.take(/\(/)) {
       const e = this.expr()
       if (!this.take(/\)/)) this.fail('Missing )')
-      if (this.peek(/[dw](?=\d|%|f|\()/)) return this.label(this.dice(e))
+      if (this.peek(/[dw](?=\d|%|f|\(|\{)/)) return this.label(this.dice(e))
       return this.label({ t: 'paren', e })
+    }
+    if ((m = this.take(/(digits|ziffern)(hi|lo)?(0)?\s*\(/))) {
+      const items = [this.expr()]
+      while (this.take(/,/)) items.push(this.expr())
+      if (!this.take(/\)/)) this.fail('Missing )')
+      if (items.length > 6) this.fail('Too many digits')
+      return this.label({ t: 'digits', items, order: m[2]?.toLowerCase(), zero: !!m[3] })
     }
     if ((m = this.take(/(floor|ceil|round|abs|sqrt|min|max|sign|if|gte|gt|eq)\s*\(/))) {
       const args = [this.expr()]
@@ -67,10 +82,10 @@ class Parser {
       if (!this.take(/\)/)) this.fail('Missing )')
       return this.label({ t: 'fn', f: m[1].toLowerCase(), args })
     }
-    if (this.peek(/[dw](?=\d|%|f|\()/)) return this.label(this.dice({ t: 'num', v: 1 }))
+    if (this.peek(/[dw](?=\d|%|f|\(|\{)/)) return this.label(this.dice({ t: 'num', v: 1 }))
     if ((m = this.take(/\d+(\.\d+)?|\.\d+/))) {
       const n = { t: 'num', v: parseFloat(m[0]) }
-      if (this.peek(/[dw](?=\d|%|f|\()/)) return this.label(this.dice(n))
+      if (this.peek(/[dw](?=\d|%|f|\(|\{)/)) return this.label(this.dice(n))
       return this.label(n)
     }
     this.fail(this.i >= this.s.length ? 'Expression incomplete' : `Unexpected "${this.s.slice(this.i, this.i + 12)}"`)
@@ -80,9 +95,21 @@ class Parser {
     let sides, m
     if (this.take(/%/)) sides = { t: 'num', v: 100 }
     else if (this.take(/f/)) sides = 'F'
+    else if ((m = this.take(/\{([^{}]*)\}/))) {
+      sides = { faces: m[1].split(',').map(x => x.trim()) }
+      if (sides.faces.length < 2 || sides.faces.length > 100) this.fail('A die needs 2 to 100 faces')
+    }
     else if (this.take(/\(/)) { sides = this.expr(); if (!this.take(/\)/)) this.fail('Missing )') }
     else { m = this.take(/\d+/); sides = { t: 'num', v: +m[0] } }
-    return { t: 'dice', count, sides, mods: this.mods() }
+    const mods = this.mods()
+    if ((sides.v === 66 || sides.v === 666) && count.t === 'num') {
+      const n = String(sides.v).length
+      const one = () => ({ t: 'digits', items: Array.from({ length: n }, (_, i) => ({ t: 'label', label: digitName(i, n), e: { t: 'label', label: DIGIT_COLORS[i], e: { t: 'dice', count: { t: 'num', v: 1 }, sides: { t: 'num', v: 6 }, mods: [] } } })) })
+      if (count.v === 1 && !mods.length) return one()
+      if (count.v < 1 || count.v > 50 || mods.some(m => !/^([kd][hl]|succ|fail)$/.test(m.k))) this.fail(`Not possible with d${sides.v}`)
+      return { t: 'group', items: Array.from({ length: count.v }, one), mods }
+    }
+    return { t: 'dice', count, sides, mods }
   }
   cmp(optional) {
     const m = this.take(/([<>=])\s*(-?\d+)|(\d+)/)
@@ -121,7 +148,7 @@ export function roll(src, rng) {
   if (src.length > 2000) throw new DiceError('Expression too long')
   const ast = new Parser(src).parse()
   const dice = []
-  let rolled = 0, success = false
+  let rolled = 0, success = false, syms = null
   const throwDie = (sides) => {
     if (!rng) throw new DiceError('No dice allowed here')
     if (++rolled > MAX_DICE) throw new DiceError(`Too many dice (max ${MAX_DICE})`)
@@ -151,7 +178,12 @@ export function roll(src, rng) {
       case 'num': return { v: n.v, p: [String(n.v)] }
       case 'neg': { const e = ev(n.e); return { v: -e.v, p: ['-', ...e.p] } }
       case 'paren': { const e = ev(n.e); return { v: e.v, p: ['(', ...e.p, ')'] } }
-      case 'label': { const e = ev(n.e); return { v: e.v, p: [...e.p, { label: n.label }] } }
+      case 'label': if (HEX.test(n.label)) {
+        const from = dice.length, e = ev(n.e)
+        for (const d of dice.slice(from)) d.c ||= n.label
+        for (const p of e.p) if (p.rolls && !p.c) p.c = n.label
+        return e
+      } else { const e = ev(n.e); return { v: e.v, p: [...e.p, { label: n.label }] } }
       case 'bin': {
         const a = ev(n.l), b = ev(n.r)
         const v = n.op === '+' ? a.v + b.v : n.op === '-' ? a.v - b.v : n.op === '*' ? a.v * b.v : n.op === '/' ? a.v / b.v : n.op === '%' ? a.v % b.v : a.v ** b.v
@@ -161,6 +193,16 @@ export function roll(src, rng) {
       case 'fn': {
         const as = n.args.map(ev)
         return { v: FUNCS[n.f](...as.map(a => a.v)), p: [n.f + '(', ...as.flatMap((a, i) => (i ? [', ', ...a.p] : a.p)), ')'] }
+      }
+      case 'digits': {
+        const rs = n.items.map(x => {
+          const e = ev(x), v = e.v === 10 ? 0 : e.v
+          if (!Number.isInteger(v) || v < 0 || v > 9) throw new DiceError('Ein Stellenwürfel darf nur 0 bis 10 zeigen|A digit die may only show 0 to 10')
+          return { v, l: e.p.find(p => p.label)?.label, c: e.p.find(p => p.c)?.c }
+        })
+        if (n.order) rs.sort((a, b) => (n.order === 'hi' ? b.v - a.v : a.v - b.v))
+        const v = rs.reduce((a, r) => a * 10 + r.v, 0)
+        return { v: n.zero && !v ? 10 ** rs.length : v, p: [{ d: '', digits: true, rolls: rs }] }
       }
       case 'group': {
         const rs = n.items.map(x => { const e = ev(x); return { v: e.v, sub: e.p } })
@@ -176,7 +218,25 @@ export function roll(src, rng) {
         return { v: count(rs, n.mods), p: [{ d: '{}', group: true, rolls: rs }] }
       }
       case 'dice': {
-        const c = ev(n.count).v, sides = n.sides === 'F' ? 'F' : ev(n.sides).v
+        const c = ev(n.count).v
+        if (n.sides.faces) {
+          if (!Number.isInteger(c) || c < 0) throw new DiceError('Invalid number of dice')
+          if (n.mods.some(m => !/^([kd][hl]|succ|fail|sa|sd)$/.test(m.k))) throw new DiceError('Das geht mit eigenen Seiten nicht|Not possible with custom faces')
+          const f = n.sides.faces, rs = []
+          for (let i = 0; i < c; i++) {
+            const k = throwDie(f.length) - 1, num = NUMFACE.test(f[k]); Object.assign(dice.at(-1), { s: 'X', v: k, f })
+            rs.push(num ? { v: +f[k] } : { v: 0, f: BLANK.test(f[k]) ? '–' : f[k] })
+          }
+          n.mods.filter(m => /^[kd][hl]$/.test(m.k)).forEach(m => keep(rs, m))
+          if (f.some(x => !NUMFACE.test(x))) {
+            syms ||= {}
+            for (const r of rs) if (r.f && r.f !== '–' && !r.drop) for (const s of r.f.split('+').map(x => x.trim()).filter(Boolean)) {
+              const m = /^(\d+)\s+(.+)$/.exec(s), k = m ? m[2] : s; syms[k] = (Object.hasOwn(syms, k) ? syms[k] : 0) + (m ? +m[1] : 1)
+            }
+          }
+          return { v: count(rs, n.mods), p: [{ d: `${c}d{${f.join(', ')}}`, sides: 'X', rolls: rs }] }
+        }
+        const sides = n.sides === 'F' ? 'F' : ev(n.sides).v
         if (!Number.isInteger(c) || c < 0) throw new DiceError('Invalid number of dice')
         if (sides !== 'F' && (!Number.isInteger(sides) || sides < 1 || sides > 1e6)) throw new DiceError('Invalid die')
         const max = sides === 'F' ? 1 : sides, min = sides === 'F' ? -1 : 1
@@ -215,7 +275,16 @@ export function roll(src, rng) {
   const total = Math.round(r.v * 1000) / 1000
   const one = r.p.filter(p => p.rolls && p.sides === 20)
   const kept = one.length === 1 ? one[0].rolls.filter(x => !x.drop) : []
-  return { expr: src.trim(), total, parts: r.p, dice, success, crit: kept.length === 1 ? kept[0].crit || 0 : 0 }
+  return { expr: src.trim().replace(/\[#[0-9a-f]{6}\]/gi, ''), total, parts: r.p, dice, success, ...(syms && { syms }), crit: kept.length === 1 ? kept[0].crit || 0 : 0 }
+}
+
+/** Text for a total: "11-16=Fumble; 17-65=Hit; 66=Critical; 70+=Wow; *=Nothing". The first match counts. */
+export function outcome(list, total) {
+  for (const x of String(list || '').split(/[;\n]/)) {
+    const m = /^\s*(?:(\*)|(-?\d+)\s*(?:(\+)|(?:-|–|\.\.|bis|to)\s*(-?\d+))?)\s*[=:]\s*(.+?)\s*$/i.exec(x)
+    if (m && (m[1] || (total >= +m[2] && (m[3] || total <= +(m[4] ?? m[2]))))) return m[5]
+  }
+  return ''
 }
 
 /** Pure arithmetic; returns 0 for anything invalid. Used for calculated fields. */

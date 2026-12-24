@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { roll, calc, checks } from '../shared/dice.js'
+import { roll, calc, checks, outcome } from '../shared/dice.js'
+import { TEMPLATES, dieExpr, dieCmd } from '../shared/dicekit.js'
 const seq = (...a) => { let i = 0; return () => a[i++ % a.length] }
 const T = (e, ...a) => roll(e, seq(...a)).total
 
@@ -32,4 +33,30 @@ test('system checks', () => {
   assert.equal(checks.coc(60, 1, seq(5, 8, 2)).total, 25); assert.equal(checks.coc(60, -1, seq(5, 8, 2)).total, 85)
   assert.equal(checks.dg(50, 0, seq(44)).tone, 'crit'); assert.equal(checks.dg(50, 0, seq(66)).tone, 'bad'); assert.equal(checks.dg(50, 20, seq(65)).tone, 'good')
   assert.equal(checks.dsa([12, 13, 14], 7, 0, seq(14, 10, 15)).total, 4); assert.equal(checks.dsa([12, 13, 14], 7, 0, seq(1, 1, 15)).tone, 'crit')
+})
+test('digit dice: d66 and friends', () => {
+  assert.equal(T('d66', 6, 3), 63); assert.equal(T('1w66', 5, 4), 54); assert.equal(T('d666', 1, 2, 3), 123); assert.equal(T('d66+2', 6, 3), 65)
+  assert.equal(T('2d66', 1, 1, 2, 2), 33); assert.equal(T('2d66kh1', 1, 6, 2, 2), 22); assert.throws(() => roll('d66!', seq(1)))
+  assert.equal(T('digits(1d6,1d6)', 3, 6), 36); assert.equal(T('digitshi(1d6,1d6)', 3, 6), 63); assert.equal(T('digitslo(1d6,1d6)', 6, 3), 36)
+  const r = roll('digits(1d6[Zehner][#c8372d],1d6[Einer])', seq(6, 3))
+  assert.deepEqual(r.parts[0].rolls, [{ v: 6, l: 'Zehner', c: '#c8372d' }, { v: 3, l: 'Einer', c: undefined }]); assert.equal(r.dice[0].c, '#c8372d'); assert.equal(r.expr, 'digits(1d6[Zehner],1d6[Einer])')
+  assert.equal(T('digits(1d10,1d10)', 10, 7), 7); assert.equal(T('digits0(1d10,1d10)', 10, 10), 100); assert.throws(() => T('digits(1d20,1d6)', 15, 1))
+})
+test('dice with own faces', () => {
+  assert.equal(T('3d{-1,0,+1}', 1, 3, 3), 1); assert.equal(T('2d{1,3,5}kh1', 1, 3), 5)
+  assert.deepEqual(roll('4d{Treffer,2 Treffer+Schild,-}', seq(1, 1, 2, 3)).syms, { Treffer: 4, Schild: 1 })
+  assert.throws(() => roll('1d{a}', seq(1))); assert.equal(roll('1d6', seq(1)).syms, undefined)
+})
+test('outcome texts', () => {
+  const o = '11-16=Patzer; 66: Volltreffer; 70+=Wow; *=Nichts'
+  assert.deepEqual([12, 66, 71, 40].map(n => outcome(o, n)), ['Patzer', 'Volltreffer', 'Wow', 'Nichts']); assert.equal(outcome('', 3), '')
+})
+test('dice kit commands can be rolled', () => {
+  for (const [, , , o] of TEMPLATES) for (let i = 0; i < 40; i++) roll(dieExpr(o), n => 1 + Math.floor(Math.random() * n))
+  const P = { mode: 'pool', dice: [{ n: 3, s: 6 }] }
+  assert.equal(T(dieExpr({ ...P, rule: 'succ', min: 5, ex: true, ones: true }), 6, 5, 1, 2), 1)
+  assert.equal(T(dieExpr({ ...P, rule: 'kh', k: 2, plus: '-1' }), 2, 5, 6), 10)
+  assert.equal(T(dieExpr({ ...P, dice: [{ n: 1, s: 8 }, { n: 2, s: 6 }], rule: 'kh', k: 2 }), 7, 1, 4), 11)
+  assert.equal(T(dieExpr({ ...P, re: true, ex: true }), 1, 6, 2, 3, 4), 15)
+  assert.equal(dieCmd({ mode: 'formula', f: '/r 1d6 # x', out: '1=A\n2=B' }, 'Test', '/gr', 2), '/gr 1d6 + 2 ?? 1=A; 2=B # Test')
 })

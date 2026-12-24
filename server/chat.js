@@ -1,8 +1,8 @@
-import { roll, checks, DiceError } from '../shared/dice.js'
+import { roll, checks, outcome, DiceError } from '../shared/dice.js'
 import { attr, subst, systemOf } from '../shared/systems.js'
 import { rng, get } from './db.js'
 
-const slim = (r, label) => ({ expr: r.expr, total: r.total, parts: r.parts, dice: r.dice.slice(0, 60), crit: r.crit, success: r.success, label })
+const slim = (r, label) => ({ expr: r.expr, total: r.total, parts: r.parts, dice: r.dice.slice(0, 60), crit: r.crit, success: r.success, label, ...(r.syms && { syms: r.syms }) })
 
 /** Turns one chat input into messages. Returns an array of message bodies. */
 export function processChat(room, c, { text, as, sel }) {
@@ -89,9 +89,10 @@ export function processChat(room, c, { text, as, sel }) {
       case 'r': case 'roll': case 'w': case 'wurf': {
         // "/w name text" is a whisper, "/w 2w6" a roll
         if (k === 'w' && !/^[\d({]*[dw(]?\s*[\d(%]/i.test(arg)) return whisper(arg)
-        const [e, label] = splitLabel(arg)
+        const [f, label] = splitLabel(arg), [e, ...out] = f.split('??')
         const flat = e.replace(/\[\[([^\]]+)\]\]/g, '($1)')
-        const r = slim(roll(flat || '1d20', rng), label)
+        const r = slim(roll(flat.trim() || '1d20', rng), label), o = outcome(out.join('??'), r.total)
+        if (o) r.out = o
         return done({ kind: 'roll', rolls: [r] })
       }
       case 'whisper': case 'fl': return whisper(arg)

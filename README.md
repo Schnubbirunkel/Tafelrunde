@@ -14,6 +14,8 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 |---|---|
 | ![Map editor](docs/karten-zeichnen.png) | ![Drawn map as a scene](docs/karte-im-raum.png) |
 
+![Building your own dice](docs/wuerfel.png)
+
 ![Rulebooks and Blade Runner sheet](docs/regelwerke.png)
 
 ![Drafting an NPC with the AI helper](docs/ki-hilfe.png)
@@ -44,7 +46,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Draw maps:** rooms, corridors, caves, walls and doors in the browser, plus terrain, 108 objects, your own images, text, lights and layers, in 12 styles, on squares or hexes; roll random dungeons, caves and houses; one click makes a scene with walls, doors and lights, secrets stay with the GM; keep drawing and renew the scene without losing tokens
 - **Light and fog:** dynamic lighting with walls, doors, secret doors, windows and curtains, darkvision, coloured and flickering lights, explored areas, manual fog, player preview
 - **Tokens:** three bars linked to the sheet, 28 conditions, auras, light, elevation, over 60 built-in tokens
-- **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls. `/help` lists all commands
+- **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls; build your own dice as buttons, such as d66 with fixed tens and ones, pools or custom symbols. `/help` lists all commands
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
 - **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
 - **AI helper (optional):** ask rules questions in plain language and get a short answer from your own rulebooks with book and page; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret; describe a scene and get a suggested sound scene to preview, swap and save. GM only
