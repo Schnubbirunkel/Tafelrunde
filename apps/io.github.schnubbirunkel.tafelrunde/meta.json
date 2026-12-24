@@ -23,16 +23,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New animated start page: a party explores the crypt by torchlight, and your last game is one click away.",
+  "release_note": "Much smoother zooming and panning. On a trackpad, two fingers pan and pinch zooms. The “Noise” and “Spot Hidden” buttons are gone.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 66678086,
-    "arm64": 66296515
+    "amd64": 66680735,
+    "arm64": 66299149
   }
 }
