@@ -37,7 +37,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 ## Was drin ist
 
-**Karte:** Szenen mit Bildern oder animierten Karten (MP4, WebM), Quadrat- und Hexraster, Raster auf der Karte aufziehen, vier Ebenen, Zeichnen, Text, Messen mit Wegpunkten, Schablonen für Wirkungsbereiche, Ping und Zeigespur, Wetter, Notiznadeln. Spielende lassen sich einzeln auf verschiedene Szenen verteilen.
+**Karte:** Szenen mit Bildern oder animierten Karten (MP4, WebM), Quadrat- und Hexraster, Raster auf der Karte aufziehen, vier Ebenen, Zeichnen, Text, Messen mit Wegpunkten, Schablonen für Wirkungsbereiche, Ping und Zeigespur, Wetter, Notiznadeln. Auf dem Trackpad verschieben zwei Finger die Karte und Pinch zoomt, das Mausrad zoomt. Spielende lassen sich einzeln auf verschiedene Szenen verteilen.
 
 **Licht und Nebel:** Dynamisches Licht mit Wänden, Türen, Geheimtüren, Fenstern und Vorhängen, Dunkelsicht, farbige und flackernde Lichtquellen, Entdecktes bleibt sichtbar. Dazu Nebel zum Aufdecken von Hand. Die Spielleitung kann sich die Ansicht der Spielenden zeigen lassen.
 

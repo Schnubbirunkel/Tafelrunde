@@ -97,5 +97,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New animated start page: a party explores the crypt by torchlight, and your last game is one click away."
-    de_DE: "Neue animierte Startseite: Eine Heldengruppe erkundet die Gruft mit Fackellicht, und die letzte Runde ist einen Klick entfernt."
+    en_US: "Much smoother zooming and panning. On a trackpad, two fingers pan and pinch zooms. The “Noise” and “Spot Hidden” buttons are gone."
+    de_DE: "Zoomen und Verschieben laufen viel flüssiger. Auf dem Trackpad verschieben zwei Finger die Karte, Pinch zoomt. Die Knöpfe „Geräusch“ und „Verborgenes erkennen“ sind weg."

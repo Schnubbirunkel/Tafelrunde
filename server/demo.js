@@ -1,7 +1,7 @@
 // A ready-made evening: crypt with walls, doors, light, investigators, ghouls,
 // handouts, a random table and music. Everything here is original.
 import fs from 'node:fs'
-import { newId, putDoc, get, run, tx } from './db.js'
+import { newId, putDoc, get, all, run, tx, kvGet, kvSet } from './db.js'
 import { attr, SYSTEMS } from '../shared/systems.js'
 const map = JSON.parse(fs.readFileSync(new URL('./demo-map.json', import.meta.url)))
 const tta = JSON.parse(fs.readFileSync(new URL('./tta-index.json', import.meta.url)))
@@ -29,7 +29,13 @@ export function seedDemo(gid, uid, en) {
     const lib = put({ type: 'handout', name: L('Die verborgene Bibliothek', 'The hidden library'), view: [], edit: [], text: L('In den Regalen stehen Kirchenbücher, dazwischen ein Band in fleckigem Leder ohne Titel.\n\n- [Bibliotheksnutzung](/coc 55 # Bibliotheksnutzung): das Tagebuch des Küsters\n- [Okkultismus](/coc 20 # Okkultismus): das Zeichen auf dem Kapellenboden', 'Parish registers fill the shelves, and between them an untitled volume in stained leather.\n\n- [Library Use](/coc 55 # Library Use): the sexton’s diary\n- [Occult](/coc 20 # Occult): the sign on the chapel floor'), gmNotes: L('Matthias ist hier gewesen. Seine Brille liegt unter dem Tisch.', 'Matthias was here. His glasses lie under the table.') })
     item({ kind: 'pin', layer: 'gm', ...at(26.6, 6.6), name: L('Bibliothek', 'Library'), ref: lib.id, z: 9 }); item({ kind: 'pin', layer: 'token', ...at(3.4, 17), name: L('Brief', 'Letter'), ref: letter.id, icon: 'ScrollText', z: 9 })
     put({ type: 'table', name: L('Geräusche', 'Noises'), show: false, rows: L(['Scharren hinter der Wand', 'Ein Tropfen, dann [[1d6]] weitere', 'Leises Lachen, wie von einem Kind', 'Stein auf Stein', 'Atem, dicht am Ohr', 'Stille. Zu viel Stille.'], ['Scratching behind the wall', 'One drip, then [[1d6]] more', 'Soft laughter, like a child’s', 'Stone on stone', 'Breath, close to your ear', 'Silence. Too much silence.']).map((text, i) => ({ text, w: i === 5 ? 2 : 1 })) })
-    put({ type: 'macro', name: L('Geräusch', 'Noise'), cmd: `/table ${L('Geräusche', 'Noises')}`, bar: true, color: '#b79bff' }); put({ type: 'macro', name: L('Verborgenes erkennen', 'Spot Hidden'), cmd: `/coc ?{${L('Fertigkeitswert', 'Skill value')}|50} # Verborgenes erkennen|Spot Hidden`, bar: true, shared: true })
     const g = get('SELECT data FROM games WHERE id=?', gid); run('UPDATE games SET data=? WHERE id=?', JSON.stringify({ ...JSON.parse(g.data), system: 'coc7', activeScene: scene.id }), gid)
   })
 }
+
+/** Up to 1.0 the demo put two macro buttons on the table. Take them out of existing demo games once, unless someone changed them. */
+const OLD = ['/table Geräusche', '/table Noises', '/coc ?{Fertigkeitswert|50} # Verborgenes erkennen|Spot Hidden', '/coc ?{Skill value|50} # Verborgenes erkennen|Spot Hidden'], NAMES = ['Geräusch', 'Noise', 'Verborgenes erkennen', 'Spot Hidden']
+if (!kvGet('demoMacrosGone')) tx(() => {
+  for (const r of all("SELECT id, data FROM docs WHERE type='macro'")) { const d = JSON.parse(r.data); if (OLD.includes(d.cmd) && NAMES.includes(d.name)) run('DELETE FROM docs WHERE id=?', r.id) }
+  kvSet('demoMacrosGone', true)
+})

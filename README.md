@@ -30,7 +30,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 
 ## Features
 
-- **Map:** scenes with images or animated maps (MP4, WebM), square and hex grids, grid matching, four layers, drawing, text, ruler with waypoints, area templates, pings, weather, map pins, split parties
+- **Map:** scenes with images or animated maps (MP4, WebM), square and hex grids, grid matching, four layers, drawing, text, ruler with waypoints, area templates, pings, weather, map pins, split parties, trackpad gestures (two fingers pan, pinch zooms)
 - **Light and fog:** dynamic lighting with walls, doors, secret doors, windows and curtains, darkvision, coloured and flickering lights, explored areas, manual fog, player preview
 - **Tokens:** three bars linked to the sheet, 28 conditions, auras, light, elevation, over 60 built-in tokens
 - **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls. `/help` lists all commands
