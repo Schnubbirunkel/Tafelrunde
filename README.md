@@ -79,8 +79,13 @@ Without an API key the helper stays invisible. To turn it on, open “Server” 
 - Sound scenes are built from your own files, the bundled sounds and, with their keys, YouTube and Freesound. The AI only knows titles and hears nothing. Each suggestion uses one of the 100 free YouTube searches a day.
 - `OPENAI_BASE_URL` switches to another service with the same interface.
 
+## Clearing out storage
+
+Server administrators find “Clear out storage” under “Server” on the start page. It lists all uploads with size, account, date and the game they appear in, and filters by usage, account and age. Only what you select and confirm is deleted.
+
 ## Good to know
 
+- The running version is shown at the bottom of the start page, under “Server” and at the end of the settings inside a game.
 - Hidden tokens, the GM layer, secret doors and GM notes are never sent to players. Things that are merely in the dark or under fog are hidden by the browser and could be found with developer tools. Mark surprises as hidden.
 - YouTube links work without a key, only searching needs a YouTube API key (100 searches a day are free). YouTube and Freesound play directly from there in each browser; bundled sounds and your own files come from your server.
 - Tafelrunde is not affiliated with the publishers of the game systems mentioned. Sheets and reference contain stat names, numbers, arithmetic and short descriptions in our own words, no text from the books.

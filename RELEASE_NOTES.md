@@ -1,17 +1,15 @@
-Neu: eigene Würfel bauen und als feste Knöpfe in die Würfelleiste legen.
+Neu: Speicher aufräumen und Versionsanzeige.
 
-![Eigene Würfel](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/wuerfel.png)
+![Speicher aufräumen](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/speicher.png)
 
-- **W66 und Verwandte:** Jeder Würfel ist eine feste Stelle der Zahl, aus 6 und 3 wird 63. Welcher die Zehner und welcher die Einer zeigt, legst du fest. Beide haben eigene Farben, auch beim Wurf auf dem Tisch, und im Chat steht die Stelle darunter
-- **Mehrere Würfel:** beliebig gemischt, alles zusammenzählen, die höchsten oder niedrigsten behalten, Erfolge zählen, explodieren, Einsen neu würfeln
-- **Eigene Seiten:** Würfel mit deinen Wörtern, Zeichen oder Zahlen, gleiche Symbole werden gezählt
-- **Texte zum Ergebnis:** zum Beispiel 11-16 = Patzer, 66 = Kritisch
-- **In der Leiste:** Mit dem Plus neben den Würfeln anlegen, ein Klick würfelt, Rechtsklick bearbeitet. Modifikator und verdecktes Würfeln gelten auch hier. Die Spielleitung kann Würfel für alle freigeben
-- Im Chat gehen auch `/r d66`, `/r d666` und `/r 3d{Treffer,Schild,-}`
+- **Speicher aufräumen:** Unter „Server“ siehst du alle Dateien aller Konten mit Größe, Datum und der Runde, in der sie vorkommen. Voreingestellt sind die, die nirgends mehr benutzt werden. Filtern geht nach Verwendung, Konto und Alter
+- Gelöscht wird nur, was du auswählst und bestätigst. Ist etwas davon noch in Benutzung, steht vorher da, in welcher Runde es fehlen würde
+- Auch abgebrochene Uploads und Reste ohne Konto lassen sich entfernen
+- **Version:** Sie steht unten auf der Startseite, unter „Server“ und in der Runde ganz unten in den Einstellungen. Läuft im Browser noch eine ältere Seite als auf dem Server, steht das dabei, mit einem Knopf zum Neuladen
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** Build your own dice and keep them as buttons in the dice bar. Digit dice such as d66 read each die as a fixed digit, with its own colour and label for tens and ones. Mix dice pools, keep the highest or lowest, count successes, explode or reroll; make dice with your own words, signs or numbers; add texts for results. Click the plus next to the dice to create one, click to roll, right-click to edit. The GM can share dice with everyone. In chat, `/r d66`, `/r d666` and `/r 3d{hit,shield,-}` work too.
+**English:** Clear out storage and see the version. Under “Server”, administrators see the uploads of all accounts with size, date and the game they appear in, filter by usage, account and age, and delete what is no longer needed. Only what you select and confirm is deleted, with a warning if a file is still in use. The running version is shown on the start page, under “Server” and in the settings inside a game, with a hint if the browser still runs an older page.

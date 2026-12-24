@@ -14,8 +14,10 @@ import { searchBooks, findPages, saveText, folderBooks, bookPath } from './books
 import { aiFor, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
 import { makeSoundscape } from './soundscape.js'
+import { delAsset, listFiles, cleanUp } from './storage.js'
 import { systemOf, SYSTEMS } from '../shared/systems.js'
 
+const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version
 const PORT = +(process.env.PORT || 8080)
 const MAX_UPLOAD = +(process.env.MAX_UPLOAD_MB || 500) * 1048576
 const QUOTA = +(process.env.QUOTA_MB || 0) * 1048576
@@ -78,7 +80,7 @@ const addUser = (name, pass, guest) => {
 }
 const joinGame = (g, uid) => { if (!role(g.id, uid)) { run('INSERT INTO members VALUES(?,?,?,?)', g.id, uid, 'player', Date.now()); rooms.get(g.id)?.presence() } }
 
-api.get('/me', W((q) => ({ user: q.user && { ...q.user, ai: aiFor(q.user) }, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
+api.get('/me', W((q) => ({ user: q.user && { ...q.user, ai: aiFor(q.user), version: VERSION }, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
 api.post('/register', W((q, r) => {
   const { name, pass, invite } = q.body, first = !get('SELECT 1 FROM users WHERE guest=0'), g = gameByInvite(invite)
   if (!first && registration() !== 'open' && !(registration() === 'invite' && joinable(g))) throw new Fail(403, 'Ein neues Konto geht hier nur über den Einladungslink einer Runde|New accounts need an invite link to a game')
@@ -189,7 +191,6 @@ api.post('/import', auth, W((q) => {
 /* ---------------------------------------------------------------- assets */
 const MIME = { 'image/png': 'image', 'image/jpeg': 'image', 'image/webp': 'image', 'image/gif': 'image', 'image/avif': 'image', 'image/svg+xml': 'image', 'video/mp4': 'video', 'video/webm': 'video', 'audio/mpeg': 'audio', 'audio/ogg': 'audio', 'audio/wav': 'audio', 'audio/webm': 'audio', 'audio/flac': 'audio', 'audio/mp4': 'audio', 'audio/aac': 'audio', 'application/pdf': 'pdf', 'application/zip': 'zip' }
 const EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac', pdf: 'application/pdf', zip: 'application/zip' }
-const delAsset = (id) => { run('DELETE FROM assets WHERE id=?', id); for (const s of ['', '.t', '.x']) fs.rmSync(assetPath(id) + s, { force: true }) }
 const assetOut = (a) => ({ id: a.id, name: a.name, kind: a.kind, size: a.size, folder: a.folder, meta: JSON.parse(a.meta), mine: a.mine, created: a.created })
 const myAsset = (q) => { const a = get('SELECT * FROM assets WHERE id=?', q.params.id); if (!a || (a.user_id !== q.user.id && role(a.game_id, q.user.id) !== 'gm')) throw new Fail(404, 'Datei nicht gefunden|File not found'); return a }
 api.get('/assets', auth, W((q) => {
@@ -278,6 +279,11 @@ api.get('/admin', admin, W(() => ({
   users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created'),
 })))
 api.patch('/admin', admin, W(async (q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration); if (q.body.ai) await saveAi(q.body.ai) }))
+api.get('/admin/files', admin, W(() => listFiles()))
+api.post('/admin/files/delete', admin, W((q) => {
+  const { ids = [], used = [], strays } = q.body; if (![ids, used].every(l => Array.isArray(l) && l.every(x => typeof x === 'string'))) throw new Fail(400, 'Ungültige Auswahl|Invalid selection')
+  return cleanUp({ ids, used, strays: strays === true })
+}))
 api.get('/admin/ai/models', admin, W(() => models()))
 api.post('/admin/users', admin, W((q) => ({ id: addUser(cleanName(q.body.name), cleanPass(q.body.pass)) })))
 api.patch('/admin/users/:id', admin, W((q) => {

@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Build your own dice and keep them as buttons in the dice bar: d66 with fixed tens and ones, dice pools, dice with your own symbols, texts for results."
-    de_DE: "Eigene Würfel bauen und als Knöpfe in die Würfelleiste legen: W66 mit fester Zehner- und Einerstelle, Würfelpools, Würfel mit eigenen Symbolen, Texte zum Ergebnis."
+    en_US: "Clear out storage: administrators see all uploads, where they are used, and delete what is no longer needed. The running version is now shown on the start page and in the settings."
+    de_DE: "Speicher aufräumen: Unter „Server“ alle Dateien der Konten sehen, wo sie benutzt werden, und Altlasten löschen. Die laufende Version steht jetzt auf der Startseite und in den Einstellungen."

@@ -102,8 +102,13 @@ Ohne API-Key bleibt die KI-Hilfe unsichtbar. Zum Einschalten auf der Startseite 
 - Klangszenen entstehen aus deinen eigenen Dateien, den mitgelieferten Geräuschen und, mit den Schlüsseln dafür, aus YouTube und Freesound. Die KI kennt nur die Titel und hört nichts. Je Vorschlag geht eine der 100 kostenlosen YouTube-Suchen am Tag drauf.
 - `OPENAI_BASE_URL` stellt auf einen anderen Dienst mit derselben Schnittstelle um.
 
+## Speicher aufräumen
+
+Wer den Server verwaltet, findet auf der Startseite unter „Server“ den Knopf „Speicher aufräumen“. Dort stehen alle hochgeladenen Dateien mit Größe, Konto, Datum und der Runde, in der sie vorkommen, filterbar nach Verwendung, Konto und Alter. Gelöscht wird nur, was du auswählst und bestätigst.
+
 ## Gut zu wissen
 
+- Die laufende Version steht unten auf der Startseite, unter „Server“ und in der Runde ganz unten in den Einstellungen.
 - Verborgene Figuren, die SL-Ebene, Geheimtüren und SL-Notizen schickt der Server nicht an Spielende. Was nur im Dunkeln oder unter Nebel liegt, blendet der Browser aus. Wer die Entwicklerwerkzeuge bemüht, könnte es dort finden. Überraschungen deshalb auf „verborgen“ stellen.
 - YouTube-Links funktionieren ohne Schlüssel, nur die Suche braucht einen YouTube-API-Schlüssel (kostenlos 100 Suchen am Tag). YouTube und Freesound spielt jeder Browser direkt von dort ab, die mitgelieferten Geräusche und eigene Dateien kommen von deinem Server.
 - Tafelrunde steht in keiner Verbindung zu den Verlagen der genannten Regelwerke. Bögen und Nachschlagewerk enthalten Wertenamen, Zahlen, Rechenwege und Kurzbeschreibungen in eigenen Worten, keine Texte aus den Büchern.

@@ -51,6 +51,11 @@ export function AskHost() {
   const end = (x) => { asking.value = null; a.res(x) }
   return <Dialog title={a.title} onClose={() => end(null)}><form onSubmit={e => { e.preventDefault(); end(a.input ? v : true) }}>{a.text && <p>{t(a.text)}</p>}{a.input && (a.opts ? <Select v={v} on={sv} opts={a.opts} /> : <input ref={ref} type="text" value={v} placeholder={t(a.ph)} onInput={e => sv(e.currentTarget.value)} autoFocus />)}<div class="row end">{<Btn onClick={() => end(null)}>{t('Abbrechen|Cancel')}</Btn>}<button class={`btn ${a.danger ? 'danger' : 'pri'}`} type="submit">{t(a.ok || 'Übernehmen|Apply')}</button></div></form></Dialog>
 }
+/** Running version, for bug reports. A tab left open over an update still runs the old page. */
+export function Version() {
+  const [v, sv] = useState(S.user.value?.version); useEffect(() => { api('/me').then(r => r.user && sv(r.user.version)).catch(() => {}) }, [])
+  return <p class="hint ver"><a href={`https://github.com/Schnubbirunkel/Tafelrunde/releases/tag/v${__VERSION__}`} target="_blank" rel="noreferrer">Tafelrunde {__VERSION__}</a>{v && v !== __VERSION__ && <> <span>{t('Auf dem Server läuft schon {v}.|The server already runs {v}.', { v })}</span> <Btn i="RefreshCw" kind="sm" onClick={() => location.reload()}>{t('Seite neu laden|Reload page')}</Btn></>}</p>
+}
 export const Toasts = () => <div class="toasts" role="status">{S.toasts.value.map(x => <div key={x.id} class={`toast ${x.tone}`}>{x.msg}</div>)}</div>
 
 /** Context menu at S.menu-like position, kept inside the window. */
