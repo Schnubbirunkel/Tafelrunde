@@ -255,4 +255,34 @@ export const checks = {
       : rest >= 0 ? [`Gelungen, QS ${qs}|Success, QL ${qs}`, 'good'] : [`Misslungen (${rest} FP)|Failed (${rest} SP)`, 'fail']
     return { total: rest, target: null, outcome: o[0], tone: o[1], dice: r.map(v => ({ s: 20, v })), detail: r.map((v, i) => ({ v, of: attrs[i] + mod })) }
   },
+  // Blade Runner: one die per attribute and skill, 6+ is a success, 10+ two.
+  // Advantage doubles the lowest die, disadvantage drops it.
+  br(sides, mod, rng) {
+    const pool = [...sides].sort((a, b) => b - a)
+    if (mod > 0) pool.push(pool.at(-1)); else if (mod < 0 && pool.length > 1) pool.pop()
+    return brResult(pool.map(s => ({ s, v: rng(s) })), 0)
+  },
+  // Pushing: every die that shows neither a success nor a 1 is rolled again, each 1 then hurts
+  brPush(dice, pushes, rng) {
+    const kept = dice.map(d => d.v >= 6 || d.v === 1)
+    const r = brResult(dice.map((d, i) => ({ s: d.s, v: kept[i] ? d.v : rng(d.s) })), pushes + 1)
+    return { ...r, dice: r.pool.filter((_, i) => !kept[i]) }
+  },
+  // Cyberpunk 2020: d10 + stat + skill; a 10 adds another d10, a 1 always fails
+  cp(base, dv, rng) {
+    const d = rng(10), x = d === 10 || d === 1 ? rng(10) : 0, total = base + d + (d === 10 ? x : 0)
+    const step = [[30, 'fast unmöglich|nearly impossible'], [25, 'sehr schwierig|very difficult'], [20, 'schwierig|difficult'], [15, 'durchschnittlich|average'], [10, 'leicht|easy']].find(s => total >= s[0])
+    const both = (a, b) => step[1].split('|').map((l, i) => (i ? b : a) + ` ${l} (${step[0]})`).join('|')
+    const o = d === 1 ? (x >= 5 ? ['Patzer|Fumble', 'bad'] : ['Automatischer Fehlschlag|Automatic failure', 'fail'])
+      : dv != null ? (total >= dv ? ['Erfolg|Success', d === 10 ? 'crit' : 'good'] : ['Fehlschlag|Failure', 'fail'])
+      : step ? [both('Reicht für', 'Beats'), d === 10 ? 'crit' : 'good'] : ['Reicht nicht für leicht (10)|Does not beat easy (10)', 'fail']
+    return { total, target: dv, outcome: o[0], tone: o[1], dice: [{ s: 10, v: d }, ...(x ? [{ s: 10, v: x }] : [])], detail: [{ v: d }, ...(x ? [{ v: x }] : [])] }
+  },
+}
+
+function brResult(pool, pushes) {
+  const n = pool.reduce((a, d) => a + (d.v >= 10 ? 2 : d.v >= 6 ? 1 : 0), 0), ones = pool.filter(d => d.v === 1).length
+  const o = n >= 2 ? [`Kritischer Erfolg, ${n} Erfolge|Critical success, ${n} successes`, 'crit'] : n ? ['Erfolg|Success', 'good'] : ['Fehlschlag|Failure', 'fail']
+  if (pushes && ones) o[0] = o[0].split('|').map((x, i) => `${x}, ${ones} ${i ? 'damage or stress' : 'Schaden oder Stress'}`).join('|')
+  return { total: n, target: null, outcome: o[0], tone: o[1], pool, dice: pool, detail: pool.map(d => ({ v: d.v, of: d.v >= 6 ? d.v : 0 })), pushes, canPush: pool.some(d => d.v > 1 && d.v < 6) }
 }

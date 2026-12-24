@@ -5,7 +5,7 @@ import { t } from '../i18n.js'
 import { src } from '../art.js'
 import { IBtn, Btn, Text, Empty } from '../ui.jsx'
 pdfjs.GlobalWorkerOptions.workerSrc = worker
-const OPT = { cMapUrl: '/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdf/standard_fonts/', wasmUrl: '/pdf/wasm/', isEvalSupported: false }
+export const OPT = { cMapUrl: '/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdf/standard_fonts/', wasmUrl: '/pdf/wasm/', isEvalSupported: false }
 export const keyOf = (n) => String(n).replace(/\./g, '․') // dots separate paths in updates
 
 const toView = ([a, b, c, d, e, f], [x0, y0, x1, y1]) => { const X = [a * x0 + c * y0 + e, a * x1 + c * y1 + e], Y = [b * x0 + d * y0 + f, b * x1 + d * y1 + f]; return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)] }

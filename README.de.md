@@ -10,6 +10,8 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 |---|---|
 | ![Sicht der Spielerin](docs/tisch-spielerin.png) | ![Charakterbogen](docs/charakterbogen.png) |
 
+![Regelwerke und Blade-Runner-Bogen](docs/regelwerke.png)
+
 ![Tabletop Audio](docs/tabletop-audio.png)
 
 ![Startseite](docs/startseite.png)
@@ -43,9 +45,11 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **Figuren:** Bis zu drei Balken, mit dem Bogen verbunden, 28 Zustände, Auren, Licht, Höhe, Drehung, Größe. Über 60 fertige Spielsteine ohne Upload.
 
-**Würfel:** 3D-Würfel mit Physik für alle sichtbar, über Knöpfe oder Chat. Gewürfelt wird auf dem Server. Behalten, streichen, explodieren, neu würfeln, Erfolge zählen, verdeckte und blinde Würfe, Proben für Cthulhu, Delta Green und DSA. `/help` im Chat zeigt alles.
+**Würfel:** 3D-Würfel mit Physik für alle sichtbar, über Knöpfe oder Chat. Gewürfelt wird auf dem Server. Behalten, streichen, explodieren, neu würfeln, Erfolge zählen, verdeckte und blinde Würfe, Proben für Cthulhu, Delta Green, DSA, Blade Runner und Cyberpunk. `/help` im Chat zeigt alles.
 
-**Charakterbögen:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5 und ein freier Bogen. Eigene Bögen als PDF oder Bild hochladen, PDF-Formularfelder direkt ausfüllen und ausgefüllt herunterladen. Baukasten für ganz eigene Bögen mit Formeln und Würfen.
+**Charakterbögen:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 und ein freier Bogen. Eigene Bögen als PDF oder Bild hochladen, PDF-Formularfelder direkt ausfüllen und ausgefüllt herunterladen. Baukasten für ganz eigene Bögen mit Formeln und Würfen.
+
+**Regelwerke:** Eigene Regelwerke als PDF laden, im Browser lesen und alle zusammen im Volltext durchsuchen. Spielende sehen ein Buch erst, wenn die Spielleitung es freigibt. Dazu ein Nachschlagewerk in eigenen Worten für alle sechs Systeme: Zauber, Waffen, Berufe, Gegner und Tabellen. Einträge lassen sich auf den Bogen übernehmen, in den Chat stellen oder als Gegner anlegen.
 
 **Musik:** Tabletop Audio mit Suche und Stimmungen, eigene Dateien, Webadressen, YouTube. Playlists, Soundboard, mehrere Stücke gleichzeitig, Überblendung. Alle hören dieselbe Stelle, jeder regelt die eigene Lautstärke.
 
@@ -64,11 +68,20 @@ Alles liegt im Volume `tafelrunde-data`: Datenbank und Uploads. Für eine vollst
 
 Aktualisieren: neuen Stand holen, dann `docker compose pull && docker compose up -d`. Wer selbst baut: `docker compose up -d --build`.
 
+## Regelwerke einspielen
+
+Tafelrunde liefert keine Regelbücher mit. Deine eigenen PDFs kommen auf einem von zwei Wegen in die Runde:
+
+- im Reiter „Regelwerke“ über das Plus hochladen, oder
+- in den Ordner `regelwerke` im Datenordner kopieren (ZimaOS: `/DATA/AppData/tafelrunde/data/regelwerke`) und dort über das Plus auswählen. Das kann nur, wer den Server verwaltet.
+
+Beim Hinzufügen liest der Browser den Text für die Suche aus. Eingescannte Bücher ohne Textebene lassen sich lesen, aber nicht durchsuchen. Die Bücher bleiben auf deinem Server und fehlen deshalb in der ZIP-Sicherung einer Runde.
+
 ## Gut zu wissen
 
 - Verborgene Figuren, die SL-Ebene, Geheimtüren und SL-Notizen schickt der Server nicht an Spielende. Was nur im Dunkeln oder unter Nebel liegt, blendet der Browser aus. Wer die Entwicklerwerkzeuge bemüht, könnte es dort finden. Überraschungen deshalb auf „verborgen“ stellen.
 - Tabletop Audio streamt direkt von tabletopaudio.com. Verweigert deren Server die Wiedergabe, speichere die Stücke dort mit „Save“ und lade sie im Tabletop-Audio-Fenster hoch, auch mehrere auf einmal. Tafelrunde ordnet sie am Dateinamen zu. Die Klangkulissen stehen unter CC BY-NC-ND 4.0, für private Runden ist das frei. Die Seite lebt von Unterstützung über Patreon. Ist die aktuelle Liste nicht erreichbar, nutzt Tafelrunde eine mitgelieferte mit 313 Titeln.
-- Tafelrunde steht in keiner Verbindung zu den Verlagen der genannten Regelwerke. Die Bögen enthalten nur Wertenamen und Rechenwege, keine Regeltexte.
+- Tafelrunde steht in keiner Verbindung zu den Verlagen der genannten Regelwerke. Bögen und Nachschlagewerk enthalten Wertenamen, Zahlen, Rechenwege und Kurzbeschreibungen in eigenen Worten, keine Texte aus den Büchern.
 
 ## Entwickeln
 

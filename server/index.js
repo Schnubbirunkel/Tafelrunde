@@ -9,6 +9,7 @@ import { db, get, all, run, tx, kvGet, kvSet, newId, ID_RE, inviteCode, hashPass
 import { room, rooms, flushAll } from './room.js'
 import { ttaTracks } from './tta.js'
 import { seedDemo } from './demo.js'
+import { searchBooks, saveText, folderBooks, bookPath } from './books.js'
 
 const PORT = +(process.env.PORT || 8080)
 const MAX_UPLOAD = +(process.env.MAX_UPLOAD_MB || 500) * 1048576
@@ -144,7 +145,8 @@ function load(json, uid, keepAssets, name) {
 }
 api.post('/games/:id/duplicate', auth, W((q) => { canHost(q); const g = mustGm(q); return { id: load(dump(g.id), q.user.id, true, g.name + ' (Kopie)').gid } }))
 api.get('/games/:id/export', auth, W(async (q, r) => {
-  const g = mustGm(q), d = dump(g.id), ids = [...new Set(JSON.stringify(d).match(/\ba_[0-9a-f]{16}\b/g) || [])]
+  const g = mustGm(q), d = dump(g.id); d.docs = d.docs.filter(x => x.type !== 'book') // rulebooks stay on this server
+  const ids = [...new Set(JSON.stringify(d).match(/\ba_[0-9a-f]{16}\b/g) || [])]
   const files = { 'game.json': strToU8(JSON.stringify(d)) }, meta = {}
   for (const id of ids) {
     const a = get('SELECT * FROM assets WHERE id=? AND ready=1', id); if (!a || !fs.existsSync(assetPath(id))) continue
@@ -173,7 +175,7 @@ api.post('/import', auth, W((q) => {
 /* ---------------------------------------------------------------- assets */
 const MIME = { 'image/png': 'image', 'image/jpeg': 'image', 'image/webp': 'image', 'image/gif': 'image', 'image/avif': 'image', 'image/svg+xml': 'image', 'video/mp4': 'video', 'video/webm': 'video', 'audio/mpeg': 'audio', 'audio/ogg': 'audio', 'audio/wav': 'audio', 'audio/webm': 'audio', 'audio/flac': 'audio', 'audio/mp4': 'audio', 'audio/aac': 'audio', 'application/pdf': 'pdf', 'application/zip': 'zip' }
 const EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac', pdf: 'application/pdf', zip: 'application/zip' }
-const delAsset = (id) => { run('DELETE FROM assets WHERE id=?', id); for (const s of ['', '.t']) fs.rmSync(assetPath(id) + s, { force: true }) }
+const delAsset = (id) => { run('DELETE FROM assets WHERE id=?', id); for (const s of ['', '.t', '.x']) fs.rmSync(assetPath(id) + s, { force: true }) }
 const assetOut = (a) => ({ id: a.id, name: a.name, kind: a.kind, size: a.size, folder: a.folder, meta: JSON.parse(a.meta), mine: a.mine, created: a.created })
 const myAsset = (q) => { const a = get('SELECT * FROM assets WHERE id=?', q.params.id); if (!a || (a.user_id !== q.user.id && role(a.game_id, q.user.id) !== 'gm')) throw new Fail(404, 'Datei nicht gefunden|File not found'); return a }
 api.get('/assets', auth, W((q) => {
@@ -205,6 +207,22 @@ api.post('/assets/:id/finish', auth, W((q) => {
 }))
 api.patch('/assets/:id', auth, W((q) => { const a = myAsset(q); run('UPDATE assets SET name=?, folder=? WHERE id=?', String(q.body.name ?? a.name).slice(0, 200), String(q.body.folder ?? a.folder).slice(0, 200), a.id) }))
 api.delete('/assets/:id', auth, W((q) => delAsset(myAsset(q).id)))
+/* rulebooks: PDFs that only live on this server, with a text index for searching */
+api.put('/assets/:id/text', auth, W((q) => { const a = myAsset(q); if (a.kind !== 'pdf' || !Array.isArray(q.body.pages)) throw new Fail(400, 'Das ist kein PDF|This is not a PDF'); return saveText(a.id, q.body.pages) }))
+api.get('/games/:id/books/search', auth, W((q) => {
+  const rl = role(q.params.id, q.user.id), rm = rl && room(q.params.id); if (!rm) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists')
+  const c = { uid: q.user.id, gm: rl === 'gm' }, books = [...rm.docs.values()].filter(d => d.type === 'book' && (!q.query.book || d.id === q.query.book) && rm.canView(c, d))
+  return searchBooks(books, String(q.query.q || ''))
+}))
+api.get('/bookfolder', admin, W(() => folderBooks()))
+api.post('/bookfolder', admin, W(async (q) => {
+  const f = (await folderBooks()).find(x => x.path === q.body.path); if (!f) throw new Fail(404, 'Datei nicht gefunden|File not found')
+  const name = path.basename(f.path), have = get("SELECT * FROM assets WHERE user_id=? AND name=? AND size=? AND kind='pdf' AND ready=1", q.user.id, name, f.size)
+  if (have) return assetOut({ ...have, mine: 1 })
+  const id = newId('a'); await fs.promises.copyFile(bookPath(f.path), assetPath(id), fs.constants.COPYFILE_FICLONE)
+  run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,1,?)', id, q.user.id, q.body.game && role(q.body.game, q.user.id) ? q.body.game : null, name, 'pdf', 'application/pdf', f.size, 'Regelwerke', '{}', Date.now())
+  return assetOut({ ...get('SELECT * FROM assets WHERE id=?', id), mine: 1 })
+}))
 api.get('/tta', auth, W((q) => ttaTracks(q.query.fresh === '1')))
 
 /* ----------------------------------------------------------------- admin */

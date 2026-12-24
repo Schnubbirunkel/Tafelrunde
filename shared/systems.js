@@ -132,6 +132,64 @@ const dsa5 = {
   ],
 }
 
+/* ----------------------------------------------------------- Blade Runner */
+const brDie = [[6, 'D (W6)|D (d6)'], [8, 'C (W8)|C (d8)'], [10, 'B (W10)|B (d10)'], [12, 'A (W12)|A (d12)']]
+const brA = [['str', 'Stärke|Strength'], ['agi', 'Geschick|Agility'], ['int', 'Intelligenz|Intelligence'], ['emp', 'Empathie|Empathy']]
+const brS = [
+  ['force', 'str', 'Kraftakt|Force'], ['closecombat', 'str', 'Nahkampf|Hand-to-Hand Combat'], ['stamina', 'str', 'Ausdauer|Stamina'],
+  ['firearms', 'agi', 'Schusswaffen|Firearms'], ['mobility', 'agi', 'Beweglichkeit|Mobility'], ['stealth', 'agi', 'Heimlichkeit|Stealth'],
+  ['medicalaid', 'int', 'Erste Hilfe|Medical Aid'], ['observation', 'int', 'Beobachten|Observation'], ['tech', 'int', 'Technik|Tech'],
+  ['connections', 'emp', 'Kontakte|Connections'], ['insight', 'emp', 'Menschenkenntnis|Insight'], ['manipulation', 'emp', 'Manipulation|Manipulation'],
+]
+const bladerunner = {
+  id: 'bladerunner', name: 'Blade Runner', mode: 'adv', init: '1d10',
+  bars: [['hp', 'hp_max', 'GES|HLT'], ['resolve', 'resolve_max', 'WIL|RES']],
+  tabs: ['Werte|Stats', 'Kampf und Besitz|Combat and gear', 'Akte|File'],
+  sections: [
+    { tab: 0, cols: 4, fields: [T('archetype', 'Archetyp|Archetype'), T('years', 'Dienstjahre|Years on the force'), { k: 'replicant', l: 'Replikant|Replicant', t: 'check' }, T('specialties', 'Spezialisierungen|Specialties')] },
+    { tab: 0, title: 'Attribute|Attributes', style: 'stats', cols: 4, fields: brA.map(([k, l]) => ({ k, l, t: 'stat', def: 8, opts: brDie, roll: `/blade @{${k}} {mod} # ${l}` })) },
+    { tab: 0, title: 'Zustand|Condition', cols: 4, fields: [{ k: 'hp', l: 'Gesundheit|Health', t: 'res', max: 'hp_max', maxc: 'ceil((@{str}+@{agi})/4)+2*@{replicant}' }, { k: 'resolve', l: 'Willenskraft|Resolve', t: 'res', max: 'resolve_max', maxc: 'max(1,ceil((@{int}+@{emp})/4)-2*@{replicant})' }, F('promotion', 'Beförderungspunkte|Promotion points'), F('humanity', 'Menschlichkeitspunkte|Humanity points')] },
+    { tab: 0, title: 'Fertigkeiten|Skills', cols: 3, fields: [...brS.map(([k, a, l]) => ({ k: 'sk_' + k, l, t: 'skill', edit: 1, def: 6, opts: brDie, roll: `/blade @{${a}} @{sk_${k}} {mod} # ${l}` })), { k: 'sk_driving', l: 'Fahren & Fliegen|Driving', t: 'skill', edit: 1, def: 6, opts: brDie, roll: '/blade @{vehicle} @{sk_driving} {mod} # Fahren & Fliegen|Driving' }] },
+    { tab: 0, cols: 2, fields: [{ k: 'vehicle', l: 'Manövrierfähigkeit des Fahrzeugs|Vehicle maneuverability', t: 'select', def: 8, opts: brDie }] },
+    { tab: 1, title: 'Waffen|Weapons', list: 'attacks', cols: [T('name', 'Waffe|Weapon', { w: 3 }), T('pool', 'Würfel|Dice', { ph: '@{agi} @{sk_firearms}', w: 3 }), T('dmg', 'Schaden|Damage'), T('crit', 'Krit-Würfel|Crit die', { ph: 'W10' }), T('range', 'Reichweite|Range'), T('note', 'Notiz|Notes', { w: 2 })], roll: '/blade @{row.pool} {mod} # @{row.name}' },
+    { tab: 1, cols: 3, fields: [T('armor', 'Panzerung|Armor'), { k: 'armor_die', l: 'Rüstungswürfel|Armor die', t: 'select', opts: [['', '–'], ...brDie], roll: '/blade @{armor_die} @{armor_die} # Panzerung|Armor' }, F('chinyen', 'Chinyen-Punkte|Chinyen points')] },
+    { tab: 1, title: 'Kritische Verletzungen|Critical injuries', list: 'crits', cols: [T('name', 'Verletzung|Injury', { w: 3 }), T('note', 'Folge, Heilung|Effect, healing', { w: 4 })] },
+    { tab: 1, title: 'Ausrüstung|Gear', list: 'gear', cols: [T('name', 'Gegenstand|Item', { w: 3 }), T('note', 'Notiz|Notes', { w: 4 })] },
+    { tab: 2, cols: 2, fields: [A('appearance', 'Aussehen|Appearance'), A('memory', 'Schlüsselerinnerung|Key memory'), A('relation', 'Schlüsselbeziehung|Key relationship'), A('signature', 'Lieblingsstück|Signature item'), A('home', 'Wohnung|Home'), A('notes', 'Notizen|Notes')] },
+  ],
+}
+
+/* --------------------------------------------------------- Cyberpunk 2020 */
+const cpA = [['int', 'Intelligenz|Intelligence'], ['ref', 'Reflexe|Reflexes'], ['tech', 'Technik|Technical Ability'], ['cool', 'Coolness|Cool'], ['attr', 'Attraktivität|Attractiveness'], ['luck', 'Glück|Luck'], ['ma', 'Bewegung|Movement'], ['body', 'Körper|Body'], ['emp', 'Empathie|Empathy']]
+const cpS = {
+  'Spezialfähigkeiten|Special abilities': 'authority:cool:Autorität|Authority,charisma:cool:Charismatische Führung|Charismatic Leadership,combatsense:int:Kampfgespür|Combat Sense,credibility:cool:Glaubwürdigkeit|Credibility,family:cool:Familie|Family,interface:int:Interface|Interface,juryrig:tech:Improvisieren|Jury Rig,medtech:tech:Medizintechnik|Medical Tech,resources:cool:Ressourcen|Resources,streetdeal:cool:Straßengeschäfte|Streetdeal',
+  'Attraktivität und Körper|Attractiveness and Body': 'grooming:attr:Körperpflege|Personal Grooming,wardrobe:attr:Garderobe & Stil|Wardrobe & Style,endurance:body:Ausdauer|Endurance,strength:body:Kraftakt|Strength Feat,swimming:body:Schwimmen|Swimming',
+  'Coolness und Empathie|Cool and Empathy': 'interrogation:cool:Verhör|Interrogation,intimidate:cool:Einschüchtern|Intimidate,oratory:cool:Redekunst|Oratory,resisttorture:cool:Folter/Drogen widerstehen|Resist Torture/Drugs,streetwise:cool:Straßenwissen|Streetwise,humanperception:emp:Menschenkenntnis|Human Perception,interview:emp:Befragen|Interview,leadership:emp:Führung|Leadership,seduction:emp:Verführen|Seduction,social:emp:Umgangsformen|Social,persuasion:emp:Überreden & Schwatzen|Persuasion & Fast Talk,perform:emp:Auftreten|Perform',
+  'Intelligenz|Intelligence': 'accounting:int:Buchhaltung|Accounting,anthropology:int:Anthropologie|Anthropology,awareness:int:Wahrnehmung|Awareness/Notice,biology:int:Biologie|Biology,botany:int:Botanik|Botany,chemistry:int:Chemie|Chemistry,composition:int:Texten & Komponieren|Composition,diagnose:int:Diagnose|Diagnose Illness,education:int:Bildung & Allgemeinwissen|Education & General Knowledge,expert:int:Fachwissen|Expert,gamble:int:Glücksspiel|Gamble,geology:int:Geologie|Geology,hideevade:int:Verstecken/Abhängen|Hide/Evade,history:int:Geschichte|History,language:int:Fremdsprache|Know Language,library:int:Datenbanksuche|Library Search,mathematics:int:Mathematik|Mathematics,physics:int:Physik|Physics,programming:int:Programmieren|Programming,shadow:int:Beschatten/Verfolgen|Shadow/Track,stockmarket:int:Börse|Stock Market,sysknow:int:Netzkenntnis|System Knowledge,teaching:int:Lehren|Teaching,survival:int:Überleben in der Wildnis|Wilderness Survival,zoology:int:Zoologie|Zoology',
+  'Reflexe|Reflexes': 'archery:ref:Bogenschießen|Archery,athletics:ref:Athletik|Athletics,brawling:ref:Faustkampf|Brawling,dance:ref:Tanzen|Dance,dodge:ref:Ausweichen & Entkommen|Dodge & Escape,driving:ref:Fahren|Driving,fencing:ref:Fechten|Fencing,handgun:ref:Pistole|Handgun,heavyweapons:ref:Schwere Waffen|Heavy Weapons,martialarts:ref:Kampfsport|Martial Arts,melee:ref:Nahkampfwaffen|Melee,motorcycle:ref:Motorrad|Motorcycle,heavymachinery:ref:Schwere Maschinen|Operate Heavy Machinery,pilotgyro:ref:Pilot (Gyro)|Pilot (Gyro),pilotfixed:ref:Pilot (Flugzeug)|Pilot (Fixed Wing),pilotdirigible:ref:Pilot (Luftschiff)|Pilot (Dirigible),pilotav:ref:Pilot (Schubvektor/AV)|Pilot (Vectored Thrust),rifle:ref:Gewehr|Rifle,stealth:ref:Heimlichkeit|Stealth,smg:ref:Maschinenpistole|Submachinegun',
+  'Technik|Technical ability': 'aerotech:tech:Luftfahrttechnik|Aero Tech,avtech:tech:AV-Technik|AV Tech,basictech:tech:Grundlagentechnik|Basic Tech,cryotank:tech:Kryotank bedienen|Cryotank Operation,deckdesign:tech:Cyberdeck-Design|Cyberdeck Design,cybertech:tech:Cybertechnik|CyberTech,demolitions:tech:Sprengstoffe|Demolitions,disguise:tech:Verkleiden|Disguise,electronics:tech:Elektronik|Electronics,elecsecurity:tech:Elektronische Sicherheit|Electronic Security,firstaid:tech:Erste Hilfe|First Aid,forgery:tech:Fälschen|Forgery,gyrotech:tech:Gyro-Technik|Gyro Tech,paint:tech:Malen & Zeichnen|Paint or Draw,photofilm:tech:Foto & Film|Photo & Film,pharma:tech:Pharmazie|Pharmaceuticals,picklock:tech:Schlösser knacken|Pick Lock,pickpocket:tech:Taschendiebstahl|Pick Pocket,instrument:tech:Instrument spielen|Play Instrument,weaponsmith:tech:Waffenschmied|Weaponsmith',
+}
+// wounds lower the stats: serious REF -2, critical halves and mortal thirds REF, INT and COOL
+const cpEff = (k) => (/^(ref|int|cool)$/.test(k) ? `if(gte(@{wound},4),ceil(@{${k}}/3),if(eq(@{wound},3),ceil(@{${k}}/2),${k === 'ref' ? 'if(eq(@{wound},2),max(0,@{ref}-2),@{ref})' : `@{${k}}`}))` : `@{${k}}`)
+const cyberpunk = {
+  id: 'cyberpunk2020', name: 'Cyberpunk 2020', mode: 'mod', init: '1d10+@{ref_e}+@{sk_combatsense}',
+  bars: [['hp', 'hp_max', 'Zustand|Health'], ['luckp', 'luckp_max', 'Glück|Luck'], ['hum', 'hum_max', 'MEN|HUM']],
+  tabs: ['Werte|Stats', 'Fertigkeiten|Skills', 'Kampf und Besitz|Combat and gear', 'Lebenslauf|Lifepath'],
+  sections: [
+    { tab: 0, cols: 4, fields: [T('role', 'Rolle|Role'), T('handle', 'Straßenname|Handle'), F('age', 'Alter|Age'), F('rep', 'Ruf|Reputation')] },
+    { tab: 0, title: 'Attribute|Stats', style: 'stats', cols: 5, fields: cpA.map(([k, l]) => ({ k, l, t: 'stat', def: 5, mod: k + '_e', c: cpEff(k), roll: `/cp @{${k}_e} {mod} # ${l}` })) },
+    { tab: 0, title: 'Zustand|Condition', cols: 4, fields: [{ k: 'hp', l: 'Schadenskästchen übrig|Damage boxes left', t: 'res', max: 'hp_max', def: 40, maxc: '40' }, { k: 'wound', l: 'Wundstufe (0 bis 10)|Wound level (0 to 10)', t: 'calc', c: 'min(10,max(0,ceil((40-@{hp})/4)))' }, { k: 'stun', l: 'Betäubungswurf höchstens|Stun save at most', t: 'calc', c: '@{body}-max(0,@{wound}-1)', roll: '/r 1d10 # Betäubungswurf ≤ @{stun}|Stun save ≤ @{stun}' }, { k: 'death', l: 'Todeswurf höchstens|Death save at most', t: 'calc', c: '@{body}-max(0,@{wound}-4)', roll: '/r 1d10 # Todeswurf ≤ @{death}|Death save ≤ @{death}' },
+      { k: 'luckp', l: 'Glückspunkte|Luck points', t: 'res', max: 'luckp_max', maxc: '@{luck}' }, { k: 'hum', l: 'Menschlichkeit|Humanity', t: 'res', max: 'hum_max', maxc: '@{emp}*10' }, { k: 'btm', l: 'Schadensabzug (BTM)|Body type modifier', t: 'calc', c: 'if(gte(@{body},11),5,if(gte(@{body},10),4,if(gte(@{body},8),3,if(gte(@{body},5),2,if(gte(@{body},3),1,0)))))' }, { k: 'run', l: 'Laufen in m|Run in m', t: 'calc', c: '@{ma}*3' }] },
+    ...Object.entries(cpS).map(([title, s]) => ({ tab: 1, title, cols: 3, fields: s.split(',').map(x => { const [k, a, l] = x.split(':'); return { k: 'sk_' + k, l, t: 'skill', edit: 1, def: 0, hint: a.toUpperCase(), roll: `/cp (@{${a}_e}+@{sk_${k}}${k === 'awareness' ? '+@{sk_combatsense}' : ''}) {mod} # ${l}` } }) })),
+    { tab: 2, title: 'Panzerung (SP)|Armor (SP)', cols: 6, fields: [F('sp_head', 'Kopf (1)|Head (1)'), F('sp_torso', 'Torso (2–4)|Torso (2–4)'), F('sp_rarm', 'Arm re. (5)|R arm (5)'), F('sp_larm', 'Arm li. (6)|L arm (6)'), F('sp_rleg', 'Bein re. (7–8)|R leg (7–8)'), F('sp_lleg', 'Bein li. (9–10)|L leg (9–10)')] },
+    { tab: 2, title: 'Waffen|Weapons', list: 'attacks', cols: [T('name', 'Waffe|Weapon', { w: 3 }), T('skill', 'Wert|Skill', { ph: '@{ref_e}+@{sk_handgun}', w: 3 }), T('wa', 'WA|WA'), T('dmg', 'Schaden|Damage', { ph: '3d6', w: 2 }), T('ammo', 'Munition|Ammo'), T('note', 'Notiz|Notes', { w: 2 })], roll: '/cp (@{row.skill}+0@{row.wa}) {mod} # @{row.name}\n/r @{row.dmg} # @{row.name} – Schaden|Damage\n/r 1d10 # Trefferzone: 1 Kopf, 2–4 Torso, 5/6 Arm, 7–10 Bein|Location: 1 head, 2–4 torso, 5/6 arm, 7–10 leg' },
+    { tab: 2, title: 'Cyberware|Cyberware', list: 'cyber', cols: [T('name', 'Implantat|Implant', { w: 3 }), T('hl', 'Menschlichkeitsverlust|Humanity loss', { w: 2 }), T('note', 'Wirkung|Effect', { w: 4 })] },
+    { tab: 2, title: 'Ausrüstung|Gear', list: 'gear', cols: [T('name', 'Gegenstand|Item', { w: 3 }), F('qty', 'Anzahl|Qty'), T('note', 'Notiz|Notes', { w: 4 })] },
+    { tab: 2, cols: 2, fields: [F('money', 'Eurodollar|Eurobucks'), F('ip', 'Verbesserungspunkte|Improvement points')] },
+    { tab: 3, cols: 2, fields: [A('style', 'Stil und Aussehen|Style and looks'), A('familybg', 'Familie|Family background'), A('motives', 'Antrieb|Motivations'), A('events', 'Ereignisse|Life events'), A('friends', 'Freunde und Feinde|Friends and enemies'), A('notes', 'Notizen|Notes')] },
+  ],
+}
+
 /* ---------------------------------------------------------------- Generic */
 const free = {
   id: 'free', name: 'Freier Bogen|Freeform sheet', mode: 'd20', init: '1d20+@{init}',
@@ -146,7 +204,7 @@ const free = {
   ],
 }
 
-export const SYSTEMS = { free, dnd5e, coc7, deltagreen, dsa5 }
+export const SYSTEMS = { free, dnd5e, coc7, deltagreen, dsa5, bladerunner, cyberpunk2020: cyberpunk }
 export const systemOf = (id, custom) => custom?.def || SYSTEMS[id] || free
 
 const maps = new WeakMap()

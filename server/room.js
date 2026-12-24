@@ -10,7 +10,7 @@ export function room(id) {
   return r
 }
 
-const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder'])
+const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder', 'book'])
 // item fields a player may never touch, even on a token they control
 const ITEM_LOCKED = new Set(['id', 'type', 'sceneId', 'ctrl', 'owner', 'hidden', 'layer', 'gmNotes', 'charId', 'kind', 'locked', 'sight', 'light', 'lib'])
 const eq = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -76,6 +76,7 @@ class Room {
       }
       case 'character': { if (!this.has(d.view, c.uid) && !this.has(d.edit, c.uid)) return null; const { gmNotes, ...r } = d; return r }
       case 'handout': { if (!this.has(d.view, c.uid) && !this.has(d.edit, c.uid)) return null; const { gmNotes, ...r } = d; return r }
+      case 'book': { if (!this.has(d.view, c.uid)) return null; const { view, ...r } = d; return r }
       case 'macro': return d.owner === c.uid || d.shared ? d : null
       case 'table': return d.show ? { id: d.id, type: 'table', name: d.name, show: true, rows: [] } : null
       case 'track': return this.data.playersAudio || d.play?.on || d.owner === c.uid ? d : null

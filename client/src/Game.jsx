@@ -8,14 +8,15 @@ import { ChatPanel, sendChat } from './panels/Chat.jsx'
 import { CharsPanel, JournalPanel, HandoutWin, ImgWin } from './panels/Journal.jsx'
 import { AudioPanel, LocalVol } from './panels/Audio.jsx'
 import { AssetsPanel, CombatPanel, KitPanel, SettingsPanel, TableWin, DeckWin, KeysWin, BuilderWin } from './panels/More.jsx'
+import { RulesPanel, BookWin } from './panels/Rules.jsx'
 import { CharWin } from './sheet/Sheet.jsx'
 import { TokenWin } from './sheet/Token.jsx'
 import { DiceTray, DiceStage } from './dice/DiceTray.jsx'
 import { needClick, unlock } from './audio.js'
 
-const TABS = [['chat', 'MessagesSquare', 'Chat|Chat', ChatPanel], ['chars', 'Users', 'Figuren|Characters', CharsPanel], ['journal', 'BookOpenText', 'Handouts|Handouts', JournalPanel], ['combat', 'Swords', 'Kampf|Combat', CombatPanel], ['audio', 'Music', 'Musik|Music', AudioPanel], ['kit', 'Spade', 'Makros, Tabellen, Decks|Macros, tables, decks', KitPanel], ['assets', 'Images', 'Bibliothek|Library', AssetsPanel], ['set', 'Settings', 'Einstellungen|Settings', SettingsPanel]]
-const WINS = { char: CharWin, token: TokenWin, handout: HandoutWin, img: ImgWin, table: TableWin, deck: DeckWin, keys: KeysWin, builder: BuilderWin }
-const SIZES = { char: [840, 720], token: [780, 640], handout: [620, 640], img: [700, 620], table: [680, 560], deck: [680, 560], keys: [520, 620], builder: [860, 700] }
+const TABS = [['chat', 'MessagesSquare', 'Chat|Chat', ChatPanel], ['chars', 'Users', 'Figuren|Characters', CharsPanel], ['journal', 'BookOpenText', 'Handouts|Handouts', JournalPanel], ['rules', 'LibraryBig', 'Regelwerke|Rulebooks', RulesPanel], ['combat', 'Swords', 'Kampf|Combat', CombatPanel], ['audio', 'Music', 'Musik|Music', AudioPanel], ['kit', 'Spade', 'Makros, Tabellen, Decks|Macros, tables, decks', KitPanel], ['assets', 'Images', 'Bibliothek|Library', AssetsPanel], ['set', 'Settings', 'Einstellungen|Settings', SettingsPanel]]
+const WINS = { char: CharWin, token: TokenWin, handout: HandoutWin, img: ImgWin, table: TableWin, deck: DeckWin, keys: KeysWin, builder: BuilderWin, book: BookWin }
+const SIZES = { char: [840, 720], token: [780, 640], handout: [620, 640], img: [700, 620], table: [680, 560], deck: [680, 560], keys: [520, 620], builder: [860, 700], book: [900, 780] }
 
 /** A fault in one window or panel must never take the table down. */
 class Guard extends Component {

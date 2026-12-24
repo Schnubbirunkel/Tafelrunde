@@ -1,14 +1,18 @@
-Tabletop Audio lässt sich jetzt auch mit gespeicherten Dateien nutzen, falls deren Server das direkte Abspielen verweigert.
+Deine Regelwerke haben jetzt einen festen Platz am Tisch, und zwei Systeme sind dazugekommen: Blade Runner und Cyberpunk 2020.
 
-- Stücke auf tabletopaudio.com mit „Save“ speichern und im Tabletop-Audio-Fenster hochladen, auch mehrere auf einmal. Tafelrunde erkennt sie am Dateinamen und stellt vorhandene Stücke in der Runde auf die Datei um, auch die der Demo-Runde.
-- Verweigerte Stücke zeigen eine verständliche Meldung mit Knopf zum Hochladen. Die Sekundenanzeige läuft dabei nicht mehr weiter.
-- Beim Beenden einer Vorschau erscheint keine falsche Fehlermeldung mehr.
+![Regelwerke](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/regelwerke.png)
 
-![Tabletop Audio](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/tabletop-audio.png)
+- Neuer Reiter „Regelwerke“: eigene PDFs laden, im Browser lesen und alle zusammen im Volltext durchsuchen. Spielende sehen ein Buch erst, wenn die Spielleitung es freigibt
+- Große Bücher kannst du auch direkt auf den Server kopieren, bei ZimaOS nach `/DATA/AppData/tafelrunde/data/regelwerke`
+- Blade Runner: Bogen mit Würfelstufen, Proben mit Vorteil und Nachteil, Pushen im Chat
+- Cyberpunk 2020: Bogen mit Wundstufen, Rüstung je Körperzone und Proben mit W10
+- Nachschlagewerk in eigenen Worten für alle sechs Systeme, zum Beispiel Zauber, Waffen, Berufe und Gegner für D&D 5e. Einträge lassen sich auf den Bogen übernehmen, in den Chat stellen oder als Gegner anlegen
+
+Regelbücher liefert Tafelrunde nicht mit. Sie bleiben auf deinem Server und fehlen in der ZIP-Sicherung einer Runde.
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** Tabletop Audio now also works with saved files, in case their server refuses direct playback. Save tracks on tabletopaudio.com and upload them in the Tabletop Audio window, several at once if you like; Tafelrunde matches them by file name and switches existing tracks over. Refused tracks show a clear message with an upload button, and their clock no longer keeps running. Stopping a preview no longer shows a false error.
+**English:** New “Rulebooks” tab: add your own PDFs, read them in the browser and search all of them at once. Players see a book only once the GM shares it. Two new systems, Blade Runner and Cyberpunk 2020, come with sheets and rolls, and a built-in reference in our own words covers all six systems. No rulebooks are included; yours stay on your server and are left out of a game's ZIP backup.

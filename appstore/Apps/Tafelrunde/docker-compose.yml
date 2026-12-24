@@ -63,6 +63,7 @@ x-casaos:
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tisch-spielleitung.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tisch-spielerin.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/charakterbogen.png
+    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/regelwerke.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tabletop-audio.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/startseite.png
   category: Games
@@ -83,11 +84,11 @@ x-casaos:
     de_DE: Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik
   description:
     en_US: |
-      A virtual tabletop on your own server: battle maps, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green and DSA 5, fillable PDF sheets, handouts, initiative, card decks and music in sync, including Tabletop Audio. No video or voice chat.
+      A virtual tabletop on your own server: battle maps, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks and music in sync, including Tabletop Audio. No video or voice chat.
 
       Anyone with an account can host games. Players join through an invite link, even as guests.
     de_DE: |
-      Virtual Tabletop auf dem eigenen Server: Karten, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green und DSA 5, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks und Musik für alle gleichzeitig, auch von Tabletop Audio. Kein Video- und kein Sprachchat.
+      Virtual Tabletop auf dem eigenen Server: Karten, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner und Cyberpunk 2020, eigene Regelwerk-PDFs mit Volltextsuche, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks und Musik für alle gleichzeitig, auch von Tabletop Audio. Kein Video- und kein Sprachchat.
 
       Jeder mit Konto kann eigene Runden leiten. Mitspielende kommen per Einladungslink dazu, auch als Gast.
   tips:
@@ -97,5 +98,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Tabletop Audio: upload saved tracks, matched automatically; clear message when a track is refused."
-    de_DE: "Tabletop Audio: gespeicherte Stücke hochladen, automatisch zugeordnet; klare Meldung, wenn ein Stück verweigert wird."
+    en_US: "Rulebooks tab: add your own PDFs, read and search them. New systems Blade Runner and Cyberpunk 2020, plus a reference for all six systems."
+    de_DE: "Neuer Reiter „Regelwerke“: eigene PDFs laden, lesen und durchsuchen. Neu: Blade Runner und Cyberpunk 2020, dazu ein Nachschlagewerk für alle sechs Systeme."

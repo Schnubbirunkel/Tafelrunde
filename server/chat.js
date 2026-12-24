@@ -1,6 +1,6 @@
 import { roll, checks, DiceError } from '../shared/dice.js'
 import { attr, subst, systemOf } from '../shared/systems.js'
-import { rng } from './db.js'
+import { rng, get } from './db.js'
 
 const slim = (r, label) => ({ expr: r.expr, total: r.total, parts: r.parts, dice: r.dice.slice(0, 60), crit: r.crit, success: r.success, label })
 
@@ -115,6 +115,31 @@ export function processChat(room, c, { text, as, sel }) {
           if (k === 'coc' && +(a[2] || 0)) r.sub = +a[2] > 0 ? `${a[2]} Bonus|${a[2]} bonus` : `${-a[2]} Strafe|${-a[2]} penalty`
         }
         return done({ kind: 'check', check: { ...r, label, sys: k } })
+      }
+      case 'blade': {
+        const push = /^\s*push(?:en)?(?:\s+(\d+))?\s*$/i.exec(arg)
+        if (push) {
+          const rows = push[1] ? [get('SELECT id,data FROM messages WHERE id=? AND game_id=?', +push[1], room.id)] : [get("SELECT id,data FROM messages WHERE game_id=? AND json_extract(data,'$.uid')=? AND json_extract(data,'$.check.sys')='br' ORDER BY id DESC LIMIT 1", room.id, c.uid)]
+          const old = rows[0] && JSON.parse(rows[0].data), ck = old?.check
+          if (ck?.sys !== 'br' || (old.uid !== c.uid && !gm)) throw new DiceError('Hier gibt es keinen eigenen Wurf zum Pushen|There is no roll of yours to push')
+          const who = old.as?.id && room.docs.get(old.as.id), max = +who?.attrs?.replicant ? 2 : 1
+          if (ck.pushes >= max || get("SELECT 1 FROM messages WHERE game_id=? AND id>? AND json_extract(data,'$.check.from')=?", room.id, rows[0].id, rows[0].id)) throw new DiceError('Dieser Wurf ist schon gepusht|This roll has already been pushed')
+          if (!ck.canPush) throw new DiceError('Kein Würfel lässt sich neu werfen|No die can be rolled again')
+          const r = checks.brPush(ck.pool, ck.pushes, rng)
+          return done({ kind: 'check', name: old.name, as: old.as, to: old.to, gm: old.gm, blind: old.blind, check: { ...r, canPush: r.canPush && r.pushes < max, sub: 'Gepusht|Pushed', label: ck.label, sys: 'br', from: rows[0].id } })
+        }
+        const [e, label] = splitLabel(arg), a = /^\s*[wd]?(6|8|10|12)(?:\s+[wd]?(6|8|10|12))?\s*([+-]\s*\d+)?\s*$/i.exec(e)
+        if (!a) throw new DiceError('So geht es: /blade 10 8, mit Vorteil /blade 10 8 +1|Usage: /blade 10 8, with advantage /blade 10 8 +1')
+        const mod = Math.sign(+(a[3] || '0').replace(/\s/g, '')), r = checks.br([a[1], a[2]].filter(Boolean).map(Number), mod, rng)
+        r.sub = r.pool.map(d => 'W' + d.s).join(' + ') + '|' + r.pool.map(d => 'd' + d.s).join(' + ')
+        return done({ kind: 'check', check: { ...r, label, sys: 'br' } })
+      }
+      case 'cp': {
+        const [e, label] = splitLabel(arg), a = /^\s*(\(.*\)|\S+?)\s*([+-]\s*\d+)?\s*(?:>\s*(\d+))?\s*$/.exec(e)
+        if (!a) throw new DiceError('So geht es: /cp 14 oder /cp 14 +2 >20|Usage: /cp 14 or /cp 14 +2 >20')
+        const base = Math.floor(roll(a[1], null).total), mod = +(a[2] || '0').replace(/\s/g, ''), r = checks.cp(base + mod, a[3] ? +a[3] : null, rng)
+        r.sub = `${base}${mod ? (mod > 0 ? '+' : '') + mod : ''} + W10|${base}${mod ? (mod > 0 ? '+' : '') + mod : ''} + d10`
+        return done({ kind: 'check', check: { ...r, label, sys: 'cp' } })
       }
       case 'table': case 'tabelle': { const a = /^(?:(\d+)\s+)?(.+)$/.exec(arg); if (!a) throw new DiceError('So geht es: /table Name|Usage: /table name'); const rs = doTable(a[2], +a[1] || 1); return done({ kind: 'table', label: a[2], rows: rs.map(r => ({ text: inline(r.text || ''), img: r.img || '' })) }) }
       case 'init': { room.rollInit(c, item && room.canControl(c, item) ? [item.id] : speaker ? [room.tokenOf(speaker.id, c)?.id || speaker.id] : []); return null }
