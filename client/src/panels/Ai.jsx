@@ -5,6 +5,7 @@ import * as S from '../store.js'
 import { api } from '../api.js'
 import { Ic, IBtn, Btn, Dialog, Field, Select } from '../ui.jsx'
 import { Md } from '../md.jsx'
+import { AiSetup } from '../AiSetup.jsx'
 import { attr, systemOf } from '../../../shared/systems.js'
 import { systemOpts, barsOf } from '../sheet/Sheet.jsx'
 import { board, placeToken } from '../board/board.js'
@@ -12,6 +13,10 @@ import { sendChat } from './Chat.jsx'
 import { act, addTrack, addMood, hear, Hear, Credit } from './SoundPick.jsx'
 import { fmt } from '../audio.js'
 import { ytId } from '../../../shared/audio.js'
+
+const ready = () => S.user.value.ai === 'ready'
+/** Shown instead of a function while no AI service is connected. */
+const Setup = ({ title, what, onClose }) => <Dialog wide title={title} onClose={onClose}><p>{t(what)}</p>{S.user.value.admin ? <AiSetup /> : <p class="hint">{S.user.value.ai === 'locked' ? t('Die KI-Hilfe ist auf diesem Server nur für die Serververwaltung freigegeben. Wer den Server verwaltet, kann sie auf der Startseite unter „Server“ für alle Spielleitungen öffnen.|On this server the AI helper is limited to server administrators. An administrator can open it to all GMs on the start page under “Server”.') : t('Dafür muss erst ein KI-Dienst verbunden werden. Das macht, wer den Server verwaltet, auf der Startseite unter „Server“.|An AI service has to be connected first. The server administrator does this on the start page under “Server”.')}</p>}</Dialog>
 
 /* -------------------------------------------------------- rule questions */
 // kept outside the component, so answers survive switching tabs
@@ -26,9 +31,10 @@ async function ask() {
 const share = (a) => sendChat(`&{card} {{name=${a.q.replace(/[{}[\]]/g, '')}}} {{desc=${a.answer.replace(/\s*\[\d+\]/g, '').replace(/[{}]/g, '').replace(/\[\[|\]\]/g, '')}\n${a.sources.map(s => S.get(s.book) && `${S.get(s.book).name.replace(/[{}[\]]/g, '')}, ${t('Seite {n}|page {n}', { n: s.page })}`).filter(Boolean).join('\n')}}}`)
 
 export function AskRules({ books, open }) {
-  const ready = books.some(b => b.chars > 0), ls = asked.value.filter(a => a.game === S.game.value.id)
-  return <section class="aiq"><h3>{t('Regelfrage|Rule question')}</h3>
-    {ready ? <form onSubmit={e => { e.preventDefault(); ask() }}><textarea rows={2} maxLength={1000} aria-label={t('Regelfrage|Rule question')} placeholder={t('Zum Beispiel: Wie funktioniert Ringen?|For example: How does grappling work?')} value={draft.value} onInput={e => (draft.value = e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask() } }} />
+  const [setup, ss] = useState(false), text = books.some(b => b.chars > 0), ls = asked.value.filter(a => a.game === S.game.value.id)
+  return <section class="aiq"><h3>{t('Regelfrage an die KI|Ask the AI about rules')}</h3>
+    {!ready() ? <><p class="hint">{t('Fragen wie „Wie funktioniert Ringen?“ beantwortet die KI aus deinen Regelbüchern, mit Buch und Seite.|The AI answers questions such as “How does grappling work?” from your rulebooks, with book and page.')}</p><Btn i="Plug" onClick={() => ss(true)}>{t('KI einrichten|Set up AI')}</Btn>{setup && <Setup title="KI einrichten|Set up AI" what="Danach kannst du Regelfragen stellen, NSCs entwerfen und Klangszenen zusammenstellen lassen.|Then you can ask rules questions, draft NPCs and have sound scenes put together." onClose={() => ss(false)} />}</>
+      : text ? <form onSubmit={e => { e.preventDefault(); ask() }}><textarea rows={2} maxLength={1000} aria-label={t('Regelfrage|Rule question')} placeholder={t('Zum Beispiel: Wie funktioniert Ringen?|For example: How does grappling work?')} value={draft.value} onInput={e => (draft.value = e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask() } }} />
       <button class="btn pri" disabled={waiting.value || draft.value.trim().length < 3}><Ic n="BookOpenCheck" s={16} /><span>{waiting.value ? t('Sucht in den Büchern …|Searching the books …') : t('In den Büchern nachschlagen|Look it up in the books')}</span></button></form>
       : <p class="hint">{t('Lade unten ein Regelwerk mit lesbarem Text hoch, dann beantwortet die KI Regelfragen daraus.|Upload a rulebook with readable text below, then the AI answers rule questions from it.')}</p>}
     {ls.map(a => <article class="aia" key={a.id}><header><b>{a.q}</b>{a.found && <IBtn i="MessageSquareShare" s={16} title="In den Chat|Send to chat" onClick={() => share(a)} />}<IBtn i="X" s={14} title="Entfernen|Remove" onClick={() => (asked.value = asked.value.filter(x => x !== a))} /></header>
@@ -46,10 +52,11 @@ export function NpcDialog({ onClose }) {
     if (onMap) { placeToken({ ...d, id, _bars: barsOf(d) }, board.cam.x, board.cam.y, { hidden: true }); S.toast('Figur steht verborgen in der Kartenmitte|Token placed hidden at the map centre') }
     S.emit('open', { type: 'char', id }); onClose()
   }
+  if (!ready()) return <Setup title="NSC mit KI entwerfen|Draft an NPC with AI" what="Aus einem Satz wie „Zwielichtiger Hafenmeister, Arkham 1925“ wird eine Figur mit Werten, Marotte und Geheimnis.|One sentence such as “Shady harbour master, Arkham 1925” becomes a character with stats, a quirk and a secret." onClose={onClose} />
   const def = n && systemOf(n.system, S.get(n.system)), num = (k) => attr(def, n.attrs, k)
   const stats = def ? def.sections.flatMap(s => s.fields || []).filter(f => f.t === 'stat') : [], bars = n ? barsOf(n).filter(b => b.v || b.m) : []
   const line = (l, x) => x && <p><b>{t(l)}: </b>{x}</p>
-  return <Dialog wide title="NSC entwerfen|Draft an NPC" onClose={onClose}><form onSubmit={e => { e.preventDefault(); go() }}>
+  return <Dialog wide title="NSC mit KI entwerfen|Draft an NPC with AI" onClose={onClose}><form onSubmit={e => { e.preventDefault(); go() }}>
     <Field l="Wen brauchst du?|Who do you need?"><textarea rows={2} autoFocus maxLength={1000} placeholder={t('Zum Beispiel: Zwielichtiger Hafenmeister, Arkham 1925|For example: Shady harbour master, Arkham 1925')} value={text} onInput={e => st(e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go() } }} /></Field>
     <Field l="Regelwerk|System"><Select v={sys} on={ss} opts={systemOpts()} /></Field>
     <div class="row end"><button class={`btn ${n ? '' : 'pri'}`} disabled={busy || text.trim().length < 3}><Ic n="WandSparkles" s={16} /><span>{busy ? t('Wird entworfen …|Drafting …') : n ? t('Neuer Entwurf|New draft') : t('Entwerfen|Draft')}</span></button></div></form>
@@ -82,6 +89,7 @@ export function MoodAi({ onClose, onEdit }) {
     S.toast(play ? 'Klangszene gespeichert und gestartet|Sound scene saved and started' : 'Klangszene gespeichert|Sound scene saved'); plan.value = null; scene.value = ''
     if (play) onClose(); else onEdit(id)
   }
+  if (!ready()) return <Setup title="Klangszene mit KI|Sound scene with AI" what="Du beschreibst eine Szene, die KI sucht Musik, Ambience und Effekte dazu aus.|You describe a scene, the AI picks music, ambience and effects for it." onClose={onClose} />
   return <Dialog wide title="Klangszene mit KI|Sound scene with AI" onClose={onClose}><form onSubmit={e => { e.preventDefault(); go() }}>
     <Field l="Was soll man hören?|What should be heard?"><textarea rows={2} autoFocus maxLength={1000} placeholder={t('Zum Beispiel: Tropfsteinhöhle, dunkle Musik, Wind im Hintergrund|For example: Dripstone cave, dark music, wind in the background')} value={scene.value} onInput={e => (scene.value = e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go() } }} /></Field>
     <div class="row end"><button class={`btn ${p ? '' : 'pri'}`} disabled={busy || scene.value.trim().length < 3}><Ic n="WandSparkles" s={16} /><span>{busy ? t('Wird zusammengestellt …|Putting it together …') : p ? t('Neuer Vorschlag|New suggestion') : t('Vorschlag holen|Get a suggestion')}</span></button></div></form>

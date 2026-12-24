@@ -24,17 +24,49 @@ process.env.DATA_DIR = fs.mkdtempSync('/tmp/tafelrunde-test-')
 const ai = await import('../server/ai.js'), { rankPages } = await import('../server/books.js'), { fields, formula, toCharacter, makeNpc } = await import('../server/npc.js')
 
 test('key, access and model choice', async () => {
-  const boss = { admin: true }, gm = {}, guest = { guest: true }
-  assert.equal(ai.aiFor(boss), false)
-  await assert.rejects(ai.saveAi({ key: 'sk-wrong-key' }), e => e.code === 424 && !/sk-wrong/.test(e.message))
-  assert.equal(ai.aiSettings().hasKey, false)
-  await ai.saveAi({ key: 'sk-test-12345' })
+  const boss = { admin: true }, gm = {}, guest = { guest: true }, all = () => [boss, gm, guest, null].map(ai.aiState)
+  assert.deepEqual(all(), ['setup', 'locked', '', ''])
+  let r = await ai.saveAi({ key: 'sk-wrong-key' })
+  assert.equal(r.ok, false); assert.match(r.error, /API-Key/); assert.ok(!/sk-wrong/.test(r.error)); assert.equal(ai.aiState(boss), 'setup')
+  assert.equal(ai.aiSettings().hasKey, true) // kept, so nothing has to be typed twice
+  r = await ai.saveAi({ key: 'sk-test-12345' }); assert.deepEqual([r.ok, r.model], [true, 'gpt-6-luna'])
   assert.ok(!JSON.stringify(ai.aiSettings()).includes('sk-test'))
-  assert.deepEqual([boss, gm, guest, null].map(ai.aiFor), [true, false, false, false])
-  await ai.saveAi({ who: 'gms' }); assert.deepEqual([boss, gm, guest].map(ai.aiFor), [true, true, false])
-  await ai.saveAi({ who: 'off' }); assert.equal(ai.aiFor(boss), false); await ai.saveAi({ who: 'admin' })
+  assert.deepEqual(all(), ['ready', 'locked', '', ''])
+  await ai.saveAi({ who: 'gms' }); assert.deepEqual(all(), ['ready', 'ready', '', ''])
+  await ai.saveAi({ who: 'off' }); assert.deepEqual(all(), ['', '', '', '']); await ai.saveAi({ who: 'admin' })
   const ls = await ai.models(); assert.ok(!ls.some(m => /image|whisper/.test(m)))
   assert.equal(ai.pickModel(ls), 'gpt-6-luna'); assert.equal(ai.pickModel(['gpt-4.1', 'gpt-4o']), 'gpt-4.1')
+})
+test('base URLs are read the way people paste them', () => {
+  for (const [a, b] of [['https://ki.example.de/v1/', 'https://ki.example.de/v1'], ['ki.example.de/v1/chat/completions', 'https://ki.example.de/v1'], ['192.168.1.5:11434/v1', 'http://192.168.1.5:11434/v1'], ['localhost:1234', 'http://localhost:1234'], ['ollama:11434/v1', 'http://ollama:11434/v1'], ['', '']]) assert.equal(ai.cleanUrl(a), b)
+  for (const bad of ['ftp://x.de', 'https://', 'kein url']) assert.throws(() => ai.cleanUrl(bad), e => e.code === 400)
+})
+test('other services: own model names, missing options, readable errors', async () => {
+  let mode = '', last; const got = []
+  const other = http.createServer((q, r) => { let b = ''; q.on('data', d => (b += d)); q.on('end', () => {
+    const send = (c, j) => { r.writeHead(c, { 'content-type': typeof j === 'string' ? 'text/html' : 'application/json' }); r.end(typeof j === 'string' ? j : JSON.stringify(j)) }
+    if (mode === 'html') return send(200, '<html>Login</html>')
+    if (q.url !== '/v1/chat/completions') return send(404, { detail: 'Not Found' })
+    if (mode === 'down') return send(503, { error: 'overloaded sk-geheim-1' })
+    last = JSON.parse(b); got.push(last)
+    if (last.model !== 'mein-modell') return send(404, { error: { message: `The model ${last.model} does not exist` } })
+    if (last.response_format && mode !== 'mute') return send(500, { detail: 'Internal Server Error' })
+    if (last.max_completion_tokens) return send(422, { detail: [{ loc: ['body', 'max_completion_tokens'], msg: 'Extra inputs are not permitted' }] })
+    send(200, { choices: [{ message: { content: mode === 'mute' && last.response_format ? '' : '<think>Hm, {vielleicht}</think>{"reply":"ready"}' } }] })
+  }) })
+  await new Promise(ok => other.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${other.address().port}`
+  try {
+    let r = await ai.saveAi({ url, key: 'sk-geheim-1', model: '' }); assert.equal(r.ok, false); assert.match(r.error, /Modell selbst ein/)
+    r = await ai.saveAi({ url: url + '/v1', model: 'falsch' }); assert.equal(r.ok, false); assert.match(r.error, /lehnt dieses Modell ab/)
+    r = await ai.saveAi({ url, model: 'mein-modell' }); assert.deepEqual([r.ok, r.model, ai.aiSettings().url], [true, 'mein-modell', url + '/v1']) // /v1 was missing
+    got.length = 0; assert.deepEqual(await ai.complete('s', 'u', 'x', {}), { reply: 'ready' }); assert.equal(got.length, 1) // what works is remembered
+    mode = 'mute'; assert.equal((await ai.saveAi({})).ok, true)
+    mode = 'html'; r = await ai.saveAi({}); assert.equal(r.ok, false); assert.match(r.error, /keine OpenAI-kompatible/); assert.equal(ai.aiState({ admin: true }), 'setup')
+    mode = 'down'; r = await ai.saveAi({}); assert.match(r.error, /503/); assert.ok(!r.error.includes('geheim'))
+    mode = ''; r = await ai.saveAi({ clear: true }); assert.equal(r.ok, true); assert.equal(ai.aiState({ admin: true }), 'ready') // a local service without a key
+  } finally { other.closeAllConnections(); other.close() }
+  const r = await ai.saveAi({ url: 'http://localhost:1/v1' }); assert.match(r.error, /Container/)
+  assert.equal((await ai.saveAi({ url: '', model: '', key: 'sk-test-12345' })).ok, true)
 })
 test('rule question: only matching pages are sent, answers cite real pages', async () => {
   seen.length = 0

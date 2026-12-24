@@ -71,13 +71,20 @@ Tafelrunde ships no rulebooks. Upload your own PDFs with the plus in the “Rule
 
 ## Turning on the AI helper
 
-Without an API key the helper stays invisible. To turn it on, open “Server” on the start page and enter an API key from [OpenAI](https://platform.openai.com/api-keys). It is billed by usage; a ChatGPT subscription does not cover it. The same place sets the model and who may use the helper: nobody, only you, or all GMs.
+Open “Server” on the start page and fill in “AI helper for the GM”:
+
+1. **Base URL:** OpenAI by default. Any other service with the same interface (`/chat/completions`) works too; the address usually ends in `/v1`. If it runs on the same server, enter the server's IP address, not `localhost`.
+2. **API key:** for OpenAI from [platform.openai.com](https://platform.openai.com/api-keys). It is billed by usage; a ChatGPT subscription does not cover it. Services on your own network often need none.
+3. **Model:** type any name or choose from the service's list. If empty, Tafelrunde picks a low-cost one.
+4. **Who may use it:** nobody, only server administrators, or all GMs.
+
+“Save and test connection” asks the model a short question and shows what is wrong. Then, inside a game: rules questions under “Rulebooks”, “Draft an NPC with AI” under characters, “Put together with AI” in the sound scenes.
 
 - The key is stored in the database in the data folder and is never sent to a browser. It is not encrypted there, so treat backups of the data folder accordingly.
-- OpenAI receives your input, the game's name and system and the book titles, plus at most eight matching passages for rules questions and the titles of your audio files for sound scenes. Whole books, chat and characters stay on the server.
+- The service receives your input, the game's name and system and the book titles, plus at most eight matching passages for rules questions and the titles of your audio files for sound scenes. Whole books, chat and characters stay on the server.
 - The page number is the page of the PDF, as in the search. An answer can be wrong even with a source; when in doubt, the book decides.
 - Sound scenes are built from your own files, the bundled sounds and, with their keys, YouTube and Freesound. The AI only knows titles and hears nothing. Each suggestion uses one of the 100 free YouTube searches a day.
-- `OPENAI_BASE_URL` switches to another service with the same interface.
+- The environment variable `OPENAI_BASE_URL` changes the default base URL. You do not need it.
 
 ## Clearing out storage
 

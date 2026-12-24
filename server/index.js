@@ -11,7 +11,7 @@ import { searchSounds, searchYoutube, youtubeInfo, sources, setKey, SourceError 
 import { upgradeTrack } from '../shared/audio.js'
 import { seedDemo, demoSounds } from './demo.js'
 import { searchBooks, findPages, saveText, folderBooks, bookPath } from './books.js'
-import { aiFor, aiSettings, saveAi, models, askRules } from './ai.js'
+import { aiState, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
 import { makeSoundscape } from './soundscape.js'
 import { delAsset, listFiles, cleanUp } from './storage.js'
@@ -80,7 +80,7 @@ const addUser = (name, pass, guest) => {
 }
 const joinGame = (g, uid) => { if (!role(g.id, uid)) { run('INSERT INTO members VALUES(?,?,?,?)', g.id, uid, 'player', Date.now()); rooms.get(g.id)?.presence() } }
 
-api.get('/me', W((q) => ({ user: q.user && { ...q.user, ai: aiFor(q.user), version: VERSION }, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
+api.get('/me', W((q) => ({ user: q.user && { ...q.user, ai: aiState(q.user), version: VERSION }, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
 api.post('/register', W((q, r) => {
   const { name, pass, invite } = q.body, first = !get('SELECT 1 FROM users WHERE guest=0'), g = gameByInvite(invite)
   if (!first && registration() !== 'open' && !(registration() === 'invite' && joinable(g))) throw new Fail(403, 'Ein neues Konto geht hier nur über den Einladungslink einer Runde|New accounts need an invite link to a game')
@@ -244,7 +244,7 @@ api.post('/bookfolder', admin, W(async (q) => {
 }))
 /* AI helper, only for GMs whom the server admin allows */
 const aiGm = (q) => {
-  const g = mustGm(q); if (!aiFor(q.user)) throw new Fail(403, 'Die KI-Hilfe ist für dein Konto nicht eingeschaltet|The AI helper is not enabled for your account')
+  const g = mustGm(q); if (aiState(q.user) !== 'ready') throw new Fail(403, 'Die KI-Hilfe ist für dein Konto nicht eingeschaltet|The AI helper is not enabled for your account')
   const text = String(q.body.text || '').trim().slice(0, 1000); if (text.length < 3) throw new Fail(400, 'Schreib erst, was du wissen oder haben möchtest|First write what you want to know or have')
   throttle('ai' + q.user.id, 60); return { rm: room(g.id), text, lang: q.body.lang === 'en' ? 'en' : 'de' }
 }
@@ -275,16 +275,18 @@ api.put('/admin/keys/:who', admin, online(async (q) => { await setKey(q.params.w
 
 /* ----------------------------------------------------------------- admin */
 api.get('/admin', admin, W(() => ({
-  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, ai: aiSettings(), keys: sources(),
+  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, keys: sources(),
   users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created'),
 })))
-api.patch('/admin', admin, W(async (q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration); if (q.body.ai) await saveAi(q.body.ai) }))
+api.patch('/admin', admin, W((q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration) }))
 api.get('/admin/files', admin, W(() => listFiles()))
 api.post('/admin/files/delete', admin, W((q) => {
   const { ids = [], used = [], strays } = q.body; if (![ids, used].every(l => Array.isArray(l) && l.every(x => typeof x === 'string'))) throw new Fail(400, 'Ungültige Auswahl|Invalid selection')
   return cleanUp({ ids, used, strays: strays === true })
 }))
-api.get('/admin/ai/models', admin, W(() => models()))
+api.get('/admin/ai', admin, W(() => aiSettings()))
+api.put('/admin/ai', admin, W(async (q) => { const test = await saveAi(q.body); return { ...aiSettings(), test } }))
+api.post('/admin/ai/models', admin, W((q) => models(q.body)))
 api.post('/admin/users', admin, W((q) => ({ id: addUser(cleanName(q.body.name), cleanPass(q.body.pass)) })))
 api.patch('/admin/users/:id', admin, W((q) => {
   if (q.body.pass) { run('UPDATE users SET pass=?, guest=0 WHERE id=?', hashPass(cleanPass(q.body.pass)), q.params.id); run('DELETE FROM sessions WHERE user_id=?', q.params.id) }

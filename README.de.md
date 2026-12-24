@@ -94,13 +94,22 @@ Beim Hinzufügen liest der Browser den Text für die Suche aus. Eingescannte Bü
 
 ## KI-Hilfe einschalten
 
-Ohne API-Key bleibt die KI-Hilfe unsichtbar. Zum Einschalten auf der Startseite „Server“ öffnen und einen API-Key von [OpenAI](https://platform.openai.com/api-keys) eintragen. Er wird nach Verbrauch abgerechnet, ein ChatGPT-Abo reicht dafür nicht. Dort legst du auch das Modell fest und wer die Hilfe nutzen darf: niemand, nur du oder alle Spielleitungen.
+Auf der Startseite „Server“ öffnen und unter „KI-Hilfe für die Spielleitung“ eintragen:
+
+![KI einrichten](docs/ki-einrichten.png)
+
+1. **Base-URL:** Voreingestellt ist OpenAI. Jeder andere Dienst mit derselben Schnittstelle (`/chat/completions`) geht auch, meist endet die Adresse auf `/v1`. Läuft er auf demselben Server, gehört die IP-Adresse des Servers hinein, nicht `localhost`.
+2. **API-Key:** bei OpenAI von [platform.openai.com](https://platform.openai.com/api-keys). Er wird nach Verbrauch abgerechnet, ein ChatGPT-Abo reicht dafür nicht. Dienste im eigenen Netz brauchen oft keinen.
+3. **Modell:** frei eintippen oder aus der Liste des Dienstes wählen. Leer sucht Tafelrunde ein günstiges aus.
+4. **Wer darf sie nutzen:** niemand, nur wer den Server verwaltet oder alle Spielleitungen.
+
+„Speichern und Verbindung testen“ stellt dem Modell eine kurze Frage und zeigt, was nicht stimmt. Danach geht es in der Runde weiter: Regelfragen unter „Regelwerke“, „NSC mit KI entwerfen“ unter „Figuren“, „Mit KI zusammenstellen“ bei den Klangszenen.
 
 - Der Key liegt in der Datenbank im Datenordner und wird nie an einen Browser geschickt. Er ist dort nicht verschlüsselt, behandle Sicherungen des Datenordners entsprechend.
-- An OpenAI gehen deine Eingabe, Name und System der Runde und die Buchtitel, bei Regelfragen dazu höchstens acht passende Textstellen, bei Klangszenen die Titel deiner Audiodateien. Ganze Bücher, Chat und Figuren bleiben auf dem Server.
+- An den Dienst gehen deine Eingabe, Name und System der Runde und die Buchtitel, bei Regelfragen dazu höchstens acht passende Textstellen, bei Klangszenen die Titel deiner Audiodateien. Ganze Bücher, Chat und Figuren bleiben auf dem Server.
 - Die Seitenzahl ist die Seite im PDF, wie in der Suche. Auch mit Quellenangabe kann eine Antwort falsch sein, im Zweifel gilt das Buch.
 - Klangszenen entstehen aus deinen eigenen Dateien, den mitgelieferten Geräuschen und, mit den Schlüsseln dafür, aus YouTube und Freesound. Die KI kennt nur die Titel und hört nichts. Je Vorschlag geht eine der 100 kostenlosen YouTube-Suchen am Tag drauf.
-- `OPENAI_BASE_URL` stellt auf einen anderen Dienst mit derselben Schnittstelle um.
+- Die Umgebungsvariable `OPENAI_BASE_URL` ändert die voreingestellte Base-URL. Nötig ist sie nicht.
 
 ## Speicher aufräumen
 

@@ -1,15 +1,16 @@
-Neu: Speicher aufräumen und Versionsanzeige.
+Neu: Die KI-Hilfe lässt sich richtig einrichten, mit eigener Base-URL und eigenem Modell.
 
-![Speicher aufräumen](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/speicher.png)
+![KI einrichten](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/ki-einrichten.png)
 
-- **Speicher aufräumen:** Unter „Server“ siehst du alle Dateien aller Konten mit Größe, Datum und der Runde, in der sie vorkommen. Voreingestellt sind die, die nirgends mehr benutzt werden. Filtern geht nach Verwendung, Konto und Alter
-- Gelöscht wird nur, was du auswählst und bestätigst. Ist etwas davon noch in Benutzung, steht vorher da, in welcher Runde es fehlen würde
-- Auch abgebrochene Uploads und Reste ohne Konto lassen sich entfernen
-- **Version:** Sie steht unten auf der Startseite, unter „Server“ und in der Runde ganz unten in den Einstellungen. Läuft im Browser noch eine ältere Seite als auf dem Server, steht das dabei, mit einem Knopf zum Neuladen
+- **Base-URL, API-Key und Modell** stehen jetzt immer unter „Server“. Damit geht neben OpenAI auch jeder Dienst mit derselben Schnittstelle
+- Das Modell kannst du frei eintippen oder aus der Liste des Dienstes wählen
+- **„Speichern und Verbindung testen“** stellt dem Modell eine echte Frage und sagt, was nicht stimmt. Deine Eingaben bleiben dabei stehen
+- **Die KI-Knöpfe sind immer zu sehen**, auch bevor etwas eingerichtet ist: „Regelfrage an die KI“ bei den Regelwerken, „NSC mit KI entwerfen“ bei den Figuren und „Mit KI zusammenstellen“ bei den Klangszenen. Fehlt noch etwas, geht dort die Einrichtung auf
+- Dienste, die nicht alle Optionen von OpenAI kennen, funktionieren jetzt auch
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** Clear out storage and see the version. Under “Server”, administrators see the uploads of all accounts with size, date and the game they appear in, filter by usage, account and age, and delete what is no longer needed. Only what you select and confirm is deleted, with a warning if a file is still in use. The running version is shown on the start page, under “Server” and in the settings inside a game, with a hint if the browser still runs an older page.
+**English:** The AI helper can now be set up properly. Base URL, API key and model are always visible under “Server”, so any service with an OpenAI-compatible interface works. Type any model name or choose from the service's list. “Save and test connection” asks a real question and says what is wrong. The AI buttons are always visible to the GM and open the setup if something is missing.
