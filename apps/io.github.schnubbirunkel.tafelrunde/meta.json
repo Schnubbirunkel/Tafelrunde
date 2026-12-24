@@ -24,16 +24,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Updates on ZimaOS: a second app source lets ZimaOS find new versions. The one-time setup is described in the README.",
+  "release_note": "Updates come through the normal store link again, no extra setup. The release now checks that the link delivers the new version.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 66755807,
-    "arm64": 66374247
+    "amd64": 66755932,
+    "arm64": 66374348
   }
 }
