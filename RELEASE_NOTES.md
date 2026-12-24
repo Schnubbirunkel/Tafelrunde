@@ -1,18 +1,11 @@
-ZimaOS kann neue Versionen von Tafelrunde jetzt als Update finden. Dafür ist einmalig ein Schritt nötig.
+Updates unter ZimaOS kommen ganz normal über den Shop-Link. Der Befehl fürs Terminal aus 1.3.1 ist nicht nötig, die zweite App-Quelle ist wieder entfernt.
 
-ZimaOS sucht Updates für installierte Apps nur in App-Quellen im älteren ZIP-Format. Tafelrunde hat bisher nur das neue Format angeboten. Ab jetzt gibt es beide.
+- Beim Veröffentlichen wird jetzt geprüft, ob der Shop-Link die neue Version wirklich schon ausliefert
+- Am Spieltisch selbst ändert sich mit dieser Version nichts
 
-**Einmalig im Terminal von ZimaOS ausführen:**
-
-```sh
-casaos-cli app-management register app-store https://raw.githubusercontent.com/Schnubbirunkel/Tafelrunde/gh-pages/store/main.zip
-```
-
-Danach erscheinen neue Versionen als Update. Deine Daten in `/DATA/AppData/tafelrunde/data` bleiben erhalten. Am Spieltisch selbst ändert sich mit dieser Version nichts.
-
-**Neu installieren unter ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen, Tafelrunde installieren und den Schritt oben ausführen.
-**Docker:** `docker compose pull && docker compose up -d`. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
+**ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
+**Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** ZimaOS can now find new versions of Tafelrunde. It looks for updates of installed apps only in app sources of the older zip format, which Tafelrunde now offers as well. Run the command above once in the ZimaOS terminal. Your data is kept, and nothing changes at the table itself.
+**English:** Updates on ZimaOS come through the normal store link. The terminal command from 1.3.1 is not needed, and the second app source has been removed again. Publishing now checks that the store link really delivers the new version. Nothing changes at the table itself.
