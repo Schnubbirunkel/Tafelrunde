@@ -12,6 +12,8 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 
 ![Regelwerke und Blade-Runner-Bogen](docs/regelwerke.png)
 
+![NSC mit der KI-Hilfe entwerfen](docs/ki-hilfe.png)
+
 ![Tabletop Audio](docs/tabletop-audio.png)
 
 ![Startseite](docs/startseite.png)
@@ -51,6 +53,8 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **Regelwerke:** Eigene Regelwerke als PDF laden, im Browser lesen und alle zusammen im Volltext durchsuchen. Spielende sehen ein Buch erst, wenn die Spielleitung es freigibt. Dazu ein Nachschlagewerk in eigenen Worten für alle sechs Systeme: Zauber, Waffen, Berufe, Gegner und Tabellen. Einträge lassen sich auf den Bogen übernehmen, in den Chat stellen oder als Gegner anlegen.
 
+**KI-Hilfe (freiwillig):** Regelfragen in normaler Sprache stellen und eine kurze Antwort aus den eigenen Regelwerken bekommen, mit Buch und Seite zum Anklicken. NSCs aus einem Satz entwerfen, mit Werten für das Regelsystem, Marotte, Ziel und Geheimnis. Nur für die Spielleitung.
+
 **Musik:** Tabletop Audio mit Suche und Stimmungen, eigene Dateien, Webadressen, YouTube. Playlists, Soundboard, mehrere Stücke gleichzeitig, Überblendung. Alle hören dieselbe Stelle, jeder regelt die eigene Lautstärke.
 
 **Außerdem:** Handouts, Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
@@ -76,6 +80,15 @@ Tafelrunde liefert keine Regelbücher mit. Deine eigenen PDFs kommen auf einem v
 - in den Ordner `regelwerke` im Datenordner kopieren (ZimaOS: `/DATA/AppData/tafelrunde/data/regelwerke`) und dort über das Plus auswählen. Das kann nur, wer den Server verwaltet.
 
 Beim Hinzufügen liest der Browser den Text für die Suche aus. Eingescannte Bücher ohne Textebene lassen sich lesen, aber nicht durchsuchen. Die Bücher bleiben auf deinem Server und fehlen deshalb in der ZIP-Sicherung einer Runde.
+
+## KI-Hilfe einschalten
+
+Ohne API-Key bleibt die KI-Hilfe unsichtbar. Zum Einschalten auf der Startseite „Server“ öffnen und einen API-Key von [OpenAI](https://platform.openai.com/api-keys) eintragen. Er wird nach Verbrauch abgerechnet, ein ChatGPT-Abo reicht dafür nicht. Dort legst du auch das Modell fest und wer die Hilfe nutzen darf: niemand, nur du oder alle Spielleitungen.
+
+- Der Key liegt in der Datenbank im Datenordner und wird nie an einen Browser geschickt. Er ist dort nicht verschlüsselt, behandle Sicherungen des Datenordners entsprechend.
+- An OpenAI gehen deine Eingabe, Name und System der Runde und die Buchtitel, bei Regelfragen dazu höchstens acht passende Textstellen. Ganze Bücher, Chat und Figuren bleiben auf dem Server.
+- Die Seitenzahl ist die Seite im PDF, wie in der Suche. Auch mit Quellenangabe kann eine Antwort falsch sein, im Zweifel gilt das Buch.
+- `OPENAI_BASE_URL` stellt auf einen anderen Dienst mit derselben Schnittstelle um.
 
 ## Gut zu wissen
 

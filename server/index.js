@@ -9,7 +9,10 @@ import { db, get, all, run, tx, kvGet, kvSet, newId, ID_RE, inviteCode, hashPass
 import { room, rooms, flushAll } from './room.js'
 import { ttaTracks } from './tta.js'
 import { seedDemo } from './demo.js'
-import { searchBooks, saveText, folderBooks, bookPath } from './books.js'
+import { searchBooks, findPages, saveText, folderBooks, bookPath } from './books.js'
+import { aiFor, aiSettings, saveAi, models, askRules } from './ai.js'
+import { makeNpc } from './npc.js'
+import { systemOf, SYSTEMS } from '../shared/systems.js'
 
 const PORT = +(process.env.PORT || 8080)
 const MAX_UPLOAD = +(process.env.MAX_UPLOAD_MB || 500) * 1048576
@@ -64,7 +67,7 @@ const addUser = (name, pass, guest) => {
 }
 const joinGame = (g, uid) => { if (!role(g.id, uid)) { run('INSERT INTO members VALUES(?,?,?,?)', g.id, uid, 'player', Date.now()); rooms.get(g.id)?.presence() } }
 
-api.get('/me', W((q) => ({ user: q.user, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
+api.get('/me', W((q) => ({ user: q.user && { ...q.user, ai: aiFor(q.user) }, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
 api.post('/register', W((q, r) => {
   const { name, pass, invite } = q.body, first = !get('SELECT 1 FROM users WHERE guest=0'), g = gameByInvite(invite)
   if (!first && registration() !== 'open' && !(registration() === 'invite' && joinable(g))) throw new Fail(403, 'Ein neues Konto geht hier nur über den Einladungslink einer Runde|New accounts need an invite link to a game')
@@ -223,14 +226,31 @@ api.post('/bookfolder', admin, W(async (q) => {
   run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,1,?)', id, q.user.id, q.body.game && role(q.body.game, q.user.id) ? q.body.game : null, name, 'pdf', 'application/pdf', f.size, 'Regelwerke', '{}', Date.now())
   return assetOut({ ...get('SELECT * FROM assets WHERE id=?', id), mine: 1 })
 }))
+/* AI helper, only for GMs whom the server admin allows */
+const aiGm = (q) => {
+  const g = mustGm(q); if (!aiFor(q.user)) throw new Fail(403, 'Die KI-Hilfe ist für dein Konto nicht eingeschaltet|The AI helper is not enabled for your account')
+  const text = String(q.body.text || '').trim().slice(0, 1000); if (text.length < 3) throw new Fail(400, 'Schreib erst, was du wissen oder haben möchtest|First write what you want to know or have')
+  throttle('ai' + q.user.id, 60); return { rm: room(g.id), text, lang: q.body.lang === 'en' ? 'en' : 'de' }
+}
+api.post('/games/:id/ai/rules', auth, W((q) => {
+  const { rm, text, lang } = aiGm(q), books = [...rm.docs.values()].filter(d => d.type === 'book' && d.chars > 0)
+  if (!books.length) throw new Fail(400, 'Dafür braucht die Runde ein durchsuchbares Regelwerk|This needs a searchable rulebook in the game')
+  return askRules({ question: text, system: systemOf(rm.data.system, rm.docs.get(rm.data.system)).name.split('|')[0], books, find: findPages, lang: lang === 'en' ? 'English' : 'German' })
+}))
+api.post('/games/:id/ai/npc', auth, W((q) => {
+  const { rm, text, lang } = aiGm(q), system = String(q.body.system || rm.data.system), sheet = rm.docs.get(system)
+  if (!Object.hasOwn(SYSTEMS, system) && sheet?.type !== 'sheet') throw new Fail(400, 'Dieses Regelwerk gibt es nicht|Unknown game system')
+  return makeNpc({ text, system, def: systemOf(system, sheet), game: rm.name, lang })
+}))
 api.get('/tta', auth, W((q) => ttaTracks(q.query.fresh === '1')))
 
 /* ----------------------------------------------------------------- admin */
 api.get('/admin', admin, W(() => ({
-  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0,
+  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, ai: aiSettings(),
   users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created'),
 })))
-api.patch('/admin', admin, W((q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration) }))
+api.patch('/admin', admin, W(async (q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration); if (q.body.ai) await saveAi(q.body.ai) }))
+api.get('/admin/ai/models', admin, W(() => models()))
 api.post('/admin/users', admin, W((q) => ({ id: addUser(cleanName(q.body.name), cleanPass(q.body.pass)) })))
 api.patch('/admin/users/:id', admin, W((q) => {
   if (q.body.pass) { run('UPDATE users SET pass=?, guest=0 WHERE id=?', hashPass(cleanPass(q.body.pass)), q.params.id); run('DELETE FROM sessions WHERE user_id=?', q.params.id) }

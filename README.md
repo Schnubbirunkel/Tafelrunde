@@ -12,6 +12,8 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 
 ![Rulebooks and Blade Runner sheet](docs/regelwerke.png)
 
+![Drafting an NPC with the AI helper](docs/ki-hilfe.png)
+
 ![Tabletop Audio](docs/tabletop-audio.png)
 
 ![Start page](docs/startseite.png)
@@ -38,6 +40,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls. `/help` lists all commands
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
 - **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
+- **AI helper (optional):** ask rules questions in plain language and get a short answer from your own rulebooks with book and page; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret. GM only
 - **Music:** Tabletop Audio with search, uploads, web addresses, YouTube; playlists, soundboard, layered tracks, in sync for everyone
 - **More:** handouts, initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
 
@@ -55,6 +58,15 @@ Database and uploads live in the volume `tafelrunde-data`. For a full backup, st
 ## Adding rulebooks
 
 Tafelrunde ships no rulebooks. Upload your own PDFs with the plus in the “Rulebooks” tab, or copy them to the `regelwerke` folder inside the data folder (ZimaOS: `/DATA/AppData/tafelrunde/data/regelwerke`) and pick them there, which only the server admin can do. Scanned books without a text layer can be read but not searched. Books stay on your server and are left out of a game's ZIP backup.
+
+## Turning on the AI helper
+
+Without an API key the helper stays invisible. To turn it on, open “Server” on the start page and enter an API key from [OpenAI](https://platform.openai.com/api-keys). It is billed by usage; a ChatGPT subscription does not cover it. The same place sets the model and who may use the helper: nobody, only you, or all GMs.
+
+- The key is stored in the database in the data folder and is never sent to a browser. It is not encrypted there, so treat backups of the data folder accordingly.
+- OpenAI receives your input, the game's name and system and the book titles, plus at most eight matching passages for rules questions. Whole books, chat and characters stay on the server.
+- The page number is the page of the PDF, as in the search. An answer can be wrong even with a source; when in doubt, the book decides.
+- `OPENAI_BASE_URL` switches to another service with the same interface.
 
 ## Good to know
 

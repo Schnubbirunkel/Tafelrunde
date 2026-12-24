@@ -1,7 +1,7 @@
 name: tafelrunde
 services:
   tafelrunde:
-    image: ghcr.io/schnubbirunkel/tafelrunde:1.3.2
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.4.0
     container_name: tafelrunde
     restart: unless-stopped
     network_mode: bridge
@@ -67,7 +67,7 @@ x-casaos:
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tabletop-audio.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/startseite.png
   category: Games
-  version: "1.3.2"
+  version: "1.4.0"
   architectures:
     - amd64
     - arm64
@@ -98,5 +98,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Updates come through the normal store link again, no extra setup. The release now checks that the link delivers the new version."
-    de_DE: "Updates kommen wieder ganz normal über den Shop-Link, ohne zusätzlichen Schritt. Der Release prüft jetzt, ob der Link die neue Version ausliefert."
+    en_US: "Optional AI helper for the GM: rules questions answered from your own rulebooks with book and page, and NPCs drafted from one sentence. Needs your own OpenAI API key, entered under Server on the start page."
+    de_DE: "Freiwillige KI-Hilfe für die Spielleitung: Regelfragen aus den eigenen Regelwerken beantworten lassen, mit Buch und Seite, und NSCs aus einem Satz entwerfen. Braucht einen eigenen API-Key von OpenAI, einzutragen auf der Startseite unter Server."

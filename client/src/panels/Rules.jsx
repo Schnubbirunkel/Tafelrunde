@@ -7,6 +7,7 @@ import { api } from '../api.js'
 import { SYSTEMS, attr } from '../../../shared/systems.js'
 import { Win, Ic, IBtn, Btn, Dialog, Empty, MenuBtn, MI, Perm, Select, Text, Field, ask, confirmDel, closeWin, pickFiles, pickImage, uploadFiles, uploads, assets, loadAssets } from '../ui.jsx'
 import { sendChat } from './Chat.jsx'
+import { AskRules } from './Ai.jsx'
 const Book = lazy(() => import('../sheet/Book.jsx'))
 
 /* ------------------------------------------------------------ reference */
@@ -78,6 +79,7 @@ export function RulesPanel() {
   const vis = data.filter(e => gm || e.c !== MONSTERS), cats = [...new Set(vis.map(e => e.c))]
   const ls = (lq ? vis.filter(e => (!cat || e.c === cat) && lq.split(/\s+/).every(w => (t(e.n) + ' ' + t(e.s) + ' ' + t(e.d)).toLowerCase().includes(w))) : cat ? vis.filter(e => e.c === cat) : []).sort((a, b) => (lq ? t(b.n).toLowerCase().includes(lq) - t(a.n).toLowerCase().includes(lq) : 0) || (a.g ?? 0) - (b.g ?? 0) || (a.g == null ? t(a.n).localeCompare(t(b.n)) : 0))
   return <div class="panel rules">
+    {gm && S.user.value.ai && <AskRules books={books} open={openBook} />}
     <input type="search" placeholder={t('Regeln und Bücher durchsuchen|Search rules and books')} value={q} onInput={e => sq(e.currentTarget.value)} />
     {hits && <section><h3>{t('In den Büchern|In the books')}</h3>{hits.slice(0, 25).map(h => { const b = S.get(h.book); return b && <button type="button" class="bhit" key={h.book + h.page} onClick={() => openBook(b, h.page, q.trim())}><b>{b.name}, {t('Seite {n}|page {n}', { n: h.page })}</b><small>{h.text}</small></button> })}{!hits.length && <p class="hint">{t('Nichts gefunden|Nothing found')}</p>}</section>}
     {(gm || !!books.length) && <section><div class="row"><h3>{t('Bücher|Books')}</h3><i class="sp" />{gm && <MenuBtn i="Plus" title="Regelwerk hinzufügen|Add rulebook"><MI i="Upload" onClick={async () => addBooks(await uploadFiles(await pickFiles('application/pdf'), 'Regelwerke'))}>{t('PDFs hochladen|Upload PDFs')}</MI><MI i="Images" onClick={async () => { const id = await pickImage(['pdf']), a = id && (assets.value || []).find(x => x.id === id); if (a) addBooks([a]) }}>{t('Aus der Bibliothek|From the library')}</MI>{S.user.value.admin && <MI i="FolderOpen" onClick={() => sg(true)}>{t('Aus dem Server-Ordner|From the server folder')}</MI>}</MenuBtn>}</div>

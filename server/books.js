@@ -52,3 +52,38 @@ export async function searchBooks(books, q) {
   }
   return hits.sort((a, b) => b.score - a.score || a.page - b.page).slice(0, 60)
 }
+
+const letter = /[\p{L}\p{N}]/u
+/** The pages that fit a list of search words best, cut down to the relevant part. */
+export function rankPages(pages, terms, { max = 8, size = 3000 } = {}) {
+  const ts = [...new Set(terms.map(x => tidy(String(x)).toLowerCase()).filter(x => x.length > 2 && x.length < 60))].slice(0, 24)
+  const df = ts.map(() => 0), avg = pages.reduce((a, p) => a + p.low.length, 0) / (pages.length || 1) || 1
+  const hits = pages.map(p => {
+    const at = ts.map((w, i) => {
+      const pos = []; let n = 0
+      // "ring" at the start of a word counts fully, inside "bringen" hardly
+      for (let k = p.low.indexOf(w); k >= 0; k = p.low.indexOf(w, k + w.length)) { const start = !k || !letter.test(p.low[k - 1]); n += start ? 1 : 0.15; if (start || pos.length < 3) pos.push(k) }
+      if (n >= 1) df[i]++
+      return { n, pos }
+    })
+    return { p, at }
+  })
+  for (const h of hits) {
+    h.score = h.at.reduce((a, { n }, i) => a + (n ? Math.log(1 + pages.length / (df[i] + 0.5)) * n / (n + 0.6 + 0.6 * h.p.low.length / avg) : 0), 0)
+    // tables of contents and indexes name everything but explain nothing
+    if ((h.p.low.match(/(\.\s?){4,}|[\s,]\d{1,3}(?=[\s,]|$)/g) || []).length > h.p.low.length / 45) h.score *= 0.3
+  }
+  return hits.filter(h => h.score > 0).sort((a, b) => b.score - a.score).slice(0, max).map(({ p, at }) => {
+    let from = 0
+    if (p.text.length > size) {
+      const all = at.flatMap(({ pos }) => pos); let best = -1
+      for (const s of all) { const a = Math.max(0, Math.min(s - 300, p.text.length - size)), k = at.filter(({ pos }) => pos.some(x => x >= a && x < a + size)).length + all.filter(x => x >= a && x < a + size).length / 100; if (k > best) { best = k; from = a } }
+    }
+    return { book: p.book, name: p.name, page: p.page, text: (from ? '…' : '') + p.text.slice(from, from + size) + (from + size < p.text.length ? '…' : '') }
+  })
+}
+export async function findPages(books, terms) {
+  const pages = []
+  for (const b of books) { const x = await text(b.file); if (x) x.pages.forEach((t, i) => { if (t.length > 80) pages.push({ book: b.id, name: b.name, page: i + 1, text: t, low: x.low[i] }) }) }
+  return rankPages(pages, terms)
+}
