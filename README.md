@@ -20,6 +20,8 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 
 ![Sound scenes](docs/klangszenen.png)
 
+![Putting a sound scene together with the AI helper](docs/ki-klangszene.png)
+
 ![Start page](docs/startseite.png)
 
 ## Getting started
@@ -45,7 +47,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls. `/help` lists all commands
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
 - **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
-- **AI helper (optional):** ask rules questions in plain language and get a short answer from your own rulebooks with book and page; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret. GM only
+- **AI helper (optional):** ask rules questions in plain language and get a short answer from your own rulebooks with book and page; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret; describe a scene and get a suggested sound scene to preview, swap and save. GM only
 - **Music and sounds:** background music (YouTube, your MP3s), looping ambience and effects at the press of a button, all independent and at the same time; sound scenes bundle everything for a location and start with one click; 78 free sounds included, more from Freesound; playlists, in sync for everyone
 - **More:** handouts, initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
 
@@ -70,8 +72,9 @@ Tafelrunde ships no rulebooks. Upload your own PDFs with the plus in the “Rule
 Without an API key the helper stays invisible. To turn it on, open “Server” on the start page and enter an API key from [OpenAI](https://platform.openai.com/api-keys). It is billed by usage; a ChatGPT subscription does not cover it. The same place sets the model and who may use the helper: nobody, only you, or all GMs.
 
 - The key is stored in the database in the data folder and is never sent to a browser. It is not encrypted there, so treat backups of the data folder accordingly.
-- OpenAI receives your input, the game's name and system and the book titles, plus at most eight matching passages for rules questions. Whole books, chat and characters stay on the server.
+- OpenAI receives your input, the game's name and system and the book titles, plus at most eight matching passages for rules questions and the titles of your audio files for sound scenes. Whole books, chat and characters stay on the server.
 - The page number is the page of the PDF, as in the search. An answer can be wrong even with a source; when in doubt, the book decides.
+- Sound scenes are built from your own files, the bundled sounds and, with their keys, YouTube and Freesound. The AI only knows titles and hears nothing. Each suggestion uses one of the 100 free YouTube searches a day.
 - `OPENAI_BASE_URL` switches to another service with the same interface.
 
 ## Good to know

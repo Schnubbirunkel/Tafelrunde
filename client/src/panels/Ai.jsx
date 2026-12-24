@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { t, lang } from '../i18n.js'
 import * as S from '../store.js'
@@ -9,6 +9,9 @@ import { attr, systemOf } from '../../../shared/systems.js'
 import { systemOpts, barsOf } from '../sheet/Sheet.jsx'
 import { board, placeToken } from '../board/board.js'
 import { sendChat } from './Chat.jsx'
+import { act, addTrack, addMood, hear, Hear, Credit } from './SoundPick.jsx'
+import { fmt } from '../audio.js'
+import { ytId } from '../../../shared/audio.js'
 
 /* -------------------------------------------------------- rule questions */
 // kept outside the component, so answers survive switching tabs
@@ -55,5 +58,45 @@ export function NpcDialog({ onClose }) {
       {!!n.attrs.attacks?.length && line('Waffen|Weapons', n.attrs.attacks.map(a => a.name + (a.dmg ? ` (${a.dmg})` : '')).join(', '))}
       <p class="hint">{t('Die Werte sind ein Vorschlag. Auf dem Bogen kannst du alles ändern. Spielende sehen die Figur erst, wenn du sie freigibst.|The values are a suggestion. You can change everything on the sheet. Players see the character only once you share it.')}</p>
       <div class="row end"><Btn i="MapPinPlus" disabled={busy || !S.sceneId.value} onClick={() => save(true)}>{t('Anlegen und auf die Karte|Create and place on map')}</Btn><Btn i="UserPlus" kind="pri" disabled={busy} onClick={() => save(false)}>{t('Figur anlegen|Create character')}</Btn></div></article>}
+  </Dialog>
+}
+
+/* --------------------------------------------------------- sound scenes */
+const KIND = { music: ['Music', 'Musik|Music'], amb: ['CloudRain', 'Ambience|Ambience'], sfx: ['Zap', 'Effekte|Effects'] }
+// a suggestion survives closing the window by accident
+const plan = signal(null), scene = signal('')
+export function MoodAi({ onClose, onEdit }) {
+  const [busy, sb] = useState(false), [tube, st] = useState(''), p = plan.value?.game === S.game.value.id ? plan.value : null
+  useEffect(() => () => hear(null), [])
+  const quiet = () => { hear(null); st('') }
+  const go = async () => {
+    if (busy || scene.value.trim().length < 3) return; sb(true); quiet()
+    try { const game = S.game.value.id, r = await api(`/games/${game}/ai/sound`, 'POST', { text: scene.value.trim(), lang: lang.value }); plan.value = { game, ...r, slots: r.slots.map((s, i) => ({ ...s, key: i, at: 0 })) } } catch (e) { S.fail(e) }
+    sb(false)
+  }
+  const set = (k, x) => { quiet(); plan.value = { ...p, slots: p.slots.map(s => (s.key === k ? { ...s, ...x } : s)) } }, full = p?.slots.filter(s => s.options.length) || []
+  const save = (play) => {
+    quiet(); const items = []
+    for (const s of full) { const o = s.options[s.at], id = addTrack(s.kind, { ...o, name: o.name.replace(/\|/g, '·') }); if (!items.some(i => i.id === id)) items.push({ id, vol: s.vol }) }
+    const id = addMood(p.name.trim() || t('Klangszene|Sound scene'), items); if (play) act('mood', id)
+    S.toast(play ? 'Klangszene gespeichert und gestartet|Sound scene saved and started' : 'Klangszene gespeichert|Sound scene saved'); plan.value = null; scene.value = ''
+    if (play) onClose(); else onEdit(id)
+  }
+  return <Dialog wide title="Klangszene mit KI|Sound scene with AI" onClose={onClose}><form onSubmit={e => { e.preventDefault(); go() }}>
+    <Field l="Was soll man hören?|What should be heard?"><textarea rows={2} autoFocus maxLength={1000} placeholder={t('Zum Beispiel: Tropfsteinhöhle, dunkle Musik, Wind im Hintergrund|For example: Dripstone cave, dark music, wind in the background')} value={scene.value} onInput={e => (scene.value = e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go() } }} /></Field>
+    <div class="row end"><button class={`btn ${p ? '' : 'pri'}`} disabled={busy || scene.value.trim().length < 3}><Ic n="WandSparkles" s={16} /><span>{busy ? t('Wird zusammengestellt …|Putting it together …') : p ? t('Neuer Vorschlag|New suggestion') : t('Vorschlag holen|Get a suggestion')}</span></button></div></form>
+    {p && <div class={`npc ${busy ? 'old' : ''}`}><Field l="Name|Name"><input type="text" maxLength={60} value={p.name} onInput={e => (plan.value = { ...p, name: e.currentTarget.value })} /></Field>
+      <p class="hint">{t('Die KI wählt nur nach Titeln. Hör kurz rein und tausche, was nicht passt. Das hörst nur du.|The AI only goes by titles. Have a quick listen and swap what does not fit. Only you hear this.')}</p>
+      {Object.entries(KIND).map(([k, [ic, l]]) => { const ls = p.slots.filter(s => s.kind === k); return !!ls.length && <section class="moods" key={k}><h3><Ic n={ic} /> {t(l)}</h3>{ls.map(s => { const o = s.options[s.at], yt = o && ytId(o.src); return <div class="aislot" key={s.key}><b>{s.label}</b>
+        {o ? <><div class="row">{yt ? <IBtn i={tube === yt ? 'Square' : 'Headphones'} title="Nur für mich anhören|Preview for me only" on={tube === yt} onClick={() => { hear(null); st(tube === yt ? '' : yt) }} /> : <span onClick={() => st('')}><Hear s={o.src} /></span>}
+          <Select v={s.at} on={i => set(s.key, { at: +i })} aria-label={t('Klang für {n}|Sound for {n}', { n: s.label })} opts={s.options.map((x, i) => [i, x.name.replace(/\|/g, '·')])} />
+          {s.options.length > 1 && <IBtn i="RefreshCw" title="Nächster Treffer|Next hit" onClick={() => set(s.key, { at: (s.at + 1) % s.options.length })} />}
+          <input type="range" min="0" max="1" step="0.01" value={s.vol} aria-label={t('Lautstärke in dieser Szene|Volume in this scene')} title={t('Lautstärke in dieser Szene|Volume in this scene')} onChange={e => (plan.value = { ...p, slots: p.slots.map(x => (x.key === s.key ? { ...x, vol: +e.currentTarget.value } : x)) })} />
+          <IBtn i="X" title="Weglassen|Leave out" onClick={() => { quiet(); plan.value = { ...p, slots: p.slots.filter(x => x.key !== s.key) } }} /></div><small>{o.dur ? fmt(o.dur) + ' ' : ''}<Credit c={o.credit} /></small>
+          {yt && tube === yt && <iframe src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1`} title={o.name} allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" />}</>
+          : <p class="hint">{t('Dazu wurde nichts gefunden. Nach dem Speichern kannst du selbst etwas ergänzen.|Nothing was found for this. You can add something yourself after saving.')}</p>}</div> })}</section> })}
+      {p.errors.map(e => <p class="err" key={e}>{t(e)}</p>)}
+      {(p.missing.youtube || p.missing.freesound) && <p class="hint">{p.missing.youtube && t('Ohne YouTube-Schlüssel kommt Musik nur aus deinen eigenen Dateien. |Without a YouTube key, music only comes from your own files. ')}{p.missing.freesound && t('Ohne Freesound-Schlüssel gibt es nur die mitgelieferten Geräusche. |Without a Freesound key there are only the bundled sounds. ')}{t('Schlüssel trägt man auf der Startseite unter „Server“ ein.|Keys are entered under “Server” on the start page.')}</p>}
+      <div class="row end"><Btn i="Save" disabled={busy || !full.length} onClick={() => save(false)}>{t('Speichern und bearbeiten|Save and edit')}</Btn><Btn i="Play" kind="pri" disabled={busy || !full.length} onClick={() => save(true)}>{t('Speichern und für alle starten|Save and start for everyone')}</Btn></div></div>}
   </Dialog>
 }

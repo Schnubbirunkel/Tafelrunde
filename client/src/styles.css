@@ -117,3 +117,5 @@ dialog.dlg{border:0;padding:0;background:none;color:inherit;max-width:none;max-h
 .rand{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:20px;align-items:start}.rand>img{width:100%;border-radius:10px;max-height:56dvh;object-fit:contain;background:var(--ink)}
 @media(max-width:900px){.dside{position:absolute;right:0;bottom:0;width:min(316px,86vw);top:50px;z-index:9;box-shadow:-10px 0 30px rgba(0,0,0,.4)}.draw>header{gap:3px;padding:5px}.draw>header .btn:not(.pri) span,.dsave{display:none}.draw>header .btn.pri{font-size:.84rem;padding-inline:8px}.dname{width:auto!important;flex:1;min-width:60px!important}}
 @media(max-width:759px){.rand{grid-template-columns:1fr}.rand>img{max-height:34dvh}.draw>header .btn.pri span{display:none}}
+.aislot{background:var(--ink);border-radius:9px;padding:7px 10px;margin-bottom:6px}.aislot .row{margin-top:3px}.aislot select{flex:1;background:var(--panel)}.aislot input[type=range]{width:90px;flex:none}.aislot iframe{display:block;width:100%;max-width:400px;aspect-ratio:16/9;border:0;border-radius:8px;margin-top:7px}
+@media(max-width:759px){.aislot .row{flex-wrap:wrap}.aislot select{flex-basis:60%}}

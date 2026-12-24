@@ -13,6 +13,7 @@ import { seedDemo, demoSounds } from './demo.js'
 import { searchBooks, findPages, saveText, folderBooks, bookPath } from './books.js'
 import { aiFor, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
+import { makeSoundscape } from './soundscape.js'
 import { systemOf, SYSTEMS } from '../shared/systems.js'
 
 const PORT = +(process.env.PORT || 8080)
@@ -255,6 +256,13 @@ api.post('/games/:id/ai/npc', auth, W((q) => {
   const { rm, text, lang } = aiGm(q), system = String(q.body.system || rm.data.system), sheet = rm.docs.get(system)
   if (!Object.hasOwn(SYSTEMS, system) && sheet?.type !== 'sheet') throw new Fail(400, 'Dieses Regelwerk gibt es nicht|Unknown game system')
   return makeNpc({ text, system, def: systemOf(system, sheet), game: rm.name, lang })
+}))
+api.post('/games/:id/ai/sound', auth, W((q) => {
+  const { rm, text, lang } = aiGm(q), seen = new Set()
+  // sounds already on the table first, then the GM's other audio files
+  const mine = [...[...rm.docs.values()].filter(d => d.type === 'track' && !/^\/sounds\//.test(d.src || '')).map(d => ({ name: d.name, src: d.src, dur: d.dur, credit: d.credit })),
+    ...all("SELECT id,name,meta FROM assets WHERE user_id=? AND kind='audio' AND ready=1 ORDER BY created DESC", q.user.id).map(a => ({ name: a.name.replace(/\.\w+$/, ''), src: a.id, dur: JSON.parse(a.meta).dur }))].filter(x => x.src && !seen.has(x.src) && seen.add(x.src))
+  return makeSoundscape({ text, lang, mine })
 }))
 /* sounds: bundled selection, Freesound, YouTube */
 const online = (f) => W(async (q) => { try { return await f(q) } catch (e) { throw e instanceof SourceError ? new Fail(502, e.message) : e } })

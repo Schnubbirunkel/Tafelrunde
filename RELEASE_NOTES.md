@@ -1,18 +1,17 @@
-Neu ist ein Karten-Editor: Karten direkt im Browser zeichnen und mit einem Klick in den Raum einbauen.
+Die KI-Hilfe stellt jetzt auch Klangszenen zusammen.
 
-![Karten zeichnen](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/karten-zeichnen.png)
+![Klangszene mit KI](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/ki-klangszene.png)
 
-- **Zeichnen:** Räume, Gänge, Höhlen, Innenwände und Türen. Räume, die sich berühren, wachsen zusammen, Türen rasten in Wänden ein. Dazu Wasser, Lava, Gras und anderes Gelände, Text und Lichter
-- **108 Gegenstände:** von der Treppe über Sarg und Taverne bis zum Auto, dazu eigene Bilder und eine Vorlage zum Abzeichnen
-- **12 Stile:** Klassisch schraffiert, Pergament, Steinverlies, Höhle, Taverne, Blaupause, Neon und mehr, jederzeit umschaltbar
-- **Auswürfeln:** fertige Verliese, Höhlen und Häuser als Startpunkt, mit Einrichtung
-- **In den Raum:** als neue Szene oder in die offene, auf Wunsch mit Wänden, Türen und Lichtern. Geheimtüren, Schlösser und Notizen siehst nur du
-- **Weiterzeichnen:** Szene erneuern, und Figuren, Nebel und offene Türen bleiben, wie sie sind
-- Zu finden im neuen Reiter „Karten zeichnen“ und im Szenenmenü. Bilder und Kartendateien lassen sich sichern
+- **Beschreiben:** Im Musikbereich unter „Szenen“ auf „Mit KI zusammenstellen“ klicken und schreiben, was man hören soll, etwa „Tropfsteinhöhle, dunkle Musik, Wind im Hintergrund“
+- **Anpassen:** Der Vorschlag enthält Musik, Ambience und Effekte. Du hörst jede Spur nur für dich an, tauschst sie gegen einen anderen Treffer, stellst die Lautstärke ein oder lässt sie weg
+- **Bereithalten:** Gespeichert ist es eine normale Klangszene, die du am Spielabend mit einem Klick startest, ganz ohne KI
+- **Quellen:** Eigene Audiodateien und die mitgelieferten Geräusche gehen immer. Mit den Schlüsseln für YouTube und Freesound sucht die KI auch dort
+- Braucht wie die übrige KI-Hilfe einen API-Key von OpenAI unter „Server“
+- YouTube-Titel mit einem senkrechten Strich werden in der Suche wieder vollständig angezeigt
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** New map editor. Draw rooms, corridors, caves, walls and doors in the browser, add terrain, 108 objects, text and lights, and switch between 12 styles. Or roll a dungeon, cave or house. One click puts the map on the table as a scene, with walls, doors and lights; secret doors, locks and notes are visible to the GM only. Keep drawing later and renew the scene: tokens, fog and open doors stay. Find it in the new “Draw maps” tab.
+**English:** The AI helper now puts sound scenes together. Describe what should be heard and get a suggestion with music, ambience and effects. Preview each track just for yourself, swap it, set its volume or leave it out, then save it as a normal sound scene that starts with one click and needs no AI. It uses your own files and the bundled sounds, plus YouTube and Freesound if their keys are set. Needs an OpenAI API key under “Server”. YouTube titles containing a vertical bar are shown in full again.

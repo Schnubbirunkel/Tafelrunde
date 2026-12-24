@@ -1,7 +1,7 @@
 name: tafelrunde
 services:
   tafelrunde:
-    image: ghcr.io/schnubbirunkel/tafelrunde:1.6.0
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.7.0
     container_name: tafelrunde
     restart: unless-stopped
     network_mode: bridge
@@ -69,7 +69,7 @@ x-casaos:
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/klangszenen.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/startseite.png
   category: Games
-  version: "1.6.0"
+  version: "1.7.0"
   architectures:
     - amd64
     - arm64
@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New map editor: draw dungeons, caves and houses in the browser or roll them, then put them on the table with one click, including walls, doors and lights."
-    de_DE: "Neuer Karten-Editor: Verliese, Höhlen und Häuser im Browser zeichnen oder auswürfeln und mit einem Klick in den Raum einbauen, mit Wänden, Türen und Lichtern."
+    en_US: "The AI helper now puts sound scenes together: describe a scene, preview and swap the suggested music, ambience and effects, save it and start it with one click. Needs your own OpenAI API key."
+    de_DE: "Die KI-Hilfe stellt jetzt Klangszenen zusammen: Szene beschreiben, Musik, Ambience und Effekte anhören und tauschen, speichern und mit einem Klick starten. Braucht einen eigenen API-Key von OpenAI."

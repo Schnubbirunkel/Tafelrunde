@@ -62,7 +62,7 @@ export async function searchYoutube(q) {
   const r = await ytAsk('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: 20, q })
   const ids = (r.items || []).map(x => x.id?.videoId).filter(Boolean); if (!ids.length) return []
   const d = new Map(((await ytAsk('videos', { part: 'contentDetails', id: ids.join(',') })).items || []).map(x => [x.id, isoDur(x.contentDetails?.duration)]))
-  return r.items.filter(x => x.id?.videoId).map(x => ({ id: x.id.videoId, src: 'yt:' + x.id.videoId, name: plain(x.snippet.title), dur: d.get(x.id.videoId) || 0, credit: { text: plain(x.snippet.channelTitle), url: 'https://youtu.be/' + x.id.videoId } }))
+  return r.items.filter(x => x.id?.videoId).map(x => ({ id: x.id.videoId, src: 'yt:' + x.id.videoId, name: plain(x.snippet.title).replace(/\s*\|\s*/g, ' · '), dur: d.get(x.id.videoId) || 0, credit: { text: plain(x.snippet.channelTitle), url: 'https://youtu.be/' + x.id.videoId } }))
 }
 /** Title of a single video; needs no key. */
 export async function youtubeInfo(id) {

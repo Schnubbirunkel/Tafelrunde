@@ -5,6 +5,7 @@ import * as S from '../store.js'
 import { Ic, IBtn, Btn, Dialog, Empty, Field, MenuBtn, MI, Seg, Text, Select, ask, confirmDel } from '../ui.jsx'
 import { vol, needClick, unlock, position, fmt, errors } from '../audio.js'
 import { kindOf } from '../../../shared/audio.js'
+import { MoodAi } from './Ai.jsx'
 import { act, canPlay, tracks, AddSounds, addMood, Credit, Fx } from './SoundPick.jsx'
 
 const KIND = { music: ['Music', 'Musik|Music'], amb: ['CloudRain', 'Ambience|Ambience'], sfx: ['Zap', 'Effekte|Effects'] }
@@ -50,11 +51,12 @@ function FxTab() {
 
 const count = (m) => { const n = { music: 0, amb: 0, sfx: 0 }; (m.items || []).forEach(i => { const d = S.docs.get(i.id); if (d) n[kindOf(d)]++ }); return n }
 function MoodTab() {
-  const [ed, se] = useState(null), ms = S.list('mood').sort(S.cmp), running = S.list('track').filter(d => d.play?.on), cur = running.length && S.game.value.mood
+  const [ed, se] = useState(null), [ai, sa] = useState(false), ms = S.list('mood').sort(S.cmp), running = S.list('track').filter(d => d.play?.on), cur = running.length && S.game.value.mood
   const create = async (items) => { const n = await ask({ title: 'Name der Klangszene|Name of the sound scene', input: true, ph: 'z. B. Tropfsteinhöhle|e.g. Dripstone cave', ok: 'Anlegen|Create' }); if (n?.trim()) se(addMood(n.trim(), items)) }
-  return <><div class="addb"><Btn i="Plus" onClick={() => create([])}>{t('Neue Klangszene|New sound scene')}</Btn>{!!running.length && <Btn i="Save" onClick={() => create(running.map(d => ({ id: d.id, vol: d.vol })))}>{t('Aus dem, was läuft|From what is playing')}</Btn>}</div>
+  return <><div class="addb"><Btn i="Plus" onClick={() => create([])}>{t('Neue Klangszene|New sound scene')}</Btn>{S.isGm() && S.user.value.ai && <Btn i="WandSparkles" onClick={() => sa(true)}>{t('Mit KI zusammenstellen|Put together with AI')}</Btn>}{!!running.length && <Btn i="Save" onClick={() => create(running.map(d => ({ id: d.id, vol: d.vol })))}>{t('Aus dem, was läuft|From what is playing')}</Btn>}</div>
     {ms.map(m => { const n = count(m), on = cur === m.id; return <div class={`mood ${on ? 'on' : ''}`} key={m.id}><button type="button" class="moodp" title={t(on ? 'Alles stoppen|Stop all' : 'Alles zusammen starten|Start everything together')} aria-pressed={on} onClick={() => (on ? act('stopAll') : act('mood', m.id))}><Ic n={on ? 'Square' : 'Play'} s={22} /><span><b>{m.name}</b><small>{Object.keys(KIND).filter(k => n[k]).map(k => <span key={k} title={t(KIND[k][1])}><Ic n={KIND[k][0]} s={13} /> {n[k]}</span>)}{!m.items?.length && t('Noch leer|Still empty')}</small></span></button><IBtn i="Pencil" title="Bearbeiten|Edit" onClick={() => se(m.id)} /><MenuBtn><MI i="Copy" onClick={() => addMood(m.name + ' 2', m.items || [])}>{t('Kopieren|Duplicate')}</MI><MI i="ArrowUp" onClick={() => move(ms, m, -1)}>{t('Nach oben|Move up')}</MI><MI i="ArrowDown" onClick={() => move(ms, m, 1)}>{t('Nach unten|Move down')}</MI><MI i="Trash2" danger onClick={async () => { if (await confirmDel(m.name)) S.del(m.id) }}>{t('Löschen|Delete')}</MI></MenuBtn></div> })}
     {!ms.length && <Empty i="Clapperboard">{t('Bereite einen Ort vor: Musik, Ambience und Effekte unter einem Knopf. Am Spielabend drückst du nur noch auf Play.|Prepare a location: music, ambience and effects under one button. On game night you just press play.')}</Empty>}
+    {ai && <MoodAi onClose={() => sa(false)} onEdit={id => { sa(false); se(id) }} />}
     {ed && S.docs.has(ed) && <MoodEdit m={S.docs.get(ed)} onClose={() => se(null)} />}</>
 }
 function MoodEdit({ m, onClose }) {
