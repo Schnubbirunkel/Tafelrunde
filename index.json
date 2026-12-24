@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "updated_at": "2026-12-24T21:57:21Z",
+  "app_count": 1,
+  "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
+  "apps": [
+    {
+      "id": "io.github.schnubbirunkel.tafelrunde",
+      "title": "Tafelrunde",
+      "tagline": "Virtual tabletop for pen & paper with 3D dice, lighting and music",
+      "category": "Games",
+      "categories": [
+        "games"
+      ],
+      "author": "Schnubbirunkel",
+      "developer": "Schnubbirunkel",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ],
+      "icon": "/apps/io.github.schnubbirunkel.tafelrunde/assets/icon.svg",
+      "thumbnail": "/apps/io.github.schnubbirunkel.tafelrunde/assets/tisch-spielleitung.webp",
+      "compose_url": "/apps/io.github.schnubbirunkel.tafelrunde/docker-compose.yml",
+      "meta_url": "/apps/io.github.schnubbirunkel.tafelrunde/meta.json",
+      "content_hash": "75ddd5f6",
+      "version": "1.0.0"
+    }
+  ]
+}

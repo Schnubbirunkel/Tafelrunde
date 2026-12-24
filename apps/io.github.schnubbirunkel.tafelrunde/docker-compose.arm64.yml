@@ -1,0 +1,35 @@
+name: tafelrunde
+services:
+  tafelrunde:
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.0.0@sha256:64eb7de3e7309f526bcf63d7627945c3fa1ce67a6e3d9d08b6ddf0a4172b38f7
+    container_name: tafelrunde
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - target: 8080
+        published: "8420"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /data
+    environment:
+      TZ: $TZ
+      REGISTRATION: invite
+      MAX_UPLOAD_MB: "500"
+      QUOTA_MB: "0"
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+x-casaos:
+  id: io.github.schnubbirunkel.tafelrunde
+  main: tafelrunde
+  index: /
+  port_map: "8420"
+  scheme: http
+  icon: https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/apps/io.github.schnubbirunkel.tafelrunde/assets/icon.svg
+  version: "1.0.0"
+  title:
+    en_US: Tafelrunde
+    de_DE: Tafelrunde
