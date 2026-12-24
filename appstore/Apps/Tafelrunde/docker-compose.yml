@@ -1,7 +1,7 @@
 name: tafelrunde
 services:
   tafelrunde:
-    image: ghcr.io/schnubbirunkel/tafelrunde:1.4.0
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.5.0
     container_name: tafelrunde
     restart: unless-stopped
     network_mode: bridge
@@ -64,10 +64,10 @@ x-casaos:
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tisch-spielerin.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/charakterbogen.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/regelwerke.png
-    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tabletop-audio.png
+    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/klangszenen.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/startseite.png
   category: Games
-  version: "1.4.0"
+  version: "1.5.0"
   architectures:
     - amd64
     - arm64
@@ -84,11 +84,11 @@ x-casaos:
     de_DE: Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik
   description:
     en_US: |
-      A virtual tabletop on your own server: battle maps, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks and music in sync, including Tabletop Audio. No video or voice chat.
+      A virtual tabletop on your own server: battle maps, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks, and music, ambience and effects in sync. No video or voice chat.
 
       Anyone with an account can host games. Players join through an invite link, even as guests.
     de_DE: |
-      Virtual Tabletop auf dem eigenen Server: Karten, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner und Cyberpunk 2020, eigene Regelwerk-PDFs mit Volltextsuche, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks und Musik für alle gleichzeitig, auch von Tabletop Audio. Kein Video- und kein Sprachchat.
+      Virtual Tabletop auf dem eigenen Server: Karten, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner und Cyberpunk 2020, eigene Regelwerk-PDFs mit Volltextsuche, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks sowie Musik, Ambience und Effekte für alle gleichzeitig. Kein Video- und kein Sprachchat.
 
       Jeder mit Konto kann eigene Runden leiten. Mitspielende kommen per Einladungslink dazu, auch als Gast.
   tips:
@@ -98,5 +98,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Optional AI helper for the GM: rules questions answered from your own rulebooks with book and page, and NPCs drafted from one sentence. Needs your own OpenAI API key, entered under Server on the start page."
-    de_DE: "Freiwillige KI-Hilfe für die Spielleitung: Regelfragen aus den eigenen Regelwerken beantworten lassen, mit Buch und Seite, und NSCs aus einem Satz entwerfen. Braucht einen eigenen API-Key von OpenAI, einzutragen auf der Startseite unter Server."
+    en_US: "Music, ambience and effects now run independently, with sound scenes that start with one click, 78 included sounds, YouTube search and Freesound. Tabletop Audio is gone."
+    de_DE: "Musik, Ambience und Effekte laufen jetzt unabhängig, dazu Klangszenen mit einem Klick, 78 mitgelieferte Geräusche, YouTube-Suche und Freesound. Tabletop Audio ist raus."

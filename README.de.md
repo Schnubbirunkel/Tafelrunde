@@ -14,7 +14,7 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 
 ![NSC mit der KI-Hilfe entwerfen](docs/ki-hilfe.png)
 
-![Tabletop Audio](docs/tabletop-audio.png)
+![Klangszenen](docs/klangszenen.png)
 
 ![Startseite](docs/startseite.png)
 
@@ -55,7 +55,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **KI-Hilfe (freiwillig):** Regelfragen in normaler Sprache stellen und eine kurze Antwort aus den eigenen Regelwerken bekommen, mit Buch und Seite zum Anklicken. NSCs aus einem Satz entwerfen, mit Werten für das Regelsystem, Marotte, Ziel und Geheimnis. Nur für die Spielleitung.
 
-**Musik:** Tabletop Audio mit Suche und Stimmungen, eigene Dateien, Webadressen, YouTube. Playlists, Soundboard, mehrere Stücke gleichzeitig, Überblendung. Alle hören dieselbe Stelle, jeder regelt die eigene Lautstärke.
+**Musik und Geräusche:** Hintergrundmusik (YouTube, eigene MP3s), Ambience in Schleife und Effekte auf Knopfdruck laufen unabhängig voneinander und gleichzeitig. Klangszenen fassen alles für einen Ort zusammen und starten mit einem Klick. 78 freie Geräusche sind dabei, weitere kommen auf Wunsch von Freesound. Playlists, Überblendung, alle hören dasselbe, jeder regelt die eigene Lautstärke.
 
 **Außerdem:** Handouts, Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
 
@@ -66,6 +66,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 | `REGISTRATION` | `invite` | `open`: alle, `invite`: nur mit Einladungslink, `closed`: nur du legst Konten an |
 | `MAX_UPLOAD_MB` | `500` | größte Datei |
 | `QUOTA_MB` | `0` | Speicher je Konto, 0 ist unbegrenzt |
+| `YOUTUBE_API_KEY`, `FREESOUND_API_KEY` | leer | Schlüssel für die Suche nach Musik und Geräuschen, geht auch in der Oberfläche unter „Server“ |
 | `PORT`, `DATA_DIR` | `8080`, `/data` | im Container |
 
 Alles liegt im Volume `tafelrunde-data`: Datenbank und Uploads. Für eine vollständige Sicherung den Container stoppen und das Volume kopieren. Einzelne Runden sicherst du in der Oberfläche als ZIP.
@@ -93,7 +94,7 @@ Ohne API-Key bleibt die KI-Hilfe unsichtbar. Zum Einschalten auf der Startseite 
 ## Gut zu wissen
 
 - Verborgene Figuren, die SL-Ebene, Geheimtüren und SL-Notizen schickt der Server nicht an Spielende. Was nur im Dunkeln oder unter Nebel liegt, blendet der Browser aus. Wer die Entwicklerwerkzeuge bemüht, könnte es dort finden. Überraschungen deshalb auf „verborgen“ stellen.
-- Tabletop Audio streamt direkt von tabletopaudio.com. Verweigert deren Server die Wiedergabe, speichere die Stücke dort mit „Save“ und lade sie im Tabletop-Audio-Fenster hoch, auch mehrere auf einmal. Tafelrunde ordnet sie am Dateinamen zu. Die Klangkulissen stehen unter CC BY-NC-ND 4.0, für private Runden ist das frei. Die Seite lebt von Unterstützung über Patreon. Ist die aktuelle Liste nicht erreichbar, nutzt Tafelrunde eine mitgelieferte mit 313 Titeln.
+- YouTube-Links funktionieren ohne Schlüssel, nur die Suche braucht einen YouTube-API-Schlüssel (kostenlos 100 Suchen am Tag). YouTube und Freesound spielt jeder Browser direkt von dort ab, die mitgelieferten Geräusche und eigene Dateien kommen von deinem Server.
 - Tafelrunde steht in keiner Verbindung zu den Verlagen der genannten Regelwerke. Bögen und Nachschlagewerk enthalten Wertenamen, Zahlen, Rechenwege und Kurzbeschreibungen in eigenen Worten, keine Texte aus den Büchern.
 
 ## Entwickeln
@@ -109,4 +110,4 @@ Neue Version: `version` in `package.json` erhöhen, `RELEASE_NOTES.md` und die `
 
 Node 22.13 oder neuer. Server: Express, ws, SQLite aus Node. Oberfläche: Preact, Canvas, three.js, cannon-es, pdf.js. Symbole: Lucide. Lizenz: MIT.
 
-Die mitgelieferte Titelliste (`server/tta-index.json`) enthält Titel, Stichwörter und Adressen von [Tabletop Audio](https://tabletopaudio.com), zusammengestellt nach [rsek/tabletop-audio-tracks](https://github.com/rsek/tabletop-audio-tracks). Sie gehört nicht zur MIT-Lizenz.
+Die mitgelieferten Geräusche (`client/public/sounds`) stammen von [Freesound](https://freesound.org) und stehen unter CC0. Urheber und Quelle jeder Datei stehen in `server/sounds.json`.

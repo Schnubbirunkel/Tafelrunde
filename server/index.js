@@ -7,8 +7,9 @@ import { WebSocketServer } from 'ws'
 import { zip, unzipSync, strToU8, strFromU8 } from 'fflate'
 import { db, get, all, run, tx, kvGet, kvSet, newId, ID_RE, inviteCode, hashPass, checkPass, newSession, sessionUser, dropSession, role, createGame, putDoc, assetPath, DATA } from './db.js'
 import { room, rooms, flushAll } from './room.js'
-import { ttaTracks } from './tta.js'
-import { seedDemo } from './demo.js'
+import { searchSounds, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
+import { upgradeTrack } from '../shared/audio.js'
+import { seedDemo, demoSounds } from './demo.js'
 import { searchBooks, findPages, saveText, folderBooks, bookPath } from './books.js'
 import { aiFor, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
@@ -21,6 +22,15 @@ const registration = () => kvGet('registration', process.env.REGISTRATION || 'in
 const app = express()
 app.set('trust proxy', process.env.TRUST_PROXY === '0' ? false : true)
 app.disable('x-powered-by')
+
+// up to 1.3 there was a Tabletop Audio catalogue; its server refuses playback, uploaded files stay
+if (!kvGet('soundKinds')) tx(() => {
+  const lost = new Set()
+  for (const r of all("SELECT id, game_id, data FROM docs WHERE type='track'")) { const d = upgradeTrack(JSON.parse(r.data)); if (d) putDoc(r.game_id, d); else { run('DELETE FROM docs WHERE id=?', r.id); lost.add(r.game_id) } }
+  // demo games get the new sounds instead
+  for (const id of lost) if (get("SELECT 1 FROM docs WHERE game_id=? AND type='item' AND data LIKE '%/demo/gruft.webp%'", id) && !get("SELECT 1 FROM docs WHERE game_id=? AND type='track'", id)) demoSounds(id, get('SELECT owner FROM games WHERE id=?', id).owner, 0)
+  run("DELETE FROM kv WHERE k='tta'"); kvSet('soundKinds', true)
+})
 
 const DIST = new URL('../client/dist/', import.meta.url).pathname
 app.use((q, r, n) => {
@@ -143,7 +153,7 @@ function load(json, uid, keepAssets, name) {
   const text = JSON.stringify(json).replace(ID_RE, (id) => { if (id[0] === 'a' && keepAssets) return id; if (!map.has(id)) map.set(id, newId(id[0])); return map.get(id) })
   const j = JSON.parse(text)
   if (j.format !== 'tafelrunde' || !Array.isArray(j.docs)) throw new Fail(400, 'Das ist kein Tafelrunde-Export|This is not a Tafelrunde export')
-  const gid = tx(() => { const id = createGame(uid, name || j.name, { ...j.data, assign: {} }); for (const d of j.docs) if (/^d_[0-9a-f]{16}$/.test(d?.id) && typeof d.type === 'string') putDoc(id, { ...d, ...(d.type === 'track' ? { play: { on: false } } : {}) }); return id })
+  const gid = tx(() => { const id = createGame(uid, name || j.name, { ...j.data, assign: {} }); for (let d of j.docs) if (/^d_[0-9a-f]{16}$/.test(d?.id) && typeof d.type === 'string') { if (d.type === 'track' && (d = upgradeTrack(d))) d.play = { on: false }; if (d) putDoc(id, d) } return id })
   return { gid, map }
 }
 api.post('/games/:id/duplicate', auth, W((q) => { canHost(q); const g = mustGm(q); return { id: load(dump(g.id), q.user.id, true, g.name + ' (Kopie)').gid } }))
@@ -242,11 +252,17 @@ api.post('/games/:id/ai/npc', auth, W((q) => {
   if (!Object.hasOwn(SYSTEMS, system) && sheet?.type !== 'sheet') throw new Fail(400, 'Dieses Regelwerk gibt es nicht|Unknown game system')
   return makeNpc({ text, system, def: systemOf(system, sheet), game: rm.name, lang })
 }))
-api.get('/tta', auth, W((q) => ttaTracks(q.query.fresh === '1')))
+/* sounds: bundled selection, Freesound, YouTube */
+const online = (f) => W(async (q) => { try { return await f(q) } catch (e) { throw e instanceof SourceError ? new Fail(502, e.message) : e } })
+api.get('/sources', auth, W(() => { const s = sources(); return { youtube: !!s.youtube, freesound: !!s.freesound } }))
+api.get('/sounds', auth, online((q) => searchSounds(String(q.query.q || '').slice(0, 100), q.query.kind === 'sfx' ? 'sfx' : 'amb')))
+api.get('/youtube', auth, online((q) => { canHost(q); return searchYoutube(String(q.query.q || '').trim().slice(0, 100)) }))
+api.get('/youtube/:id', auth, online((q) => { if (!/^[\w-]{11}$/.test(q.params.id)) throw new Fail(404, 'Video nicht gefunden|Video not found'); return youtubeInfo(q.params.id) }))
+api.put('/admin/keys/:who', admin, online(async (q) => { await setKey(q.params.who, q.body.key); return sources() }))
 
 /* ----------------------------------------------------------------- admin */
 api.get('/admin', admin, W(() => ({
-  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, ai: aiSettings(),
+  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, ai: aiSettings(), keys: sources(),
   users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created'),
 })))
 api.patch('/admin', admin, W(async (q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration); if (q.body.ai) await saveAi(q.body.ai) }))
@@ -280,7 +296,7 @@ app.get('/a/:id{/:t}', (q, r) => {
   r.set({ 'Content-Type': thumb ? 'image/webp' : a.mime, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; sandbox", 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.name)}` })
   r.sendFile(assetPath(q.params.id) + (thumb ? '.t' : ''), { dotfiles: 'allow', cacheControl: false, headers: {} }, (e) => { if (e && !r.headersSent) r.status(404).end() })
 })
-app.use(express.static(DIST, { index: false, setHeaders: (r, p) => { if (p.includes('/assets/')) r.set('Cache-Control', 'public, max-age=31536000, immutable') } }))
+app.use(express.static(DIST, { index: false, setHeaders: (r, p) => { if (p.includes('/sounds/')) r.set('Cache-Control', 'public, max-age=604800'); if (p.includes('/assets/')) r.set('Cache-Control', 'public, max-age=31536000, immutable') } }))
 app.use((q, r) => { if (!/^(GET|HEAD)$/.test(q.method) || /\.\w+$/.test(q.path)) return r.status(404).end(); r.set('Cache-Control', 'no-cache').sendFile(path.join(DIST, 'index.html'), (e) => { if (e && !r.headersSent) r.status(503).send('Client not built: npm run build') }) })
 
 /* ------------------------------------------------------------- websocket */

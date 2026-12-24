@@ -14,7 +14,7 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 
 ![Drafting an NPC with the AI helper](docs/ki-hilfe.png)
 
-![Tabletop Audio](docs/tabletop-audio.png)
+![Sound scenes](docs/klangszenen.png)
 
 ![Start page](docs/startseite.png)
 
@@ -41,7 +41,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
 - **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
 - **AI helper (optional):** ask rules questions in plain language and get a short answer from your own rulebooks with book and page; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret. GM only
-- **Music:** Tabletop Audio with search, uploads, web addresses, YouTube; playlists, soundboard, layered tracks, in sync for everyone
+- **Music and sounds:** background music (YouTube, your MP3s), looping ambience and effects at the press of a button, all independent and at the same time; sound scenes bundle everything for a location and start with one click; 78 free sounds included, more from Freesound; playlists, in sync for everyone
 - **More:** handouts, initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
 
 ## Settings
@@ -51,6 +51,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 | `REGISTRATION` | `invite` | `open`: anyone, `invite`: invite link only, `closed`: only you create accounts |
 | `MAX_UPLOAD_MB` | `500` | largest file |
 | `QUOTA_MB` | `0` | storage per account, 0 is unlimited |
+| `YOUTUBE_API_KEY`, `FREESOUND_API_KEY` | empty | keys for searching music and sounds; can also be set in the interface under “Server” |
 | `PORT`, `DATA_DIR` | `8080`, `/data` | inside the container |
 
 Database and uploads live in the volume `tafelrunde-data`. For a full backup, stop the container and copy the volume.
@@ -71,7 +72,7 @@ Without an API key the helper stays invisible. To turn it on, open “Server” 
 ## Good to know
 
 - Hidden tokens, the GM layer, secret doors and GM notes are never sent to players. Things that are merely in the dark or under fog are hidden by the browser and could be found with developer tools. Mark surprises as hidden.
-- Tabletop Audio streams directly from tabletopaudio.com. If their server refuses playback, save the tracks there with “Save” and upload them in the Tabletop Audio window, several at once if you like. Tafelrunde matches them by file name. Its ambiences are CC BY-NC-ND 4.0, free for private games. Please consider supporting it on Patreon. If the live list is unavailable, a bundled list of 313 titles is used.
+- YouTube links work without a key, only searching needs a YouTube API key (100 searches a day are free). YouTube and Freesound play directly from there in each browser; bundled sounds and your own files come from your server.
 - Tafelrunde is not affiliated with the publishers of the game systems mentioned. Sheets and reference contain stat names, numbers, arithmetic and short descriptions in our own words, no text from the books.
 
 ## Development
@@ -85,4 +86,4 @@ npm test
 
 Node 22.13 or newer. Server: Express, ws, Node's built-in SQLite. Client: Preact, Canvas, three.js, cannon-es, pdf.js. Icons: Lucide. Licence: MIT.
 
-The bundled track list (`server/tta-index.json`) holds titles, keywords and addresses from [Tabletop Audio](https://tabletopaudio.com), based on [rsek/tabletop-audio-tracks](https://github.com/rsek/tabletop-audio-tracks). It is not covered by the MIT licence.
+The bundled sounds (`client/public/sounds`) come from [Freesound](https://freesound.org) and are CC0. Author and source of every file are in `server/sounds.json`.

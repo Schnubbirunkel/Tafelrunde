@@ -2,17 +2,27 @@
 // handouts, a random table and music. Everything here is original.
 import fs from 'node:fs'
 import { newId, putDoc, get, all, run, tx, kvGet, kvSet } from './db.js'
+import { bundled } from './sounds.js'
 import { attr, SYSTEMS } from '../shared/systems.js'
 const map = JSON.parse(fs.readFileSync(new URL('./demo-map.json', import.meta.url)))
-const tta = JSON.parse(fs.readFileSync(new URL('./tta-index.json', import.meta.url)))
+
+/** Two prepared sound scenes with ambience and effects from the bundled selection. */
+export function demoSounds(gid, uid, en) {
+  const put = (d) => { const x = { id: newId('d'), owner: uid, ...d }; putDoc(gid, x); return x.id }, ids = {}
+  const vols = { verlies: 0.5, hoehle: 0.45, windheulen: 0.35, kamin: 0.4, fluestern: 0.3 }
+  ;['verlies', 'hoehle', 'windheulen', 'fluestern', 'kamin', 'tuerknarren', 'klopfen', 'ketten', 'steine', 'zombie', 'schrei', 'pistole', 'herzschlag', 'buch'].forEach((k, i) => {
+    const s = bundled.find(x => x.id === k); if (s) ids[k] = put({ type: 'track', kind: s.kind, name: s.name.split('|')[en ? 1 : 0], src: s.src, dur: s.dur, credit: s.credit, vol: vols[k] ?? 0.7, loop: s.kind === 'amb', sort: i, list: '', play: { on: false } })
+  })
+  const mood = (sort, name, ...ks) => put({ type: 'mood', name, sort, items: ks.filter(k => ids[k]).map(k => ({ id: ids[k], vol: vols[k] ?? 0.7 })) })
+  mood(0, en ? 'In the crypt' : 'In der Gruft', 'verlies', 'hoehle', 'tuerknarren', 'ketten', 'steine')
+  mood(1, en ? 'The ghouls are coming' : 'Die Ghule kommen', 'verlies', 'fluestern', 'zombie', 'schrei', 'pistole', 'herzschlag')
+  mood(2, en ? 'The hidden library' : 'Die verborgene Bibliothek', 'kamin', 'windheulen', 'buch', 'klopfen')
+}
 
 export function seedDemo(gid, uid, en) {
   const L = (de, e) => (en ? e : de), G = map.size, put = (d) => { const x = { id: newId('d'), owner: uid, ...d }; putDoc(gid, x); return x }
   tx(() => {
-    const track = (id, list, x) => { const s = tta.find(q => q.id === id); return s && put({ type: 'track', name: s.title, src: s.src, by: 'tta', vol: 0.7, loop: true, list, play: { on: false }, ...x }) }
-    const find = (...w) => tta.filter(s => w.every(q => (s.title + ' ' + s.tags.join(' ')).toLowerCase().includes(q)))
-    const used = new Set(), pick = (list, sort, ...ws) => { for (const w of ws) { const s = find(...w).find(q => !used.has(q.id)); if (s) { used.add(s.id); return track(s.id, list, { sort }) } } }
-    pick(L('Erkundung', 'Exploration'), 0, ['crypt'], ['tomb'], ['dungeon']); pick(L('Erkundung', 'Exploration'), 1, ['cthulhu'], ['ritual']); pick(L('Erkundung', 'Exploration'), 2, ['rain'], ['storm']); pick(L('Kampf', 'Combat'), 3, ['combat', 'dark'], ['combat'])
+    demoSounds(gid, uid, en)
     const scene = put({ type: 'scene', name: L('Die Gruft', 'The crypt'), w: map.w, h: map.h, bg: '#1b2224', sort: 0, grid: { type: 'square', size: G, ox: 0, oy: 0, color: '#000000', alpha: 0.22 }, unit: { n: 1.5, l: 'm' }, diag: 'cheb', light: { on: true, day: false, explore: true }, fog: { on: false, base: 'closed', shapes: [] }, weather: 'none', gmNotes: L('Geheimtür in der Ostwand der Kapelle führt zur Bibliothek. Die Westtür der Kapelle ist verschlossen, der Schlüssel liegt im offenen Sarkophag.', 'A secret door in the chapel’s east wall leads to the library. The chapel’s west door is locked; the key is in the open sarcophagus.') })
     const item = (d) => put({ type: 'item', sceneId: scene.id, ...d }), at = (x, y) => ({ x: (x + 0.5) * G, y: (y + 0.5) * G })
     item({ kind: 'image', layer: 'map', x: map.w / 2, y: map.h / 2, w: map.w, h: map.h, rot: 0, img: '/demo/gruft.webp', locked: true, z: 0 })

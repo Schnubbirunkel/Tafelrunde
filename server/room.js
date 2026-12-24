@@ -2,6 +2,7 @@ import { db, get, all, run, tx, newId, rng, putDoc, GAME_DEFAULTS, role as roleO
 import { processChat } from './chat.js'
 import { roll, DiceError } from '../shared/dice.js'
 import { attr, subst, systemOf } from '../shared/systems.js'
+import { kindOf, loops } from '../shared/audio.js'
 
 export const rooms = new Map()
 export function room(id) {
@@ -10,7 +11,7 @@ export function room(id) {
   return r
 }
 
-const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder', 'book'])
+const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder', 'book', 'mood'])
 // item fields a player may never touch, even on a token they control
 const ITEM_LOCKED = new Set(['id', 'type', 'sceneId', 'ctrl', 'owner', 'hidden', 'layer', 'gmNotes', 'charId', 'kind', 'locked', 'sight', 'light', 'lib'])
 const eq = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -80,6 +81,7 @@ class Room {
       case 'macro': return d.owner === c.uid || d.shared ? d : null
       case 'table': return d.show ? { id: d.id, type: 'table', name: d.name, show: true, rows: [] } : null
       case 'track': return this.data.playersAudio || d.play?.on || d.owner === c.uid ? d : null
+      case 'mood': return this.data.playersAudio ? d : null
       case 'sheet': return d
       case 'folder': return null
       case 'combat': {
@@ -117,7 +119,7 @@ class Room {
     }
     if (d.type === 'handout') return op === 'new' || (op === 'del' ? d.owner === c.uid : this.canEdit(c, d) && !('owner' in patch) && !('gmNotes' in patch))
     if (d.type === 'macro') return op === 'new' || d.owner === c.uid && !(patch && ('owner' in patch || 'shared' in patch))
-    if (d.type === 'track') return S.playersAudio
+    if (d.type === 'track' || d.type === 'mood') return S.playersAudio
     return false
   }
 
@@ -248,10 +250,12 @@ class Room {
     const d = this.docs.get(id)
     if (!d || !patch || typeof patch !== 'object' || d.type === 'combat' || !this.allowed(c, 'up', d, patch)) return
     const n = patchDoc(d, patch)
+    // a loop that is switched off plays on from where it is and ends with this round
+    if (d.type === 'track' && d.loop && !n.loop && n.dur && n.play?.on) n.play = { ...n.play, at: Date.now(), pos: ((n.play.pos || 0) + (Date.now() - n.play.at) / 1000) % n.dur }
     this.put(n)
     if (d.type === 'item' && !eq(d.bars, n.bars)) this.linkFromItem(n, d)
     if (d.type === 'character' && (!eq(d.attrs, n.attrs) || d.system !== n.system)) this.linkFromChar(n)
-    if (d.type === 'track' && !eq(d.play, n.play)) this.armTrack(n)
+    if (d.type === 'track' && (!eq(d.play, n.play) || d.loop !== n.loop)) this.armTrack(n)
   }
 
   /* ------------------------------------------------------- initiative */
@@ -342,33 +346,50 @@ class Room {
   disarm(id) { clearTimeout(this.timers.get(id)); this.timers.delete(id) }
   armTrack(d) {
     this.disarm(d.id)
-    if (!d.play?.on || d.loop || !d.dur) return
+    if (!d.play?.on || loops(d) || !d.dur) return
     const left = (d.dur - (d.play.pos || 0)) * 1000 - (Date.now() - d.play.at)
     this.timers.set(d.id, setTimeout(() => this.trackEnd(d.id), Math.max(200, Math.min(left, 2 ** 31 - 1))))
   }
+  tracks(kind) { return [...this.docs.values()].filter(x => x.type === 'track' && (!kind || kindOf(x) === kind)) }
+  /** Tracks of a mood that still exist, in order, as [track, item]. */
+  moodTracks(m, kind) { return (m?.items || []).map(i => [this.docs.get(i.id), i]).filter(([d]) => d?.type === 'track' && (!kind || kindOf(d) === kind)) }
   trackEnd(id) {
     const d = this.docs.get(id); this.disarm(id); if (!d?.play?.on) return
-    this.put({ ...d, play: { on: false } })
-    const mode = this.data.plMode?.[d.list || ''] || 'stop'
-    if (d.sfx || mode === 'stop') return
-    const list = [...this.docs.values()].filter(x => x.type === 'track' && (x.list || '') === (d.list || '') && !x.sfx).sort((a, b) => (a.sort || 0) - (b.sort || 0))
-    if (!list.length) return
+    const q = d.play.q; this.stopTrack(d)
+    if (kindOf(d) !== 'music') return
+    if (q) { // next piece of the running mood
+      const ls = this.moodTracks(this.docs.get(this.data.mood), 'music'); if (!ls.length) return
+      const [n, i] = ls[(ls.findIndex(([x]) => x.id === id) + 1) % ls.length]; return this.playTrack(n.id, 0, { q: true, vol: i.vol })
+    }
+    const mode = this.data.plMode?.[d.list || ''] || 'stop'; if (mode === 'stop') return
+    const list = this.tracks('music').filter(x => (x.list || '') === (d.list || '')).sort((a, b) => (a.sort || 0) - (b.sort || 0))
     let n = list[(list.findIndex(x => x.id === id) + 1) % list.length]
     if (mode === 'shuffle' && list.length > 1) do n = list[rng(list.length) - 1]; while (n.id === id)
     this.playTrack(n.id)
   }
-  playTrack(id, pos = 0) { const d = this.docs.get(id); if (!d) return; const n = { ...d, play: { on: true, at: Date.now(), pos } }; this.put(n); this.armTrack(n) }
+  playTrack(id, pos = 0, { q, vol } = {}) { const d = this.docs.get(id); if (!d) return; const n = { ...d, vol: vol ?? d.vol, play: { on: true, at: Date.now(), pos, ...(q && { q: true }) } }; this.put(n); this.armTrack(n) }
+  stopTrack(d) { this.disarm(d.id); if (d.play?.on || d.play?.pos) this.put({ ...d, play: { on: false } }) }
+  playMood(m) {
+    const music = this.moodTracks(m, 'music'), amb = this.moodTracks(m, 'amb'), keep = new Set(amb.map(([d]) => d.id))
+    for (const x of this.tracks()) if (x.play?.on && !keep.has(x.id)) this.stopTrack(x)
+    if (music.length) this.playTrack(music[0][0].id, 0, { q: music.length > 1, vol: music[0][1].vol })
+    // layers that are already running go on without a gap
+    for (const [d, i] of amb) if (!d.play?.on) this.playTrack(d.id, 0, { vol: i.vol }); else if (i.vol != null && i.vol !== d.vol) this.put({ ...d, vol: i.vol })
+    this.setData({ mood: m.id })
+  }
   audioOp(c, o) {
     if (!c.gm && !this.data.playersAudio) return
+    if (o.a === 'stopAll') { for (const x of this.tracks(o.kind)) if (x.play?.on) this.stopTrack(x); if (!o.kind) { this.cast({ t: 'sfxStop' }); if (this.data.mood) this.setData({ mood: null }) } return }
+    if (o.a === 'sfxStop') return this.cast({ t: 'sfxStop' })
     const d = this.docs.get(o.id)
-    if (o.a === 'stopAll') { for (const x of [...this.docs.values()]) if (x.type === 'track' && x.play?.on && !x.sfx) { this.put({ ...x, play: { on: false } }); this.disarm(x.id) } return }
-    if (!d || d.type !== 'track') return
+    if (o.a === 'mood') return d?.type === 'mood' ? this.playMood(d) : undefined
+    if (d?.type !== 'track') return
     if (o.a === 'play') {
-      if (d.sfx) return this.cast({ t: 'sfx', src: d.src, vol: d.vol ?? 0.8 })
-      if (o.solo) for (const x of [...this.docs.values()]) if (x.type === 'track' && x.id !== d.id && x.play?.on) { this.put({ ...x, play: { on: false } }); this.disarm(x.id) }
-      this.playTrack(d.id, +o.pos || 0)
-    } else if (o.a === 'pause') { this.disarm(d.id); this.put({ ...d, play: { on: false, pos: d.play?.on ? ((d.play.pos || 0) + (Date.now() - d.play.at) / 1000) % (d.dur || 1e9) : 0 } }) }
-    else if (o.a === 'stop') { this.disarm(d.id); this.put({ ...d, play: { on: false } }) }
+      if (kindOf(d) === 'sfx') return this.cast({ t: 'sfx', src: d.src, vol: d.vol ?? 0.8 })
+      if (o.solo && kindOf(d) === 'music') for (const x of this.tracks('music')) if (x.id !== d.id && x.play?.on) this.stopTrack(x)
+      this.playTrack(d.id, +o.pos || 0, { q: o.pos != null && d.play?.q })
+    } else if (o.a === 'pause') { this.disarm(d.id); this.put({ ...d, play: { on: false, q: d.play?.q, pos: d.play?.on ? ((d.play.pos || 0) + (Date.now() - d.play.at) / 1000) % (d.dur || 1e9) : 0 } }) }
+    else if (o.a === 'stop') this.stopTrack(d)
   }
 
   /* --------------------------------------------------------- messages */
@@ -393,7 +414,9 @@ class Room {
       case 'activate': if (c.gm && this.docs.get(m.id)?.type === 'scene') {
         this.setData({ activeScene: m.id, assign: m.keep ? this.data.assign : {} })
         const s = this.docs.get(m.id)
-        if (s.tracks?.length) { for (const x of [...this.docs.values()]) if (x.type === 'track' && x.play?.on && !s.tracks.includes(x.id)) this.audioOp(c, { a: 'stop', id: x.id }); for (const id of s.tracks) if (!this.docs.get(id)?.play?.on) this.audioOp(c, { a: 'play', id }) }
+        const mood = this.docs.get(s.mood)
+        if (mood?.type === 'mood') this.playMood(mood)
+        else if (s.tracks?.length) { for (const x of [...this.docs.values()]) if (x.type === 'track' && x.play?.on && !s.tracks.includes(x.id)) this.audioOp(c, { a: 'stop', id: x.id }); for (const id of s.tracks) if (!this.docs.get(id)?.play?.on) this.audioOp(c, { a: 'play', id }) }
       } break
       case 'assign': if (c.gm) { const a = { ...this.data.assign }; if (m.id && this.docs.has(m.id)) a[m.u] = m.id; else delete a[m.u]; this.setData({ assign: a }) } break
       case 'game': if (c.gm) { const p = {}; for (const [k, v] of Object.entries(m.p || {})) if ((k in GAME_DEFAULTS && !['assign', 'activeScene'].includes(k)) || k === 'plMode' || k === 'listVol') p[k] = v; if (typeof m.name === 'string' && m.name.trim()) this.name = m.name.trim().slice(0, 100); this.setData(p) } break
