@@ -1,8 +1,8 @@
 {
   "id": "io.github.schnubbirunkel.tafelrunde",
   "title": "Tafelrunde",
+  "release_note": "Tabletop Audio: gespeicherte Stücke hochladen, automatisch zugeordnet; klare Meldung, wenn ein Stück verweigert wird.",
   "description": "Virtual Tabletop auf dem eigenen Server: Karten, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green und DSA 5, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks und Musik für alle gleichzeitig, auch von Tabletop Audio. Kein Video- und kein Sprachchat.\n\nJeder mit Konto kann eigene Runden leiten. Mitspielende kommen per Einladungslink dazu, auch als Gast.\n",
-  "release_note": "Zoomen und Verschieben laufen viel flüssiger. Auf dem Trackpad verschieben zwei Finger die Karte, Pinch zoomt. Die Knöpfe „Geräusch“ und „Verborgenes erkennen“ sind weg.",
   "tagline": "Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik",
   "tips": {
     "before_install": "Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.\n"
