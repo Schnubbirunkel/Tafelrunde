@@ -4,7 +4,8 @@
     "/apps/io.github.schnubbirunkel.tafelrunde/assets/tisch-spielleitung.webp",
     "/apps/io.github.schnubbirunkel.tafelrunde/assets/tisch-spielerin.webp",
     "/apps/io.github.schnubbirunkel.tafelrunde/assets/charakterbogen.webp",
-    "/apps/io.github.schnubbirunkel.tafelrunde/assets/tabletop-audio.webp"
+    "/apps/io.github.schnubbirunkel.tafelrunde/assets/tabletop-audio.webp",
+    "/apps/io.github.schnubbirunkel.tafelrunde/assets/startseite.webp"
   ],
   "category": "Games",
   "architectures": [
@@ -22,16 +23,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "First release.",
+  "release_note": "New animated start page: a party explores the crypt by torchlight, and your last game is one click away.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 66669312,
-    "arm64": 66287730
+    "amd64": 66678086,
+    "arm64": 66296515
   }
 }
