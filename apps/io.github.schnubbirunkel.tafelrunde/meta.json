@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "The AI helper now puts sound scenes together: describe a scene, preview and swap the suggested music, ambience and effects, save it and start it with one click. Needs your own OpenAI API key.",
+  "release_note": "The 3D dice now roll smoothly, even many at once and on slower devices.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86420160,
-    "arm64": 86038569
+    "amd64": 86422338,
+    "arm64": 86040738
   }
 }
