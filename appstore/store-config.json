@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "store_id": "tafelrunde",
+  "name": {
+    "en_US": "Tafelrunde",
+    "de_DE": "Tafelrunde"
+  },
+  "description": {
+    "en_US": "Self-hosted virtual tabletop for pen & paper games.",
+    "de_DE": "Selbst gehosteter Virtual Tabletop für Pen-and-Paper-Runden."
+  },
+  "maintainer": "Schnubbirunkel",
+  "url": "https://github.com/Schnubbirunkel/Tafelrunde"
+}

@@ -1,0 +1,100 @@
+name: tafelrunde
+services:
+  tafelrunde:
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.0.0
+    container_name: tafelrunde
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - target: 8080
+        published: "8420"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /data
+    environment:
+      TZ: $TZ
+      REGISTRATION: invite
+      MAX_UPLOAD_MB: "500"
+      QUOTA_MB: "0"
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    x-casaos:
+      envs:
+        - container: TZ
+          description:
+            en_US: Time zone
+            de_DE: Zeitzone
+        - container: REGISTRATION
+          description:
+            en_US: "Who may create an account: open, invite (only with a game's invite link) or closed. The first account is always allowed and becomes admin."
+            de_DE: "Wer ein Konto anlegen darf: open, invite (nur mit Einladungslink einer Runde) oder closed. Das erste Konto darf immer und wird Admin."
+        - container: MAX_UPLOAD_MB
+          description:
+            en_US: Largest upload in MB
+            de_DE: Größte Datei beim Hochladen in MB
+        - container: QUOTA_MB
+          description:
+            en_US: Storage per account in MB, 0 is unlimited
+            de_DE: Speicherplatz je Konto in MB, 0 ist unbegrenzt
+      ports:
+        - container: "8080"
+          description:
+            en_US: Web interface
+            de_DE: Weboberfläche
+      volumes:
+        - container: /data
+          description:
+            en_US: App data (accounts, games, uploads)
+            de_DE: App-Daten (Konten, Runden, hochgeladene Dateien)
+
+x-casaos:
+  id: io.github.schnubbirunkel.tafelrunde
+  main: tafelrunde
+  index: /
+  port_map: "8420"
+  scheme: http
+  icon: https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/appstore/Apps/Tafelrunde/icon.svg
+  thumbnail: https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tisch-spielleitung.png
+  screenshot_link:
+    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tisch-spielleitung.png
+    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tisch-spielerin.png
+    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/charakterbogen.png
+    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tabletop-audio.png
+  category: Games
+  version: "1.0.0"
+  architectures:
+    - amd64
+    - arm64
+  author: Schnubbirunkel
+  developer: Schnubbirunkel
+  website: https://github.com/Schnubbirunkel/Tafelrunde
+  repo: https://github.com/Schnubbirunkel/Tafelrunde
+  support: https://github.com/Schnubbirunkel/Tafelrunde/issues
+  title:
+    en_US: Tafelrunde
+    de_DE: Tafelrunde
+  tagline:
+    en_US: Virtual tabletop for pen & paper with 3D dice, lighting and music
+    de_DE: Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik
+  description:
+    en_US: |
+      A virtual tabletop on your own server: battle maps, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green and DSA 5, fillable PDF sheets, handouts, initiative, card decks and music in sync, including Tabletop Audio. No video or voice chat.
+
+      Anyone with an account can host games. Players join through an invite link, even as guests.
+    de_DE: |
+      Virtual Tabletop auf dem eigenen Server: Karten, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green und DSA 5, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks und Musik für alle gleichzeitig, auch von Tabletop Audio. Kein Video- und kein Sprachchat.
+
+      Jeder mit Konto kann eigene Runden leiten. Mitspielende kommen per Einladungslink dazu, auch als Gast.
+  tips:
+    before_install:
+      en_US: |
+        The first account you create becomes admin. Create it before you make the address public.
+      de_DE: |
+        Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
+  release_notes:
+    en_US: "First release."
+    de_DE: "Erste Version."

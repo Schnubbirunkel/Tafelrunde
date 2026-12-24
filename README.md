@@ -22,6 +22,8 @@ docker compose up -d
 
 This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker builds it from the folder. Then open `http://<server>:8420`. The first account you create manages the server, so create it before you make the address public. The start page offers a demo game to try everything.
 
+**ZimaOS / CasaOS app store:** add the source `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` and install Tafelrunde; updates arrive through the store. Data lives in `/DATA/AppData/tafelrunde/data`.
+
 **Reachable from outside:** create a public hostname in Cloudflare Tunnel with the service `http://<server-ip>:8420`. Uploads are sent in 8 MB pieces and stay below Cloudflare's 100 MB limit. Any other reverse proxy must allow WebSockets and pass on the `Host` and `X-Forwarded-Proto` headers.
 
 ## Features

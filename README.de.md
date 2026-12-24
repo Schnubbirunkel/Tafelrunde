@@ -22,7 +22,14 @@ docker compose up -d
 
 Das lädt das fertige Image für x86 und ARM. Ist es nicht erreichbar, baut Docker es selbst aus dem Ordner. Danach `http://<server>:8420` öffnen. Das erste Konto, das du anlegst, verwaltet den Server. Leg es an, bevor du die Adresse öffentlich machst. Auf der Startseite gibt es eine Demo-Runde zum Ausprobieren.
 
-**ZimaOS und CasaOS:** Ordner auf den Server kopieren, per SSH hineinwechseln und den Befehl von oben ausführen.
+### ZimaOS und CasaOS: App-Store mit Updates
+
+1. Im App-Store eine neue App-Quelle hinzufügen:
+   `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json`
+2. **Tafelrunde** aus dem neuen Store installieren.
+3. `http://<zima-ip>:8420` öffnen und das erste Konto anlegen. Es verwaltet den Server.
+
+Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/AppData/tafelrunde/data` und bleiben erhalten.
 
 **Von außen erreichbar:** Im Cloudflare Tunnel einen Public Hostname mit dem Dienst `http://<server-ip>:8420` anlegen. WebSockets laufen dort ohne weitere Einstellung. Uploads gehen in 8-MB-Stücken raus und stoßen daher nicht an Cloudflares 100-MB-Grenze. Bei einem anderen Reverse Proxy müssen WebSockets erlaubt und die Kopfzeilen `Host` und `X-Forwarded-Proto` durchgereicht werden.
 
@@ -69,6 +76,8 @@ npm run build && npm start    # http://localhost:8080
 npm run dev                   # Oberfläche mit Neuladen, Server muss laufen
 npm test
 ```
+
+Neue Version: `version` in `package.json` erhöhen, `RELEASE_NOTES.md` und die `release_notes` in `appstore/Apps/Tafelrunde/docker-compose.yml` anpassen, direkt auf `main` pushen. GitHub Actions testet, baut Image und App-Store und legt das Release an.
 
 Node 22.13 oder neuer. Server: Express, ws, SQLite aus Node. Oberfläche: Preact, Canvas, three.js, cannon-es, pdf.js. Symbole: Lucide. Lizenz: MIT.
 
