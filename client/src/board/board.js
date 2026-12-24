@@ -152,7 +152,7 @@ export class Board {
   onPing(d) { const c = S.members.value.find(m => m.id === d.u)?.color || '#ffbe3d'; this.pings.push({ x: d.x, y: d.y, c, at: performance.now() }); if (d.pull) this.focus(d.x, d.y); this.dirty() }
   animating(ts) {
     const s = this.scene; if (this.camAnim) this.camAnim(ts)
-    return !!(this.camAnim || this.pings.length || this.tween.size || this.lasers.size || this.remote.size || (s?.weather && s.weather !== 'none') || this.hasVideo || (this.hasFlicker && !this.moving && !document.hidden && ts - (this.lastFl || 0) > this.flGap && (this.flickered = this.lastFl = ts)) || (this.cursors.size && ts - (this.lastCur || 0) > 100 && (this.lastCur = ts)) || (S.combat()?.on && ts - (this.lastTurn || 0) > 50 && (this.lastTurn = ts)))
+    return !!(this.camAnim || this.pings.length || this.tween.size || this.lasers.size || this.remote.size || (s?.weather && s.weather !== 'none') || this.hasVideo || (this.hasFlicker && !S.dicing.peek() && !this.moving && !document.hidden && ts - (this.lastFl || 0) > this.flGap && (this.flickered = this.lastFl = ts)) || (this.cursors.size && ts - (this.lastCur || 0) > 100 && (this.lastCur = ts)) || (!S.dicing.peek() && S.combat()?.on && ts - (this.lastTurn || 0) > 50 && (this.lastTurn = ts)))
   }
 
   /* ----------------------------------------------------- walls & sight */

@@ -5,6 +5,7 @@ export const TYPES = ['scene', 'item', 'character', 'handout', 'macro', 'table',
 export const docs = new Map()
 export const rev = Object.fromEntries(TYPES.map(k => [k, signal(0)]))
 export const user = signal(undefined), game = signal(null), me = signal(null), members = signal([]), sceneId = signal(null), chat = signal([]), chatEnd = signal(false)
+export const dicing = signal(false) // 3D dice are on screen: everything decorative waits
 export const online = signal(true), sel = signal([]), tool = signal('select'), toasts = signal([]), windows = signal([]), menu = signal(null), tab = signal('chat'), sideOpen = signal(innerWidth > 900)
 export const speakAs = signal(''), typing = signal({}), cam = signal(0), gmLayer = signal('token'), preview = signal(false), unread = signal(0), offset = signal(0)
 export const bus = new EventTarget()

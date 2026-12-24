@@ -24,15 +24,18 @@ export function DiceStage() {
   const host = useRef()
   useEffect(() => {
     let box, dead, load
+    const ready = async () => { load ||= import('./dice3d.js'); const M = await load; if (!dead && !box) { box = new M.DiceBox(host.current); box.onBusy = b => (S.dicing.value = b) } return M }
+    // load and compile while nothing else happens, not in the middle of the first throw
+    const idle = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { if (!dead && S.user.value?.settings?.dice3d !== false) ready().catch(() => { load = null }) }), 1500)
     const off = S.on('chat', async m => {
       if (Date.now() + S.offset.value - m.ts > 8000 || S.user.value?.settings?.dice3d === false || document.hidden) return
       let ds = m.check?.dice || m.rolls?.flatMap(r => r.dice) || []; if (!ds.length || (m.blind && !S.isGm())) return
       const mem = S.members.value.find(x => x.id === m.uid)
       rolling.value = new Set([...rolling.value, m.id]); const done = () => { const s = new Set(rolling.value); s.delete(m.id); rolling.value = s }; const guard = setTimeout(done, 7000)
-      try { load ||= import('./dice3d.js'); const M = await load; if (dead) return; box ||= new M.DiceBox(host.current); ds = ds.filter(M.canShow); await box.roll(ds, { color: mem?.dice?.color || mem?.color, style: mem?.dice?.style, onHit: knock }) } catch (e) { console.warn('3D dice unavailable', e) }
+      try { const M = await ready(); if (dead) return; ds = ds.filter(M.canShow); await box.roll(ds, { color: mem?.dice?.color || mem?.color, style: mem?.dice?.style, onHit: knock }) } catch (e) { console.warn('3D dice unavailable', e) }
       clearTimeout(guard); done()
     })
-    return () => { dead = true; off(); box?.destroy() }
+    return () => { dead = true; clearTimeout(idle); off(); box?.destroy() }
   }, [])
   return <div class="stage" ref={host} aria-hidden="true" />
 }

@@ -12,7 +12,7 @@ const VERTS = {
   12: [...signs(1, 1, 1), ...cyc(signs(0, 1 / P, P))], 20: cyc(signs(0, 1, P)),
 }
 const SIZE = { 4: 1.15, 6: 1.12, 8: 1.08, 10: 1.1, 12: 1.16, 20: 1.24 }, TXT = { 4: 0.36, 6: 0.6, 8: 0.42, 10: 0.34, 12: 0.38, 20: 0.28 }
-const shapes = {}
+const shapes = {}, A = new V(), Q = new THREE.Quaternion()
 function shape(n) {
   if (shapes[n]) return shapes[n]
   const vs = VERTS[n].map(a => new V(...a).normalize().multiplyScalar(n === 10 ? 1 : 1)); if (n === 10) VERTS[10].forEach((a, i) => vs[i].set(...a))
@@ -59,27 +59,40 @@ function spec(d) {
 }
 export const canShow = (d) => d.s === 100 || !!spec(d)
 
+/** Soft round shadow on the table. Much cheaper than a real shadow map across the whole screen. */
+function blob() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, a] of [[0, 1], [0.45, 0.85], [0.7, 0.4], [0.88, 0.1], [1, 0]]) g.addColorStop(o, `rgba(0,0,0,${a})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv) }
+const STEPS = 66 // recorded physics steps shown per second
+
 export class DiceBox {
   constructor(host) {
-    this.host = host; this.r = new THREE.WebGLRenderer({ alpha: true, antialias: true }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setPixelRatio(Math.min(2, devicePixelRatio)); host.appendChild(this.r.domElement)
+    this.host = host; this.r = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' }); this.full = Math.min(2, devicePixelRatio); this.pr = Math.min(1.5, this.full); this.slow = 0; this.r.setPixelRatio(this.pr); host.appendChild(this.r.domElement)
     this.sc = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(28, 1, 1, 100); this.sc.add(new THREE.HemisphereLight(0xffffff, 0x6a7f88, 1.7))
-    const l = (this.sun = new THREE.DirectionalLight(0xfff1d8, 2.6)); l.position.set(-8, -6, 20); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.radius = 5; this.sc.add(l)
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.38 })); fl.receiveShadow = true; this.sc.add(fl)
-    this.groups = []; this.ro = new ResizeObserver(() => this.size()); this.ro.observe(host); this.size()
+    const l = new THREE.DirectionalLight(0xfff1d8, 2.6); l.position.set(-8, -6, 20); this.sc.add(l)
+    this.blob = blob(); this.quad = new THREE.PlaneGeometry(1, 1)
+    this.groups = []; this.ro = new ResizeObserver(() => this.size()); this.ro.observe(host); this.size(); this.warm()
   }
-  size() { const w = this.host.clientWidth || 800, h = this.host.clientHeight || 600; this.r.setSize(w, h); this.cam.aspect = w / h; const vis = w < 600 ? 24 : 21; this.cam.position.set(0, -2.2, vis / 2 / Math.tan(14 * Math.PI / 180)); this.cam.up.set(0, 1, 0); this.cam.lookAt(0, 0, 0); this.cam.updateProjectionMatrix(); this.hy = vis / 2 - 1.2; this.hx = vis / 2 * w / h - 1.2; Object.assign(this.sun.shadow.camera, { left: -this.hx - 3, right: this.hx + 3, top: this.hy + 4, bottom: -this.hy - 4 }); this.sun.shadow.camera.updateProjectionMatrix() }
-  destroy() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.r.dispose(); this.r.domElement.remove(); this.dead = true }
+  /** Compile the shaders before the first roll. Keeping one of each material alive also keeps them compiled between rolls. */
+  warm() {
+    const sc = new THREE.Scene(); this.sc.children.forEach(o => o.isLight && sc.add(o.clone())); const m = new THREE.Mesh(this.quad, this.dieMat(atlas(['1', '2', '3', '4', '5', '6'], '#ffbe3d', 'plain').tx))
+    sc.add(m, new THREE.LineSegments(new THREE.EdgesGeometry(this.quad), this.edgeMat()), new THREE.Mesh(this.quad, this.shadeMat())); this.kept = sc; this.r.initTexture(m.material.map); this.r.initTexture(this.blob); this.r.compileAsync(sc, this.cam).catch(() => {})
+  }
+  dieMat(map, metal, glass) { return new THREE.MeshStandardMaterial({ map, roughness: metal ? 0.3 : 0.42, metalness: metal ? 0.55 : 0.02, transparent: true, opacity: glass ? 0.8 : 1 }) }
+  edgeMat() { return new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38 }) }
+  shadeMat() { return new THREE.MeshBasicMaterial({ map: this.blob, transparent: true, depthWrite: false, opacity: 0.4 }) }
+  size() { this.rested = false; const w = this.host.clientWidth || 800, h = this.host.clientHeight || 600; this.r.setSize(w, h); this.cam.aspect = w / h; const vis = w < 600 ? 24 : 21; this.cam.position.set(0, -2.2, vis / 2 / Math.tan(14 * Math.PI / 180)); this.cam.up.set(0, 1, 0); this.cam.lookAt(0, 0, 0); this.cam.updateProjectionMatrix(); this.hy = vis / 2 - 1.2; this.hx = vis / 2 * w / h - 1.2 }
+  destroy() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.onBusy?.(false); this.r.dispose(); this.r.domElement.remove(); this.dead = true }
 
   /** Rolls dice [{s,v}]; resolves when they lie still. */
   roll(dice, { color = '#ffbe3d', style = 'plain', onHit } = {}) {
     dice = dice.flatMap(d => (d.s === 100 ? [{ s: 'T', v: Math.floor((d.v % 100) / 10) }, { s: 10, v: d.v % 10 || 10, u: 1 }] : [d])).filter(d => spec(d)).slice(0, 24)
     if (!dice.length || this.dead) return Promise.resolve()
     const w = new C.World({ gravity: new C.Vec3(0, 0, -45) }); w.allowSleep = false; w.solver.iterations = 8; w.defaultContactMaterial.friction = 0.18; w.defaultContactMaterial.restitution = 0.42
-    const wall = (pos, axis, ang) => { const b = new C.Body({ mass: 0 }), p = new C.Plane(); p.collisionFilterGroup = 1; p.collisionFilterMask = 1; b.addShape(p); b.position.set(...pos); if (axis) b.quaternion.setFromAxisAngle(new C.Vec3(...axis), ang); w.addBody(b) }
+    // dice meet walls with their real shape and each other as spheres, which is many times faster
+    const wall = (pos, axis, ang) => { const b = new C.Body({ mass: 0 }), p = new C.Plane(); p.collisionFilterGroup = 4; p.collisionFilterMask = 1; b.addShape(p); b.position.set(...pos); if (axis) b.quaternion.setFromAxisAngle(new C.Vec3(...axis), ang); w.addBody(b) }
     const { hx, hy } = this, H = Math.PI / 2; wall([0, 0, 0]); wall([0, -hy, 0], [1, 0, 0], -H); wall([0, hy, 0], [1, 0, 0], H); wall([-hx, 0, 0], [0, 1, 0], H); wall([hx, 0, 0], [0, 1, 0], -H)
     const R = (a, b) => a + Math.random() * (b - a), side = Math.random() < 0.5 ? -1 : 1, hits = []; let step = 0
     const bodies = dice.map((d, i) => {
-      const s = shape(spec(d)[0]), b = new C.Body({ mass: 1, linearDamping: 0.12, angularDamping: 0.12 }); s.shp.collisionFilterGroup = 1; s.shp.collisionFilterMask = 1; b.addShape(s.shp)
+      const s = shape(spec(d)[0]), b = new C.Body({ mass: 1, linearDamping: 0.12, angularDamping: 0.12 }); s.shp.collisionFilterGroup = 1; s.shp.collisionFilterMask = 4; b.addShape(s.shp)
       const sp = new C.Sphere((s.inr + s.out) / 2); sp.collisionFilterGroup = 2; sp.collisionFilterMask = 2; b.addShape(sp)
       const row = Math.floor(i / 6); b.position.set(side * (hx - 1.5 - row * 2.2), ((i % 6) - Math.min(5, dice.length - 1) / 2) * 2.3 * Math.min(1, hy / 7) + R(-0.3, 0.3), 3 + row + R(0, 1.5)); b.quaternion.setFromEuler(R(0, 6), R(0, 6), R(0, 6)); b.velocity.set(-side * R(0.9, 1.5) * Math.min(22, hx * 1.7), R(-6, 6), R(-4, 2)); b.angularVelocity.set(R(-18, 18), R(-18, 18), R(-18, 18))
       b.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 3 && hits.length < 60) hits.push([step, Math.min(1, v / 25)]) }); w.addBody(b); return b
@@ -94,18 +107,25 @@ export class DiceBox {
       const pos = [], uv = [], nor = []
       s.faces.forEach((f, n) => { const c = ln[n], cu = (c % at.n + 0.5) / at.n, cv = 1 - (Math.floor(c / at.n) + 0.5) / at.n, k = (kind === 4 ? 55 / 128 : 0.5 / TXT[kind] * 0.55) / at.n; for (let t = 1; t < f.v.length - 1; t++) for (const vi of [f.v[0], f.v[t], f.v[t + 1]]) { const p = s.vs[vi], o = p.clone().sub(f.c); pos.push(p.x, p.y, p.z); nor.push(f.n.x, f.n.y, f.n.z); const lim = 0.49 / at.n; uv.push(cu + Math.max(-lim, Math.min(lim, o.dot(f.right) * k)), cv + Math.max(-lim, Math.min(lim, o.dot(f.up) * k))) } })
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: at.tx, roughness: metal ? 0.3 : 0.42, metalness: metal ? 0.55 : 0.02, transparent: true, opacity: glass ? 0.8 : 1 })); m.castShadow = true
-      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g, 10), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38 })); ed.scale.setScalar(1.002); m.add(ed); this.sc.add(m); return m
+      const m = new THREE.Mesh(g, this.dieMat(at.tx, metal, glass)); m.userData = { own: kind === 4, r: s.out }; this.r.initTexture(at.tx)
+      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g, 10), this.edgeMat()); ed.scale.setScalar(1.002); m.add(ed); const sh = m.userData.sh = new THREE.Mesh(this.quad, this.shadeMat()); sh.renderOrder = -1; this.sc.add(sh, m); return m
     })
-    return new Promise(res => { this.groups.push({ frames, meshes, hits, onHit, res, t0: performance.now(), own: glass ? 0.8 : 1 }); if (!this.on) { this.on = true; this.host.style.visibility = 'visible'; this.loop() } })
+    return new Promise(res => { this.groups.push({ frames, meshes, hits, onHit, res, at: 0, own: glass ? 0.8 : 1 }); if (!this.on) { this.on = true; this.last = 0; this.host.style.visibility = 'visible'; this.onBusy?.(true); this.loop() } })
   }
   loop() {
-    this.raf = requestAnimationFrame(() => this.loop()); const n = performance.now()
+    this.raf = requestAnimationFrame(() => this.loop()); const n = performance.now(), gap = this.last ? n - this.last : 0; this.last = n
+    // slow graphics get fewer pixels, for this roll and the next ones
+    this.slow = gap > 22 ? this.slow + Math.min(3, gap / 22) : Math.max(0, this.slow - 0.25); if (this.slow >= 6 && this.pr > 0.6) { this.pr = Math.max(0.6, this.pr * 0.7); this.slow = 0 }
     for (const g of [...this.groups]) {
-      const f = (n - g.t0) / 1000 * 66, i = Math.min(g.frames.length - 1, Math.floor(f)); while (g.hits.length && g.hits[0][0] <= f) g.onHit?.(g.hits.shift()[1])
-      g.meshes.forEach((m, k) => { const p = g.frames[i][k]; m.position.set(p[0], p[1], p[2]); m.quaternion.set(p[3], p[4], p[5], p[6]) })
-      if (i === g.frames.length - 1) { g.end ||= n; if (g.res && n - g.end > 80) { g.res(); g.res = null } const a = 1 - Math.max(0, (n - g.end - 1900) / 450); g.meshes.forEach(m => { m.material.opacity = g.own * Math.max(0, a); m.children[0].material.opacity = 0.38 * Math.max(0, a); m.castShadow = a > 0.6 }); if (a <= 0) { g.meshes.forEach(m => { this.sc.remove(m); m.geometry.dispose(); m.material.dispose(); m.children[0].geometry.dispose(); m.children[0].material.dispose() }); this.groups.splice(this.groups.indexOf(g), 1) } }
+      g.at += g.seen ? Math.min(gap, 120) : 0; g.seen = true // a hitch must not swallow part of the throw
+      const f = g.at / 1000 * STEPS, i = Math.min(g.frames.length - 1, Math.floor(f)), j = Math.min(g.frames.length - 1, i + 1), mix = Math.min(1, f - i); while (g.hits.length && g.hits[0][0] <= f) g.onHit?.(g.hits.shift()[1])
+      g.meshes.forEach((m, k) => { const p = g.frames[i][k], q = g.frames[j][k]; m.position.set(p[0], p[1], p[2]).lerp(A.set(q[0], q[1], q[2]), mix); m.quaternion.set(p[3], p[4], p[5], p[6]).slerp(Q.set(q[3], q[4], q[5], q[6]), mix)
+        const { sh, r } = m.userData, z = Math.max(0, m.position.z), w = r * (2.5 + z * 0.16); sh.position.set(m.position.x + z * 0.4, m.position.y + z * 0.3, 0.02); sh.scale.set(w, w, 1); sh.material.opacity = 0.5 / (1 + z * 0.16) * (g.a ?? 1) })
+      if (i === g.frames.length - 1) { g.end ||= n; if (g.res && n - g.end > 80) { g.res(); g.res = null } const a = g.a = Math.min(1, 1 - (n - g.end - 1900) / 450); g.meshes.forEach(m => { m.material.opacity = g.own * Math.max(0, a); m.children[0].material.opacity = 0.38 * Math.max(0, a) }); if (a <= 0) { g.meshes.forEach(m => { const { sh, own } = m.userData; this.sc.remove(m, sh); sh.material.dispose(); if (own) m.material.map.dispose(); m.geometry.dispose(); m.material.dispose(); m.children[0].geometry.dispose(); m.children[0].material.dispose() }); this.groups.splice(this.groups.indexOf(g), 1) } }
     }
-    this.r.render(this.sc, this.cam); if (!this.groups.length) { cancelAnimationFrame(this.raf); this.on = false; this.host.style.visibility = 'hidden' }
+    // lying still: one sharp picture, then nothing to do until the dice fade
+    const rest = this.groups.length > 0 && this.groups.every(g => g.end && n - g.end < 1850 && g.at / 1000 * STEPS >= g.frames.length)
+    if (!rest || !this.rested) { const pr = rest ? this.full : this.pr; if (this.r.getPixelRatio() !== pr) this.r.setPixelRatio(pr); this.r.render(this.sc, this.cam); if (rest || this.rested) this.last = 0 }
+    this.rested = rest; if (!this.groups.length) { cancelAnimationFrame(this.raf); this.on = false; this.host.style.visibility = 'hidden'; this.onBusy?.(false) }
   }
 }
