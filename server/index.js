@@ -99,9 +99,11 @@ api.patch('/me', auth, W((q) => {
 /* ----------------------------------------------------------------- games */
 const mustGm = (q) => { const g = get('SELECT * FROM games WHERE id=?', q.params.id); if (!g) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists'); if (role(g.id, q.user.id) !== 'gm') throw new Fail(403, 'Nur für die Spielleitung|GM only'); return g }
 const canHost = (q) => { if (q.user.guest) throw new Fail(403, 'Lege in deinem Profil ein Passwort fest, um eigene Runden zu leiten|Set a password in your profile to host your own games') }
+/** Picture on a game's table: its own, else the map on the current scene. Only for the GM, players may not have explored it yet. */
+const tableImg = (g, d) => d.img || (g.role === 'gm' && d.activeScene ? get("SELECT json_extract(data,'$.img') i FROM docs WHERE game_id=? AND type='item' AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.kind')='image' AND json_extract(data,'$.layer')='map' ORDER BY json_extract(data,'$.w')*json_extract(data,'$.h') DESC LIMIT 1", g.id, d.activeScene)?.i : undefined) || undefined
 api.get('/games', auth, W((q) => all('SELECT g.*, m.role FROM games g JOIN members m ON m.game_id=g.id WHERE m.user_id=? ORDER BY g.updated DESC', q.user.id).map(g => {
   const d = JSON.parse(g.data)
-  return { id: g.id, name: g.name, role: g.role, owner: g.owner, system: d.system, img: d.img, desc: d.desc, updated: g.updated, invite: g.role === 'gm' ? g.invite : undefined, members: all('SELECT u.id,u.name,u.settings,m.role FROM members m JOIN users u ON u.id=m.user_id WHERE m.game_id=? ORDER BY m.joined', g.id).map(m => ({ id: m.id, name: m.name, role: m.role, color: JSON.parse(m.settings).color, online: [...(rooms.get(g.id)?.clients || [])].some(c => c.uid === m.id) })) }
+  return { id: g.id, name: g.name, role: g.role, owner: g.owner, system: d.system, img: tableImg(g, d), desc: d.desc, updated: g.updated, invite: g.role === 'gm' ? g.invite : undefined, members: all('SELECT u.id,u.name,u.settings,m.role FROM members m JOIN users u ON u.id=m.user_id WHERE m.game_id=? ORDER BY m.joined', g.id).map(m => ({ id: m.id, name: m.name, role: m.role, color: JSON.parse(m.settings).color, online: [...(rooms.get(g.id)?.clients || [])].some(c => c.uid === m.id) })) }
 })))
 api.post('/games', auth, W((q) => {
   canHost(q); const name = String(q.body.name || '').trim().slice(0, 100) || 'Neue Runde'

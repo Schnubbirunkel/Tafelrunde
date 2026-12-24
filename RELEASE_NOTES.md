@@ -1,22 +1,16 @@
-Erste Version: ein Virtual Tabletop für Pen-and-Paper-Runden, der als ein Docker-Container auf dem eigenen Server läuft. Kein Video- und kein Sprachchat.
+Die Startseite lebt jetzt: Eine Heldengruppe zieht mit Fackellicht durch die Gruft, Türen gehen auf, Säulen werfen Schatten, im Dunkeln leuchten Augen.
 
-![Spielleitung](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/tisch-spielleitung.png)
-![Spielerin](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/tisch-spielerin.png)
+![Startseite](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/startseite.png)
 
-- Szenen, animierte Karten, Quadrat- und Hexraster, Zeichnen, Messen, Wirkungsbereiche
-- Dynamisches Licht mit Wänden und Türen, Nebel zum Aufdecken
-- 3D-Würfel über Knöpfe, Chat oder Bogen, auch verdeckt
-- Bögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, eigene PDFs zum Ausfüllen, Bogen-Baukasten
-- Tabletop Audio, eigene Musik, YouTube, Playlists, Soundboard, für alle synchron
-- Initiative, Handouts, Makros, Zufallstabellen, Kartendecks, Sicherung als ZIP
-- Oberfläche auf Deutsch und Englisch, Demo-Runde dabei
-
-![Charakterbogen](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/charakterbogen.png)
-![Tabletop Audio](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/tabletop-audio.png)
+- Du und deine Mitspielenden lauft mit euren Farben vorneweg, der Mauszeiger leuchtet selbst in dunkle Räume
+- Die zuletzt gespielte Runde steht groß oben und lässt sich mit einem Klick fortsetzen
+- Deine Runden sind richtige Tische: als Spielleitung siehst du darauf die aktuelle Karte, wer gerade da ist, wird hervorgehoben
+- Auch Anmeldung und Einladung zeigen die Gruft
+- Die Animation lässt sich anhalten, pausiert außerhalb des Sichtfelds und verringert auf langsamen Geräten die Auflösung
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** First release of a self-hosted virtual tabletop in a single Docker container: maps, dynamic lighting, 3D dice, character sheets including fillable PDFs, synced music, initiative, handouts, card decks. German and English interface. ZimaOS / CasaOS: add `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` as an app source. Docker: clone, run `docker compose up -d`, open `http://<server>:8420`. See the [README](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.md).
+**English:** The start page is alive: a party walks through the crypt by torchlight, doors open and pillars cast shadows. Your last game is one click away, and your games are proper tables that show the GM the current map. The animation can be paused and lowers its resolution on slow devices.

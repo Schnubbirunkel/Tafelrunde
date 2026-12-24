@@ -64,6 +64,7 @@ x-casaos:
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tisch-spielerin.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/charakterbogen.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tabletop-audio.png
+    - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/startseite.png
   category: Games
   version: "1.0.0"
   architectures:
@@ -96,5 +97,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "First release."
-    de_DE: "Erste Version."
+    en_US: "New animated start page: a party explores the crypt by torchlight, and your last game is one click away."
+    de_DE: "Neue animierte Startseite: Eine Heldengruppe erkundet die Gruft mit Fackellicht, und die letzte Runde ist einen Klick entfernt."

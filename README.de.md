@@ -12,6 +12,8 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 
 ![Tabletop Audio](docs/tabletop-audio.png)
 
+![Startseite](docs/startseite.png)
+
 ## Starten
 
 ```sh

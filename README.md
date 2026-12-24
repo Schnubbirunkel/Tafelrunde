@@ -12,6 +12,8 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 
 ![Tabletop Audio](docs/tabletop-audio.png)
 
+![Start page](docs/startseite.png)
+
 ## Getting started
 
 ```sh
