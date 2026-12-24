@@ -24,16 +24,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Updates come through the normal store link again, no extra setup. The release now checks that the link delivers the new version.",
+  "release_note": "Optional AI helper for the GM: rules questions answered from your own rulebooks with book and page, and NPCs drafted from one sentence. Needs your own OpenAI API key, entered under Server on the start page.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 66755932,
-    "arm64": 66374348
+    "amd64": 66769307,
+    "arm64": 66387721
   }
 }
