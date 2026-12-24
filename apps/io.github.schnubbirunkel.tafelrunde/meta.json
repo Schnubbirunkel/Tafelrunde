@@ -5,7 +5,7 @@
     "/apps/io.github.schnubbirunkel.tafelrunde/assets/tisch-spielerin.webp",
     "/apps/io.github.schnubbirunkel.tafelrunde/assets/charakterbogen.webp",
     "/apps/io.github.schnubbirunkel.tafelrunde/assets/regelwerke.webp",
-    "/apps/io.github.schnubbirunkel.tafelrunde/assets/tabletop-audio.webp",
+    "/apps/io.github.schnubbirunkel.tafelrunde/assets/klangszenen.webp",
     "/apps/io.github.schnubbirunkel.tafelrunde/assets/startseite.webp"
   ],
   "category": "Games",
@@ -19,21 +19,21 @@
   "repo": "https://github.com/Schnubbirunkel/Tafelrunde",
   "support": "https://github.com/Schnubbirunkel/Tafelrunde/issues",
   "tagline": "Virtual tabletop for pen & paper with 3D dice, lighting and music",
-  "description": "A virtual tabletop on your own server: battle maps, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks and music in sync, including Tabletop Audio. No video or voice chat.\n\nAnyone with an account can host games. Players join through an invite link, even as guests.\n",
+  "description": "A virtual tabletop on your own server: battle maps, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks, and music, ambience and effects in sync. No video or voice chat.\n\nAnyone with an account can host games. Players join through an invite link, even as guests.\n",
   "tips": {
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Optional AI helper for the GM: rules questions answered from your own rulebooks with book and page, and NPCs drafted from one sentence. Needs your own OpenAI API key, entered under Server on the start page.",
+  "release_note": "Music, ambience and effects now run independently, with sound scenes that start with one click, 78 included sounds, YouTube search and Freesound. Tabletop Audio is gone.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 66769307,
-    "arm64": 66387721
+    "amd64": 86345243,
+    "arm64": 85963671
   }
 }
