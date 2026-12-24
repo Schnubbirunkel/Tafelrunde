@@ -1,7 +1,7 @@
 import { signal, batch } from '@preact/signals'
 import { t } from './i18n.js'
 
-export const TYPES = ['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'book', 'mood']
+export const TYPES = ['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'book', 'mood', 'map']
 export const docs = new Map()
 export const rev = Object.fromEntries(TYPES.map(k => [k, signal(0)]))
 export const user = signal(undefined), game = signal(null), me = signal(null), members = signal([]), sceneId = signal(null), chat = signal([]), chatEnd = signal(false)

@@ -10,6 +10,10 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 |---|---|
 | ![Sicht der Spielerin](docs/tisch-spielerin.png) | ![Charakterbogen](docs/charakterbogen.png) |
 
+| Karten selbst zeichnen | Mit einem Klick im Raum |
+|---|---|
+| ![Karten-Editor](docs/karten-zeichnen.png) | ![Gezeichnete Karte als Szene](docs/karte-im-raum.png) |
+
 ![Regelwerke und Blade-Runner-Bogen](docs/regelwerke.png)
 
 ![NSC mit der KI-Hilfe entwerfen](docs/ki-hilfe.png)
@@ -42,6 +46,8 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 ## Was drin ist
 
 **Karte:** Szenen mit Bildern oder animierten Karten (MP4, WebM), Quadrat- und Hexraster, Raster auf der Karte aufziehen, vier Ebenen, Zeichnen, Text, Messen mit Wegpunkten, Schablonen für Wirkungsbereiche, Ping und Zeigespur, Wetter, Notiznadeln. Auf dem Trackpad verschieben zwei Finger die Karte und Pinch zoomt, das Mausrad zoomt. Spielende lassen sich einzeln auf verschiedene Szenen verteilen.
+
+**Karten zeichnen:** Räume, Gänge, Höhlen, Wände und Türen im Browser zeichnen, dazu Gelände, 108 Gegenstände, eigene Bilder, Text, Lichter und Ebenen, in 12 Stilen und mit Quadrat- oder Hexraster. Verliese, Höhlen und Häuser lassen sich auch auswürfeln. Ein Klick macht daraus eine Szene mit Wänden, Türen und Lichtern, Geheimes sieht nur die Spielleitung. Nach dem Weiterzeichnen lässt sich die Szene erneuern, Figuren und offene Türen bleiben. Sichern als Bild oder Kartendatei.
 
 **Licht und Nebel:** Dynamisches Licht mit Wänden, Türen, Geheimtüren, Fenstern und Vorhängen, Dunkelsicht, farbige und flackernde Lichtquellen, Entdecktes bleibt sichtbar. Dazu Nebel zum Aufdecken von Hand. Die Spielleitung kann sich die Ansicht der Spielenden zeigen lassen.
 

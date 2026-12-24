@@ -5,6 +5,7 @@
 - New sheet fields and systems: `shared/systems.js`. Dice syntax: `shared/dice.js`, with tests.
 - Sound: a `track` doc has a `kind` (`music`, `amb`, `sfx`), see `shared/audio.js`. A sound scene is a `mood` doc `{ name, items: [{ id: trackId, vol }] }`; several music items play in a row. Client: `addTrack(kind, { name, src, dur, credit })` returns the id, `addMood(name, items)`, `act('mood', id)` starts it (`panels/SoundPick.jsx`). Server: `room.create(c, doc)`, `room.playMood(mood)`.
 - Sound search (`server/sounds.js`): `searchSounds(q, 'amb'|'sfx')` returns `{ own, online }`, `searchYoutube(q)` a list; every hit has `name, src, dur, credit` and can go straight into a track. Bundled names are `Deutsch|English`, so pick one. HTTP: `/api/sounds?kind=&q=`, `/api/youtube?q=`, `/api/sources`. Bundled files must be CC0 and listed in `server/sounds.json`.
+- Map editor (`client/src/draw/`): a `map` doc (GM only) holds the drawing; `geom.js` computes rooms and walls, `paint.js` draws, `gen.js` rolls maps, `place.js` turns it into a scene. All symbols and textures are drawn in code, no foreign graphics.
 
 ## Releases (same scheme as Splitterwelten)
 

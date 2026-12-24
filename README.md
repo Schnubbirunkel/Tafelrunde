@@ -10,6 +10,10 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 |---|---|
 | ![Player view](docs/tisch-spielerin.png) | ![Character sheet](docs/charakterbogen.png) |
 
+| Draw your own maps | On the table with one click |
+|---|---|
+| ![Map editor](docs/karten-zeichnen.png) | ![Drawn map as a scene](docs/karte-im-raum.png) |
+
 ![Rulebooks and Blade Runner sheet](docs/regelwerke.png)
 
 ![Drafting an NPC with the AI helper](docs/ki-hilfe.png)
@@ -35,6 +39,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 ## Features
 
 - **Map:** scenes with images or animated maps (MP4, WebM), square and hex grids, grid matching, four layers, drawing, text, ruler with waypoints, area templates, pings, weather, map pins, split parties, trackpad gestures (two fingers pan, pinch zooms)
+- **Draw maps:** rooms, corridors, caves, walls and doors in the browser, plus terrain, 108 objects, your own images, text, lights and layers, in 12 styles, on squares or hexes; roll random dungeons, caves and houses; one click makes a scene with walls, doors and lights, secrets stay with the GM; keep drawing and renew the scene without losing tokens
 - **Light and fog:** dynamic lighting with walls, doors, secret doors, windows and curtains, darkvision, coloured and flickering lights, explored areas, manual fog, player preview
 - **Tokens:** three bars linked to the sheet, 28 conditions, auras, light, elevation, over 60 built-in tokens
 - **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls. `/help` lists all commands

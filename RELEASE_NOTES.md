@@ -1,18 +1,18 @@
-Der Musikbereich ist neu: Hintergrundmusik, Ambience und Effekte laufen unabhängig voneinander und gleichzeitig.
+Neu ist ein Karten-Editor: Karten direkt im Browser zeichnen und mit einem Klick in den Raum einbauen.
 
-![Klangszenen](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/klangszenen.png)
+![Karten zeichnen](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/karten-zeichnen.png)
 
-- **Klangszenen:** Musik, mehrere Ambience-Spuren und Effekte für einen Ort vorbereiten und am Spielabend mit einem Klick starten, auf Wunsch automatisch beim Wechsel der Karte. Mehrere Musikstücke laufen nacheinander
-- **Musik:** YouTube oder eigene MP3s, immer ein Stück
-- **Ambience:** Regen, Höhle, Taverne und mehr, beliebig viele übereinander und ohne Lücke in Schleife
-- **Effekte:** Knöpfe direkt auf dem Tisch über den Würfeln, sie spielen über alles andere
-- **Mitgeliefert:** 78 freie Geräusche, die von deinem eigenen Server kommen. Mit einem kostenlosen Freesound-Schlüssel durchsuchst du zusätzlich über 600.000
-- **YouTube:** Links gehen sofort, für die Suche trägst du unter „Server“ einmal einen API-Schlüssel ein
-- Tabletop Audio ist entfernt. Hochgeladene Dateien bleiben erhalten, Demo-Runden bekommen die neuen Geräusche
+- **Zeichnen:** Räume, Gänge, Höhlen, Innenwände und Türen. Räume, die sich berühren, wachsen zusammen, Türen rasten in Wänden ein. Dazu Wasser, Lava, Gras und anderes Gelände, Text und Lichter
+- **108 Gegenstände:** von der Treppe über Sarg und Taverne bis zum Auto, dazu eigene Bilder und eine Vorlage zum Abzeichnen
+- **12 Stile:** Klassisch schraffiert, Pergament, Steinverlies, Höhle, Taverne, Blaupause, Neon und mehr, jederzeit umschaltbar
+- **Auswürfeln:** fertige Verliese, Höhlen und Häuser als Startpunkt, mit Einrichtung
+- **In den Raum:** als neue Szene oder in die offene, auf Wunsch mit Wänden, Türen und Lichtern. Geheimtüren, Schlösser und Notizen siehst nur du
+- **Weiterzeichnen:** Szene erneuern, und Figuren, Nebel und offene Türen bleiben, wie sie sind
+- Zu finden im neuen Reiter „Karten zeichnen“ und im Szenenmenü. Bilder und Kartendateien lassen sich sichern
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** The music section is new. Background music, looping ambience and effects run independently and at the same time. Sound scenes bundle them for a location and start with one click, or together with a map. 78 free sounds are included, a free Freesound key adds a search over 600,000 more. YouTube links work right away, searching needs an API key entered once under “Server”. Tabletop Audio is gone; uploaded files stay.
+**English:** New map editor. Draw rooms, corridors, caves, walls and doors in the browser, add terrain, 108 objects, text and lights, and switch between 12 styles. Or roll a dungeon, cave or house. One click puts the map on the table as a scene, with walls, doors and lights; secret doors, locks and notes are visible to the GM only. Keep drawing later and renew the scene: tokens, fog and open doors stay. Find it in the new “Draw maps” tab.

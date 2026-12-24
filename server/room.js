@@ -11,7 +11,7 @@ export function room(id) {
   return r
 }
 
-const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder', 'book', 'mood'])
+const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder', 'book', 'mood', 'map'])
 // item fields a player may never touch, even on a token they control
 const ITEM_LOCKED = new Set(['id', 'type', 'sceneId', 'ctrl', 'owner', 'hidden', 'layer', 'gmNotes', 'charId', 'kind', 'locked', 'sight', 'light', 'lib'])
 const eq = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -64,7 +64,7 @@ class Room {
         if (d.layer === 'gm' || (d.hidden && d.owner !== c.uid)) return null
         const mine = this.canControl(c, d)
         const { gmNotes, ...r } = d
-        if (d.kind === 'wall' && d.door === 'secret') r.door = ''
+        if (d.kind === 'wall') { delete r.src; delete r.mapId; if (d.door === 'secret') r.door = '' }
         if (d.kind === 'token') {
           if (!mine) {
             r.bars = (d.bars || []).map(b => (!b || !b.vis ? null : b.vis === 'pct' ? { p: b.m > 0 ? Math.max(0, Math.min(1, b.v / b.m)) : 0, vis: 'pct' } : b))

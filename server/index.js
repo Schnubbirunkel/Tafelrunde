@@ -219,7 +219,11 @@ api.post('/assets/:id/finish', auth, W((q) => {
   return assetOut({ ...get('SELECT * FROM assets WHERE id=?', a.id), mine: 1 })
 }))
 api.patch('/assets/:id', auth, W((q) => { const a = myAsset(q); run('UPDATE assets SET name=?, folder=? WHERE id=?', String(q.body.name ?? a.name).slice(0, 200), String(q.body.folder ?? a.folder).slice(0, 200), a.id) }))
-api.delete('/assets/:id', auth, W((q) => delAsset(myAsset(q).id)))
+api.delete('/assets/:id', auth, W((q) => {
+  const { id } = myAsset(q)
+  if (q.query.unused === '1') { flushAll(); if (get('SELECT 1 FROM docs WHERE instr(data,?) LIMIT 1', id) || get('SELECT 1 FROM games WHERE instr(data,?) LIMIT 1', id)) return { kept: true } } // e.g. still shown by a copied scene
+  delAsset(id)
+}))
 /* rulebooks: PDFs that only live on this server, with a text index for searching */
 api.put('/assets/:id/text', auth, W((q) => { const a = myAsset(q); if (a.kind !== 'pdf' || !Array.isArray(q.body.pages)) throw new Fail(400, 'Das ist kein PDF|This is not a PDF'); return saveText(a.id, q.body.pages) }))
 api.get('/games/:id/books/search', auth, W((q) => {
