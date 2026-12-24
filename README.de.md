@@ -33,7 +33,17 @@ Das lädt das fertige Image für x86 und ARM. Ist es nicht erreichbar, baut Dock
 2. **Tafelrunde** aus dem neuen Store installieren.
 3. `http://<zima-ip>:8420` öffnen und das erste Konto anlegen. Es verwaltet den Server.
 
-Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/AppData/tafelrunde/data` und bleiben erhalten.
+**Updates einschalten (einmalig):** ZimaOS sucht Updates für installierte Apps nur in App-Quellen im älteren ZIP-Format, und die lassen sich dort nicht mehr über die Oberfläche hinzufügen. Deshalb einmal im Terminal von ZimaOS ausführen:
+
+```sh
+casaos-cli app-management register app-store https://raw.githubusercontent.com/Schnubbirunkel/Tafelrunde/gh-pages/store/main.zip
+```
+
+Fehlt `casaos-cli`, geht auch `curl -X POST "http://localhost/v2/app_management/appstore?url=https://raw.githubusercontent.com/Schnubbirunkel/Tafelrunde/gh-pages/store/main.zip"`. ZimaOS schaut danach alle 10 Minuten nach. Bis das Update angezeigt wird, kann es gut eine Stunde dauern.
+
+**Von Hand aktualisieren:** In den Einstellungen der App bei der Versionsnummer (Tag) des Images die neue Version eintragen und speichern.
+
+Die Daten liegen in `/DATA/AppData/tafelrunde/data` und bleiben bei beiden Wegen erhalten. Die App dafür nicht deinstallieren, denn das kann den Datenordner löschen.
 
 **Von außen erreichbar:** Im Cloudflare Tunnel einen Public Hostname mit dem Dienst `http://<server-ip>:8420` anlegen. WebSockets laufen dort ohne weitere Einstellung. Uploads gehen in 8-MB-Stücken raus und stoßen daher nicht an Cloudflares 100-MB-Grenze. Bei einem anderen Reverse Proxy müssen WebSockets erlaubt und die Kopfzeilen `Host` und `X-Forwarded-Proto` durchgereicht werden.
 

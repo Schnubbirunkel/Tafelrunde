@@ -98,6 +98,9 @@ jobs:
           base-url: https://cdn.jsdelivr.net/gh/${{ github.repository }}@gh-pages
           cache-file: .cache/build_appstore/image-size-cache.json
           digest-cache-file: .cache/build_appstore/image-digest-cache.json
+      # ZimaOS finds updates of installed apps only in stores of the older zip format (see the script)
+      - name: Build store for updates (zip)
+        run: python3 scripts/update-store.py appstore dist/store/main.zip ${{ github.run_number }}
       - name: Publish to gh-pages
         if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4

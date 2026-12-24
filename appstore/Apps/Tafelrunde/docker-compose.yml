@@ -1,7 +1,7 @@
 name: tafelrunde
 services:
   tafelrunde:
-    image: ghcr.io/schnubbirunkel/tafelrunde:1.2.1
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.3.1
     container_name: tafelrunde
     restart: unless-stopped
     network_mode: bridge
@@ -67,7 +67,7 @@ x-casaos:
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/tabletop-audio.png
     - https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@main/docs/startseite.png
   category: Games
-  version: "1.2.1"
+  version: "1.3.1"
   architectures:
     - amd64
     - arm64
@@ -98,5 +98,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Rulebooks tab: add your own PDFs, read and search them. New systems Blade Runner and Cyberpunk 2020, plus a reference for all six systems."
-    de_DE: "Neuer Reiter „Regelwerke“: eigene PDFs laden, lesen und durchsuchen. Neu: Blade Runner und Cyberpunk 2020, dazu ein Nachschlagewerk für alle sechs Systeme."
+    en_US: "Updates on ZimaOS: a second app source lets ZimaOS find new versions. The one-time setup is described in the README."
+    de_DE: "Updates unter ZimaOS: Über eine zweite App-Quelle findet ZimaOS neue Versionen. Das einmalige Einrichten steht in der Anleitung."
