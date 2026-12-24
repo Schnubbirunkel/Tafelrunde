@@ -1,7 +1,7 @@
 name: tafelrunde
 services:
   tafelrunde:
-    image: ghcr.io/schnubbirunkel/tafelrunde:1.9.0@sha256:8b05ed8df232f99eaafe3949d0125032f02744e9d50c21a0f24fecac13a8e2ee
+    image: ghcr.io/schnubbirunkel/tafelrunde:1.10.0@sha256:3bf712afe9a280cedf8638c81ae4d7eed5790e5a63ed94e8ca281d34ce46cc7b
     container_name: tafelrunde
     restart: unless-stopped
     network_mode: bridge
@@ -29,7 +29,7 @@ x-casaos:
   port_map: "8420"
   scheme: http
   icon: https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/apps/io.github.schnubbirunkel.tafelrunde/assets/icon.svg
-  version: "1.9.0"
+  version: "1.10.0"
   title:
     en_US: Tafelrunde
     de_DE: Tafelrunde

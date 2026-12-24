@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Clear out storage: administrators see all uploads, where they are used, and delete what is no longer needed. The running version is now shown on the start page and in the settings.",
+  "release_note": "AI helper setup: base URL, API key and any model name under “Server”, with a connection test. Works with OpenAI-compatible services. AI buttons are always visible to the GM.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86440688,
-    "arm64": 86059128
+    "amd64": 86444045,
+    "arm64": 86062478
   }
 }
