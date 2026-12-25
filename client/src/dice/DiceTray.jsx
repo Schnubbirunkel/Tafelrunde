@@ -1,3 +1,4 @@
+import { SoundMix } from '../panels/SoundMix.jsx'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { t } from '../i18n.js'
 import * as S from '../store.js'
@@ -21,7 +22,7 @@ export function DiceTray() {
     {open && <div class="tray-x"><Seg label="Wer sieht den Wurf?|Who sees the roll?" v={vis} on={sv} opts={[['all', 'Alle|Everyone'], ['gm', 'Nur SL|GM only'], ['blind', 'Blind|Blind'], ['self', 'Nur ich|Only me']]} /><Seg label="W20|d20" v={adv} on={sa} opts={[[-1, 'Nachteil|Disadvantage'], [0, 'Normal|Normal'], [1, 'Vorteil|Advantage']]} /><div class="row"><span>{t('Modifikator|Modifier')}</span><IBtn i="Minus" title="Kleiner|Less" onClick={() => sm(mod - 1)} /><b class="modv">{mod > 0 ? '+' : ''}{mod}</b><IBtn i="Plus" title="Größer|More" onClick={() => sm(mod + 1)} /></div></div>}
     <div class="dice">{[4, 6, 8, 10, 12, 20, '%'].map(d => <button type="button" key={d} class="die" title={t('Klick: hinzufügen. Rechtsklick: entfernen. Doppelklick: sofort würfeln|Click: add. Right-click: remove. Double-click: roll now')} aria-label={t('W{d} hinzufügen|Add d{d}', { d })} onClick={() => add(d, 1)} onContextMenu={e => { e.preventDefault(); add(d, -1) }} onDblClick={() => { sp({}); roll(d) }}><Die d={d} />{p[d] > 0 && <b>{p[d]}</b>}</button>)}
       <i class="dsep" /><KitButtons pre={pre} mod={mod} />
-      <button type="button" class="btn pri rollb" disabled={!n && !adv} onClick={() => roll()}>{t('Würfeln|Roll')}{vis !== 'all' && <Ic n="EyeOff" s={14} />}</button>{n > 0 && <IBtn i="X" title="Auswahl leeren|Clear" onClick={() => sp({})} />}<IBtn i="SlidersHorizontal" title="Modifikator, Vorteil, verdeckt|Modifier, advantage, hidden" on={open || !!(mod || adv || vis !== 'all')} onClick={() => so(!open)} /></div>
+      <button type="button" class="btn pri rollb" disabled={!n && !adv} onClick={() => roll()}>{t('Würfeln|Roll')}{vis !== 'all' && <Ic n="EyeOff" s={14} />}</button>{n > 0 && <IBtn i="X" title="Auswahl leeren|Clear" onClick={() => sp({})} />}<IBtn i="SlidersHorizontal" title="Modifikator, Vorteil, verdeckt|Modifier, advantage, hidden" on={open || !!(mod || adv || vis !== 'all')} onClick={() => so(!open)} /><i class="dsep" /><SoundMix /></div>
   </div>
 }
 export function DiceStage() {

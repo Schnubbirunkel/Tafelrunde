@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Names of handouts and characters in notes become links by themselves. Every handout has a Show button for everyone or a single player."
-    de_DE: "Namen von Handouts und Figuren werden in Notizen von selbst zu Links. Jedes Handout hat oben einen Knopf „Zeigen“, für alle oder eine bestimmte Person."
+    en_US: "New sound menu in the bar at the bottom: start sound scenes and set the volume of everything that is playing."
+    de_DE: "Neues Klang-Menü in der unteren Leiste: Klangszenen starten und die Lautstärke von allem regeln, was gerade läuft."

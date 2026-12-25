@@ -8,9 +8,9 @@ import { kindOf } from '../../../shared/audio.js'
 import { MoodAi } from './Ai.jsx'
 import { act, canPlay, tracks, AddSounds, addMood, Credit, Fx } from './SoundPick.jsx'
 
-const KIND = { music: ['Music', 'Musik|Music'], amb: ['CloudRain', 'Ambience|Ambience'], sfx: ['Zap', 'Effekte|Effects'] }
+export const KIND = { music: ['Music', 'Musik|Music'], amb: ['CloudRain', 'Ambience|Ambience'], sfx: ['Zap', 'Effekte|Effects'] }
 const setVol = (p) => (vol.value = { ...vol.value, ...p })
-const Slider = ({ v, on, l, live }) => <input type="range" min="0" max="1" step="0.01" value={v} aria-label={t(l)} title={t(l)} {...{ [live ? 'onInput' : 'onChange']: e => on(+e.currentTarget.value) }} />
+export const Slider = ({ v, on, l, live }) => <input type="range" min="0" max="1" step="0.01" value={v} aria-label={t(l)} title={t(l)} {...{ [live ? 'onInput' : 'onChange']: e => on(+e.currentTarget.value) }} />
 export const LocalVol = () => <div class="lvol"><IBtn i={vol.value.mute ? 'VolumeX' : 'Volume2'} title="Ton für mich an/aus|Mute for me" on={vol.value.mute} onClick={() => setVol({ mute: !vol.value.mute })} /><Slider live v={vol.value.master} l="Lautstärke nur für mich|Volume for me only" on={x => setVol({ master: x, mute: false })} /></div>
 function MyVolume() {
   const [o, so] = useState(false)
