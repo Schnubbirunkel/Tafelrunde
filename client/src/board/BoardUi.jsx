@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { t } from '../i18n.js'
 import { kindOf } from '../../../shared/audio.js'
 import * as S from '../store.js'
@@ -58,12 +58,28 @@ function SceneDlg({ s, onClose }) {
 
 /* ------------------------------------------------------------- toolbar */
 const TOOLS = [['select', 'MousePointer2', 'Auswählen (V)|Select (V)'], ['pan', 'Hand', 'Karte verschieben (H)|Pan (H)'], ['measure', 'Ruler', 'Messen (M)|Measure (M)'], ['ping', 'Pointer', 'Zeigen: klicken oder ziehen (P)|Point: click or drag (P)'], ['template', 'Radius', 'Wirkungsbereich (A)|Area of effect (A)', 'd'], ['draw', 'Pencil', 'Zeichnen (D)|Draw (D)', 'd'], ['text', 'Type', 'Text (T)|Text (T)', 'd'], ['fog', 'CloudFog', 'Nebel (F)|Fog (F)', 'g'], ['wall', 'BrickWall', 'Wände und Türen (W)|Walls and doors (W)', 'g'], ['light', 'Lightbulb', 'Lichtquelle (L)|Light source (L)', 'g'], ['pin', 'MapPin', 'Notiz auf der Karte (N)|Map note (N)', 'g']]
+/** The tool strip. Left alone it closes up around the active tool: the mouse opens it by hovering, a finger by tapping that tool again. */
+function ToolDock({ tools, tl }) {
+  const el = useRef(), tm = useRef(), touch = useRef(false), keys = useRef(false), [open, so] = useState(true), shut = !open && tools.some(x => x[0] === tl)
+  const later = (ms) => { clearTimeout(tm.current); tm.current = setTimeout(() => so(false), ms) }, show = () => { clearTimeout(tm.current); so(true) }
+  useEffect(() => { later(4000); return () => clearTimeout(tm.current) }, [])
+  // where everything has to travel to, measured so that it fits every button size
+  useLayoutEffect(() => {
+    const b = el.current, f = () => { const on = b.querySelector(':scope>.on'); if (!on) return; const y = on.offsetTop, st = b.style; for (const c of b.children) c.style.setProperty('--dy', y - c.offsetTop + 'px'); st.setProperty('--ct', y - 4 + 'px'); st.setProperty('--cb', b.offsetHeight - y - on.offsetHeight - 4 + 'px') }
+    f(); const ro = new ResizeObserver(f); ro.observe(b); return () => ro.disconnect()
+  }, [tl, tools.length])
+  useEffect(() => { if (!open) return; const f = (e) => e.pointerType !== 'mouse' && !el.current.contains(e.target) && later(0); addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true) }, [open])
+  const hover = (e) => { if (e.pointerType === 'mouse' && !e.buttons) show() }
+  const pick = (k) => { if (touch.current) { if (k !== tl) later(1200); else if (shut) { show(); later(5000) } else later(0) } S.tool.value = k }, step = (f) => () => { if (touch.current) later(5000); f() }
+  return <div ref={el} class={`tb dock ${shut ? 'shut' : ''}`} role="toolbar" aria-label={t('Werkzeuge|Tools')} onPointerEnter={hover} onPointerMove={hover} onPointerLeave={e => e.pointerType === 'mouse' && !keys.current && later(1500)} onPointerDownCapture={e => { touch.current = e.pointerType !== 'mouse'; keys.current = false }}
+    onFocusIn={e => { if (e.target.matches(':focus-visible')) { keys.current = true; touch.current = false; show() } }} onFocusOut={e => { if (keys.current && !el.current.contains(e.relatedTarget)) { keys.current = false; later(1500) } }}>{tools.map(([k, i, l, g]) => <IBtn key={k} i={i} s={20} title={l} on={tl === k} class={g === 'g' ? 'gmt' : ''} aria-expanded={tl === k ? !shut : undefined} onClick={() => pick(k)} />)}
+    <hr /><IBtn i="Undo2" title="Rückgängig (Strg Z)|Undo (Ctrl Z)" onClick={step(S.undo)} /><IBtn i="Redo2" title="Wiederholen (Strg Y)|Redo (Ctrl Y)" onClick={step(S.redo)} /></div>
+}
 export function Toolbar() {
   const gm = S.isGm(), tl = S.tool.value, can = S.game.value.playersDraw, sc = S.scene(), O = opts, up = (k, p) => (O[k].value = { ...O[k].value, ...p }), items = S.list('item'); if (!sc) return null
   const D = O.draw.value, Fo = O.fog.value, W = O.wall.value, T = O.tpl.value, Li = O.light.value, Tx = O.text.value, one = S.sel.value.length === 1 && S.get(S.sel.value[0])
   const wallKind = (k) => { up('wall', { kind: k }); if (one?.kind === 'wall') S.up(one.id, { door: { door: 'door', secret: 'secret' }[k] || null, noSight: k === 'window' || null, noMove: k === 'curtain' || null }) }
-  return <div class="tools"><div class="tb" role="toolbar" aria-label={t('Werkzeuge|Tools')}>{TOOLS.filter(x => (x[3] !== 'g' || gm) && (x[3] !== 'd' || gm || can)).map(([k, i, l, g], n) => <IBtn key={k} i={i} s={20} title={l} on={tl === k} class={g === 'g' ? 'gmt' : ''} onClick={() => (S.tool.value = k)} />)}
-    <hr /><IBtn i="Undo2" title="Rückgängig (Strg Z)|Undo (Ctrl Z)" onClick={S.undo} /><IBtn i="Redo2" title="Wiederholen (Strg Y)|Redo (Ctrl Y)" onClick={S.redo} /></div>
+  return <div class="tools"><ToolDock tools={TOOLS.filter(x => (x[3] !== 'g' || gm) && (x[3] !== 'd' || gm || can))} tl={tl} />
     <div class="topt">
       {gm && ['select', 'draw', 'text'].includes(tl) && <div class="opt lay"><Seg label="Ebene|Layer" v={S.gmLayer.value} on={x => { S.gmLayer.value = x; S.sel.value = [] }} opts={[['map', 'Karte|Map'], ['token', 'Figuren|Tokens'], ['gm', 'SL|GM'], ['fg', 'Vordergrund|Foreground']]} /></div>}
       {tl === 'draw' && <div class="opt"><Seg label="Form|Shape" v={D.shape} on={x => up('draw', { shape: x })} opts={[['free', 'Freihand|Freehand', 'Pencil'], ['line', 'Linie|Line', 'Slash'], ['arrow', 'Pfeil|Arrow', 'MoveUpRight'], ['rect', 'Rechteck|Rectangle', 'Square'], ['ellipse', 'Ellipse|Ellipse', 'Circle'], ['poly', 'Vieleck: Punkte klicken, Doppelklick beendet|Polygon: click points, double-click ends', 'Pentagon']]} /><Color v={D.color} title="Linienfarbe|Line colour" on={x => up('draw', { color: x })} /><Color none v={D.fill} title="Füllfarbe|Fill colour" on={x => up('draw', { fill: x })} /><input type="range" min="1" max="40" value={D.width} title={t('Strichstärke|Line width')} aria-label={t('Strichstärke|Line width')} onInput={e => up('draw', { width: +e.currentTarget.value })} /><input type="range" min="0.1" max="1" step="0.1" value={D.alpha} title={t('Deckkraft|Opacity')} aria-label={t('Deckkraft|Opacity')} onInput={e => up('draw', { alpha: +e.currentTarget.value })} /></div>}
