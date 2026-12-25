@@ -3,7 +3,7 @@ import { signal } from '@preact/signals'
 import { t } from '../i18n.js'
 import * as S from '../store.js'
 import { Ic, IBtn, Btn, Dialog, Empty, Field, MenuBtn, MI, Seg, Text, Select, ask, confirmDel } from '../ui.jsx'
-import { vol, needClick, unlock, position, fmt, errors } from '../audio.js'
+import { vol, needClick, unlock, position, fmt, errors, halted } from '../audio.js'
 import { kindOf } from '../../../shared/audio.js'
 import { MoodAi } from './Ai.jsx'
 import { act, canPlay, tracks, AddSounds, addMood, Credit, Fx } from './SoundPick.jsx'
@@ -23,7 +23,7 @@ function Now({ ctl }) {
   const on = S.list('track').filter(x => x.play?.on && kindOf(x) !== 'sfx').sort((a, b) => (kindOf(b) === 'music') - (kindOf(a) === 'music')), mood = on.length ? S.docs.get(S.game.value.mood) : null
   if (!on.length) return null
   return <section class="nows"><div class="row plh"><h3>{mood ? mood.name : t('Läuft gerade|Now playing')}</h3>{ctl && <Btn i="Square" onClick={() => act('stopAll')}>{t('Alles stoppen|Stop all')}</Btn>}</div>
-    {on.map(d => <div class="now" key={d.id}><Ic n={KIND[kindOf(d)][0]} /><div><b>{d.name}</b><small>{errors.value[d.id] ? <span class="err">{t('Lässt sich nicht abspielen|Cannot be played')}</span> : <Credit c={d.credit} />}</small>{!errors.value[d.id] && kindOf(d) === 'music' && <Prog d={d} />}</div>{ctl && kindOf(d) === 'amb' && <Slider v={d.vol ?? 0.5} l="Lautstärke für alle|Volume for everyone" on={v => S.up(d.id, { vol: v })} />}{ctl && <IBtn i="Square" title="Stoppen|Stop" onClick={() => act('stop', d.id)} />}</div>)}</section>
+    {on.map(d => <div class="now" key={d.id}><Ic n={KIND[kindOf(d)][0]} /><div><b>{d.name}</b><small>{errors.value[d.id] ? <span class="err">{t('Lässt sich nicht abspielen|Cannot be played')}</span> : halted.value[d.id] ? <span class="err">{t('YouTube hat dieses Video angehalten. Klick unten links auf das Video, damit es weiterläuft.|YouTube has paused this video. Click the video at the bottom left to continue.')}</span> : <Credit c={d.credit} />}</small>{!errors.value[d.id] && kindOf(d) === 'music' && <Prog d={d} />}</div>{ctl && kindOf(d) === 'amb' && <Slider v={d.vol ?? 0.5} l="Lautstärke für alle|Volume for everyone" on={v => S.up(d.id, { vol: v })} />}{ctl && <IBtn i="Square" title="Stoppen|Stop" onClick={() => act('stop', d.id)} />}</div>)}</section>
 }
 
 const rename = async (d) => { const n = await ask({ title: 'Umbenennen|Rename', input: true, value: d.name }); if (n) S.up(d.id, { name: n }) }
@@ -33,7 +33,7 @@ const TrackMenu = ({ d, ls }) => { const k = kindOf(d); return <><MI i="Pencil" 
   <MI i="ArrowUp" onClick={() => move(ls, d, -1)}>{t('Nach oben|Move up')}</MI><MI i="ArrowDown" onClick={() => move(ls, d, 1)}>{t('Nach unten|Move down')}</MI>
   {Object.entries(KIND).filter(([x]) => x !== k && !(x === 'sfx' && /^yt:/.test(d.src))).map(([x, [i, l]]) => <MI key={x} i={i} onClick={() => { act('stop', d.id); S.up(d.id, { kind: x, loop: x !== 'sfx' }) }}>{t('Verschieben nach: {k}|Move to: {k}', { k: t(l) })}</MI>)}
   <MI i="Trash2" danger onClick={() => S.del(d.id)}>{t('Entfernen|Remove')}</MI></> }
-const Track = ({ d, ls }) => <div class={`track ${d.play?.on ? 'on' : ''}`}><IBtn i={d.play?.on ? 'Pause' : 'Play'} title={d.play?.on ? 'Pause|Pause' : 'Abspielen|Play'} onClick={() => (d.play?.on ? act(kindOf(d) === 'amb' ? 'stop' : 'pause', d.id) : act('play', d.id, { pos: d.play?.pos || 0, solo: true }))} /><span class="tn" title={d.name}>{d.name}</span><Slider v={d.vol ?? 0.7} l="Lautstärke für alle|Volume for everyone" on={v => S.up(d.id, { vol: v })} /><IBtn i="Repeat" s={15} title="Wiederholen|Repeat" on={!!d.loop} onClick={() => S.up(d.id, { loop: !d.loop })} /><MenuBtn><TrackMenu d={d} ls={ls} /></MenuBtn></div>
+const Track = ({ d, ls }) => <div class={`track ${d.play?.on ? 'on' : ''}`}><IBtn i={d.play?.on ? 'Pause' : 'Play'} title={d.play?.on ? 'Pause|Pause' : 'Abspielen|Play'} onClick={() => (d.play?.on ? act(kindOf(d) === 'amb' ? 'stop' : 'pause', d.id) : act('play', d.id, { pos: d.play?.pos || 0, solo: true }))} /><span class="tn" title={d.name}>{d.name}</span>{kindOf(d) === 'music' && !d.play?.on && tracks('music').some(x => x.play?.on) && <IBtn i="Layers" s={15} title="Dazumischen, die andere Musik läuft weiter|Mix in, the other music keeps playing" onClick={() => act('play', d.id)} />}<Slider v={d.vol ?? 0.7} l="Lautstärke für alle|Volume for everyone" on={v => S.up(d.id, { vol: v })} /><IBtn i="Repeat" s={15} title="Wiederholen|Repeat" on={!!d.loop} onClick={() => S.up(d.id, { loop: !d.loop })} /><MenuBtn><TrackMenu d={d} ls={ls} /></MenuBtn></div>
 
 function MusicTab() {
   const mu = tracks('music'), mode = S.game.value.plMode || {}, groups = new Map(); mu.forEach(x => { const k = x.list || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x) })

@@ -1,17 +1,13 @@
-Neu: Die KI beantwortet Regelfragen jetzt auch ohne eigenes Regelbuch.
+Behoben: Mehrere Klänge laufen jetzt wirklich gleichzeitig.
 
-![Regelfragen an die KI](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/ki-regelfrage.png)
-
-- **„KI fragen“ steht immer im Reiter „Regelwerke“.** Bisher erschien das Feld erst mit einem hochgeladenen PDF, und direkt darunter lag die Stichwortsuche, die auf Fragen nicht antwortet
-- **Ohne PDF** antwortet die KI aus dem eingebauten Nachschlagewerk und ihrem Allgemeinwissen. **Mit PDF** schlägt sie in deinem Buch nach und nennt die Seite. Die Quelle steht bei jeder Antwort
-- Steht etwas nicht in deinen Büchern, zeigt sie die Seiten, die am ehesten passen, und antwortet auf Wunsch aus Allgemeinwissen
-- **Oben wählst du das Regelwerk**, es gilt für KI, Suche und Nachschlagewerk
-- KI, Stichwortsuche, deine Regelbücher und das Nachschlagewerk sind jetzt klar getrennt und erklärt. Aus der Suche kannst du eine Frage direkt an die KI geben
-- Während die KI arbeitet, siehst du das, und Fehler bleiben mit deiner Frage im Feld stehen
+- **Ambience, Musik und Effekte aus MP3s, der Bibliothek und Freesound** laufen beliebig nebeneinander. In Browsern mit strengen Ton-Regeln wie Safari blieben eigene MP3s und Freesound-Klänge stumm, obwohl sie als laufend angezeigt wurden
+- **Der Knopf „Ton einschalten“** startet jetzt alles, was läuft, auch auf Handy und Tablet
+- **Musik dazumischen:** Läuft schon ein Stück, steht bei den anderen ein eigener Knopf dafür. Bisher war das im Menü versteckt
+- Hält YouTube ein Video an, steht das jetzt dabei. YouTube erlaubt auf einer Seite nur einen Player, der von selbst startet. Für mehrere Klänge nimm deshalb höchstens einen von YouTube
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** The AI now answers rules questions without an uploaded rulebook too, from the built-in reference and its general knowledge. With a PDF it looks things up in your book and names the page. Every answer states its source. The rulebooks tab now clearly separates asking the AI, keyword search, your rulebooks and the built-in reference, with one system selector for all. Progress and errors stay visible.
+**English:** Fixed: several sounds now really play at the same time. In browsers with strict sound rules such as Safari, uploaded MP3s and Freesound sounds stayed silent although they were shown as playing. “Turn on sound” now starts everything, on phones and tablets too. Music can be mixed in with its own button. If YouTube pauses a video, the app says so. YouTube allows only one self-starting player per page, so use at most one YouTube sound at a time.
