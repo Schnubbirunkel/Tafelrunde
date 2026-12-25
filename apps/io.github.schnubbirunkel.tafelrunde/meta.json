@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "AI helper setup: base URL, API key and any model name under “Server”, with a connection test. Works with OpenAI-compatible services. AI buttons are always visible to the GM.",
+  "release_note": "The AI answers rules questions without an uploaded rulebook too, and every answer states its source. The rulebooks tab clearly separates AI, keyword search, your books and the reference.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86444045,
-    "arm64": 86062478
+    "amd64": 86501231,
+    "arm64": 86119656
   }
 }
