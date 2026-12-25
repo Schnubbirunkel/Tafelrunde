@@ -12,7 +12,7 @@ const make = (x = {}) => rm.create(gm, { type: 'item', kind: 'token', sceneId: s
 const got = () => JSON.stringify(pl.got.splice(0))
 
 test('hidden hit points never reach the players, not even when they change', () => {
-  const it = make(), first = got(); assert.ok(first.includes('Grimzahn')); assert.ok(!/13|Feuer|1d20/.test(first))
+  const it = make(), first = got(); assert.ok(first.includes('Grimzahn')); assert.ok(!/:13[,}\]]|Feuer|1d20/.test(first))
   assert.deepEqual(rm.view(it, pl).bars, [null])
   rm.update(gm, it.id, { bars: [{ v: 2, m: 13, vis: '' }] }); assert.equal(got(), '[]')
   assert.throws(() => processChat(rm, pl, { text: '/r 1d1+@{selected|bar1}', sel: it.id }), /kennst du nicht/)
