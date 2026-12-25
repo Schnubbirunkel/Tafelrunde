@@ -1,6 +1,6 @@
 // Playback. The server only stores "playing since T at position P", so every
 // client computes the same position and stays in sync.
-import { strike, limiter, loadHits, tableFor } from './dice/knock.js'
+import { THROWS, pickThrow, loadThrow, loadThrows } from './dice/knock.js'
 import { signal, effect } from '@preact/signals'
 import * as S from './store.js'
 import { src } from './art.js'
@@ -106,13 +106,12 @@ export function playSfx(s, v = 0.8) {
 }
 export const stopSfx = () => { const l = [...shots]; shots.clear(); l.forEach(giveBack) }
 S.on('sfx', m => playSfx(m.src, m.vol)); S.on('sfxStop', stopSfx)
-/** Dice: fetch the recordings before the first throw, then one call for each impact. `wait` seconds from now. */
-let diceOut
-export const readyKnock = () => { const c = ctx(); return c ? loadHits(c, tableFor(vol.value.table)).catch(e => { console.warn('No dice sound', e) }) : Promise.resolve() }
-export async function knock(hit, wait = 0) {
+/** Dice: fetch the recordings before the first throw; knock() plays one, `wait` seconds from now. */
+export const readyKnock = () => { const c = ctx(); if (c) loadThrows(c).catch(e => console.warn('No dice sound', e)) }
+export async function knock(wait = 0) {
   const c = ctx(); if (!c || c.state !== 'running' || vol.value.mute || !vol.value.dice) return
-  const at = c.currentTime + wait, hits = await readyKnock(); if (!hits || c.currentTime > at + 0.15) return
-  strike(c, (diceOut ||= limiter(c)), hits, hit, Math.max(at, c.currentTime), vol.value.dice * vol.value.master * 1.5)
+  const at = c.currentTime + wait, key = pickThrow(vol.value.throw), buf = await loadThrow(c, key).catch(() => null); if (!buf || c.currentTime > at + 0.25) return
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = vol.value.dice * vol.value.master * THROWS[key].gain; s.connect(g).connect(c.destination); s.start(Math.max(at, c.currentTime))
 }
 export function chime() { const c = ctx(); if (!c || c.state !== 'running' || vol.value.mute) return; [660, 880].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.12; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13 * vol.value.master, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.5) }) }
 // "click" and not "pointerdown": on touch screens only the finished tap counts as a click for the browser.
