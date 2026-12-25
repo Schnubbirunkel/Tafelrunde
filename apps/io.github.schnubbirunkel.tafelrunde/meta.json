@@ -21,21 +21,21 @@
   "repo": "https://github.com/Schnubbirunkel/Tafelrunde",
   "support": "https://github.com/Schnubbirunkel/Tafelrunde/issues",
   "tagline": "Virtual tabletop for pen & paper with 3D dice, lighting and music",
-  "description": "A virtual tabletop on your own server: battle maps, a built-in map editor, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks, and music, ambience and effects in sync. No video or voice chat.\n\nAnyone with an account can host games. Players join through an invite link, even as guests.\n",
+  "description": "A virtual tabletop on your own server: battle maps, a built-in map editor, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks, and music, ambience and effects in sync. No video or voice chat.\n\nNew accounts are players, the admin decides who may run games as GM. Players join through an invite link, even as guests.\n",
   "tips": {
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Rulebooks are no longer offered for deletion when clearing out storage.",
+  "release_note": "New: account roles. New users are players and can only join games, the admin makes them GM under Server, Accounts.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.22.2",
+  "version": "1.23.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86710618,
-    "arm64": 86329041
+    "amd64": 86711569,
+    "arm64": 86329996
   }
 }

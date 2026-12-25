@@ -2,8 +2,8 @@
   "id": "io.github.schnubbirunkel.tafelrunde",
   "title": "Tafelrunde",
   "tagline": "Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik",
-  "description": "Virtual Tabletop auf dem eigenen Server: Karten, eigener Karten-Editor, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner und Cyberpunk 2020, eigene Regelwerk-PDFs mit Volltextsuche, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks sowie Musik, Ambience und Effekte für alle gleichzeitig. Kein Video- und kein Sprachchat.\n\nJeder mit Konto kann eigene Runden leiten. Mitspielende kommen per Einladungslink dazu, auch als Gast.\n",
-  "release_note": "Regelwerke tauchen beim Aufräumen des Speichers nicht mehr als löschbare Dateien auf.",
+  "release_note": "Neu: Rollen für Konten. Neue Nutzer sind Spieler und können nur beitreten, die Verwaltung macht sie unter Server, Konten zur Spielleitung.",
+  "description": "Virtual Tabletop auf dem eigenen Server: Karten, eigener Karten-Editor, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner und Cyberpunk 2020, eigene Regelwerk-PDFs mit Volltextsuche, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks sowie Musik, Ambience und Effekte für alle gleichzeitig. Kein Video- und kein Sprachchat.\n\nNeue Konten sind Spieler, die Verwaltung legt fest, wer als Spielleitung eigene Runden anlegt. Mitspielende kommen per Einladungslink dazu, auch als Gast.\n",
   "tips": {
     "before_install": "Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.\n"
   }
