@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New: place monsters on the map with 46 symbols or your own images, name, description and hit points. You decide whether players see their life."
-    de_DE: "Neu: Monster auf die Karte stellen, mit 46 Symbolen oder eigenen Bildern, Name, Beschreibung und Lebenspunkten. Du bestimmst, ob Spielende das Leben sehen."
+    en_US: "The AI looks things up in German and English rulebooks at once and answers in the language of your question, with the original term in brackets."
+    de_DE: "Die KI schlägt in deutschen und englischen Regelbüchern zugleich nach und antwortet in der Sprache deiner Frage, mit dem Originalbegriff in Klammern."

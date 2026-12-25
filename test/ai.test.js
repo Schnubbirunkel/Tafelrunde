@@ -71,10 +71,10 @@ test('other services: own model names, missing options, readable errors', async 
 test('rule question: only matching pages are sent, answers cite real pages', async () => {
   seen.length = 0
   const books = [{ id: 'd_1', name: 'Grundregeln' }], pages = [{ book: 'd_1', name: 'Grundregeln', page: 7, text: 'Ringen: vergleichende Probe.' }]
-  reply = (b) => (/search words/.test(b.messages[0].content) ? { terms: ['Ringen', 'Handgemenge'] } : { found: true, answer: 'Vergleichende Probe [1]. Mehr [9].' })
-  let asked
-  const r = await ai.askRules({ question: 'Wie funktioniert Ringen?', system: 'CoC', books, lang: 'German', find: async (b, terms) => { asked = terms; return pages } })
-  assert.ok(asked.includes('Ringen') && asked.includes('funktioniert'))
+  reply = (b) => (/search words/.test(b.messages[0].content) ? { de: ['Ringen', 'Handgemenge'], en: ['grapple'] } : { found: true, answer: 'Vergleichende Probe [1]. Mehr [9].' })
+  const asked = []
+  const r = await ai.askRules({ question: 'Wie funktioniert Ringen?', system: 'CoC', books, lang: 'German', find: async (b, terms) => { asked.push(terms); return pages } })
+  assert.ok(asked[0].includes('Ringen') && asked[0].includes('funktioniert') && asked[1].includes('grapple') && !asked[0].includes('grapple'))
   assert.deepEqual(r, { found: true, answer: 'Vergleichende Probe [1]. Mehr.', sources: [{ book: 'd_1', page: 7 }] })
   assert.equal(seen.at(-1).model, 'gpt-6-luna'); assert.equal(seen.at(-1).response_format.type, 'json_object')
   assert.equal(ai.cite({ found: true, answer: 'Ohne Beleg.' }, pages).found, false)
@@ -85,9 +85,16 @@ test('rule question: only matching pages are sent, answers cite real pages', asy
   const entries = (w) => findEntries('coc7', w, 'de'); assert.match(entries(['Akademiker'])[0].text, /Finanzkraft: 20–70/); assert.deepEqual(findEntries('../x', ['a'], 'de'), [])
   reply = (b) => (assert.match(b.messages[1].content, /\[1\] Reference entry Akademiker/), { found: true, answer: 'Finanzkraft 20 bis 70 [1]. Rest.' })
   assert.deepEqual((await ai.askRules({ question: 'Was kann ein Akademiker?', system: 'CoC', lang: 'German', books: [], entries })).sources, [{ ref: 'coc7', name: 'Akademiker/in' }])
-  reply = () => ({ terms: ['x'] })
+  reply = () => ({ de: ['x'], en: [] })
   const n = seen.length; assert.equal((await ai.askRules({ question: 'Nichts dergleichen', system: 'CoC', books, lang: 'German', find: async () => [] })).found, false)
   assert.ok(!seen.slice(n).some(b => /numbered excerpts/.test(b.messages[0].content)))
+})
+test('a German question reaches the English book as well', async () => {
+  const P = (book, page, text) => ({ book, name: book, page, text, low: text.toLowerCase() }), fill = ' Die Gruppe reist durch das Land.'.repeat(10)
+  const all = [...Array.from({ length: 12 }, (_, i) => P('de', i + 1, 'Ringen und Handgemenge, Ringen.' + fill)), P('en', 40, 'Grappling: make a contested check.' + ' The party travels on.'.repeat(10))]
+  reply = (b) => (/search words/.test(b.messages[0].content) ? { de: ['Ringen', 'Handgemenge'], en: ['grappling', 'contested check'] } : { found: true, answer: `Wettstreit (contested check) [${/\[(\d+)\] en, page 40/.exec(b.messages[1].content)[1]}].` })
+  const r = await ai.askRules({ question: 'Wie funktioniert Ringen?', system: 'D&D', books: [{ id: 'de', name: 'de' }, { id: 'en', name: 'en' }], lang: 'German', find: async (_, terms) => rankPages(all, terms) })
+  assert.deepEqual(r.sources, [{ book: 'en', page: 40 }]); assert.match(seen.at(-1).messages[0].content, /language of the question/); assert.equal(ai.inTurns([[P('a', 1, '')], [P('a', 1, ''), P('b', 1, '')]], 8).length, 2)
 })
 test('pages are ranked by the search words', () => {
   const P = (page, text) => ({ book: 'b', name: 'B', page, text, low: text.toLowerCase() }), fill = 'Allgemeiner Text über das Spiel und seine Welt. '.repeat(20)

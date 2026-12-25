@@ -7,10 +7,12 @@ export const REFS = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).map(f =
 function entries(sys, lang) {
   const k = sys + lang; if (!REFS.includes(sys)) return []
   if (!cache.has(k)) {
-    const t = (s) => { const [de, en] = String(s ?? '').split('|'); return lang === 'en' ? en ?? de : de }
+    const pick = (en) => (s) => { const [a, b] = String(s ?? '').split('|'); return en ? b ?? a : a }
+    const line = (e, t) => `${t(e.n)} (${[t(e.c), t(e.s)].filter(Boolean).join(', ')}). ${t(e.d)} ${(e.f || []).map(([l, v]) => `${t(l)}: ${t(v)}`).join('; ')}`.trim()
+    const en = lang === 'en', t = pick(en)
     cache.set(k, JSON.parse(fs.readFileSync(new URL(sys + '.json', DIR), 'utf8')).map((e, i) => {
-      const text = `${t(e.n)} (${[t(e.c), t(e.s)].filter(Boolean).join(', ')}). ${t(e.d)} ${(e.f || []).map(([l, v]) => `${t(l)}: ${t(v)}`).join('; ')}`.trim()
-      return { book: 'ref', name: t(e.n), page: i, text, low: (text + ' ' + e.n).toLowerCase() }
+      const text = line(e, t) // found in both languages, shown in one
+      return { book: 'ref', name: t(e.n), page: i, text, low: (text + ' ' + line(e, pick(!en))).toLowerCase() }
     }))
   }
   return cache.get(k)
