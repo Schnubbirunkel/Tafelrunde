@@ -78,7 +78,7 @@ const addUser = (name, pass, guest) => {
   if (get('SELECT 1 FROM users WHERE name=?', name)) throw new Fail(409, 'Dieser Name ist schon vergeben|This name is already taken')
   const id = newId('u'), first = !get('SELECT 1 FROM users WHERE guest=0')
   const n = get('SELECT count(*) c FROM users').c
-  run('INSERT INTO users VALUES(?,?,?,?,?,?,?)', id, name, pass ? hashPass(pass) : null, guest ? 1 : 0, first && !guest ? 1 : 0, JSON.stringify({ color: COLORS[n % COLORS.length] }), Date.now())
+  run('INSERT INTO users(id,name,pass,guest,admin,host,settings,created) VALUES(?,?,?,?,?,?,?,?)', id, name, pass ? hashPass(pass) : null, guest ? 1 : 0, first && !guest ? 1 : 0, first && !guest ? 1 : 0, JSON.stringify({ color: COLORS[n % COLORS.length] }), Date.now())
   return id
 }
 const joinGame = (g, uid) => { if (!role(g.id, uid)) { run('INSERT INTO members VALUES(?,?,?,?)', g.id, uid, 'player', Date.now()); rooms.get(g.id)?.presence() } }
@@ -118,7 +118,9 @@ api.patch('/me', auth, W((q) => {
 
 /* ----------------------------------------------------------------- games */
 const mustGm = (q) => { const g = get('SELECT * FROM games WHERE id=?', q.params.id); if (!g) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists'); if (role(g.id, q.user.id) !== 'gm') throw new Fail(403, 'Nur für die Spielleitung|GM only'); return g }
-const canHost = (q) => { if (q.user.guest) throw new Fail(403, 'Lege in deinem Profil ein Passwort fest, um eigene Runden zu leiten|Set a password in your profile to host your own games') }
+/** Opening games of one's own: only accounts the admin made GM. A GM role inside somebody else's game is not enough. */
+const canHost = (q) => { if (!q.user.host) throw new Fail(403, 'Eigene Runden kann nur anlegen, wen die Verwaltung zur Spielleitung gemacht hat|Only accounts the administrator has made GM can create games') }
+const noGuest = (q) => { if (q.user.guest) throw new Fail(403, 'Lege in deinem Profil ein Passwort fest, um das zu nutzen|Set a password in your profile to use this') }
 /** Picture on a game's table: its own, else the map on the current scene. Only for the GM, players may not have explored it yet. */
 const tableImg = (g, d) => d.img || (g.role === 'gm' && d.activeScene ? get("SELECT json_extract(data,'$.img') i FROM docs WHERE game_id=? AND type='item' AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.kind')='image' AND json_extract(data,'$.layer')='map' ORDER BY json_extract(data,'$.w')*json_extract(data,'$.h') DESC LIMIT 1", g.id, d.activeScene)?.i : undefined) || undefined
 api.get('/games', auth, W((q) => all('SELECT g.*, m.role FROM games g JOIN members m ON m.game_id=g.id WHERE m.user_id=? ORDER BY g.updated DESC', q.user.id).map(g => {
@@ -240,7 +242,7 @@ api.put('/assets/:id/text', auth, W((q) => {
 }))
 /* shared library: the admin fills it, every game gets the books of its system */
 const libBook = (q) => { if (!inLibrary(q.params.id)) throw new Fail(404, 'Dieses Buch gehört nicht mehr zu den gemeinsamen Regelwerken|This book is no longer one of the shared rulebooks'); return q.params.id }
-api.get('/library', auth, W((q) => { canHost(q); return listLibrary() }))
+api.get('/library', auth, W((q) => { noGuest(q); if (!q.user.host && !get("SELECT 1 FROM members WHERE user_id=? AND role='gm'", q.user.id)) throw new Fail(403, 'Nur für die Spielleitung|GM only'); return listLibrary() }))
 api.post('/library', admin, W(async (q) => { q.params.id = String(q.body.asset || ''); const a = myAsset(q); if (a.kind !== 'pdf' || !a.ready) throw new Fail(400, 'Das ist kein PDF|This is not a PDF'); const b = await addToLibrary(a, q.body.name); syncAll(); return b }))
 api.patch('/library/:id', admin, W((q) => { const n = String(q.body.name || '').trim().slice(0, 200); const id = libBook(q); if (n) renameBook(id, n); if ('system' in q.body) setSystem(id, Object.hasOwn(SYSTEMS, q.body.system) || q.body.system === 'all' ? q.body.system : null); syncAll() }))
 api.delete('/library/:id', admin, W((q) => { removeBook(libBook(q)) }))
@@ -304,10 +306,10 @@ const soundKind = (k) => (['music', 'sfx'].includes(k) ? k : 'amb')
 api.get('/sources', auth, W(() => { const s = sources(); return { youtube: !!s.youtube, soundza: !!s.soundza } }))
 api.get('/sounds', auth, online((q) => searchSounds(String(q.query.q || '').slice(0, 100), soundKind(q.query.kind), { page: Math.max(1, Math.min(10, +q.query.page || 1)), own: q.query.own === '1' })))
 api.post('/sounds/import', auth, online((q) => {
-  canHost(q); const { id, kind, game } = q.body
+  noGuest(q); const { id, kind, game } = q.body
   return importSoon(String(id || ''), soundKind(kind), q.user.id, game && role(game, q.user.id) ? game : null, (size) => space(q, size))
 }))
-api.get('/youtube', auth, online((q) => { canHost(q); return searchYoutube(String(q.query.q || '').trim().slice(0, 100)) }))
+api.get('/youtube', auth, online((q) => { noGuest(q); return searchYoutube(String(q.query.q || '').trim().slice(0, 100)) }))
 api.get('/youtube/:id', auth, online((q) => { if (!/^[\w-]{11}$/.test(q.params.id)) throw new Fail(404, 'Video nicht gefunden|Video not found'); return youtubeInfo(q.params.id) }))
 api.put('/admin/keys/:who', admin, online(async (q) => { await setKey(q.params.who, q.body.key); return sources() }))
 
@@ -317,7 +319,7 @@ api.get('/admin', admin, W(() => {
   return {
     registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, keys: sources(),
     bookBytes: sum(books),
-    users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created').map(u => ({ ...u, bytes: u.bytes - sum(books.filter(b => b.user === u.id)) })), // without the fixed rulebooks
+    users: all('SELECT u.id,u.name,u.guest,u.admin,u.host,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created').map(u => ({ ...u, bytes: u.bytes - sum(books.filter(b => b.user === u.id)) })), // without the fixed rulebooks
   }
 }))
 api.patch('/admin', admin, W((q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration) }))
@@ -332,6 +334,10 @@ api.post('/admin/ai/models', admin, W((q) => models(q.body)))
 api.post('/admin/users', admin, W((q) => ({ id: addUser(cleanName(q.body.name), cleanPass(q.body.pass)) })))
 api.patch('/admin/users/:id', admin, W((q) => {
   if (q.body.pass) { run('UPDATE users SET pass=?, guest=0 WHERE id=?', hashPass(cleanPass(q.body.pass)), q.params.id); run('DELETE FROM sessions WHERE user_id=?', q.params.id) }
+  if ('host' in q.body) {
+    if (get('SELECT guest FROM users WHERE id=?', q.params.id)?.guest) throw new Fail(400, 'Ein Gast braucht erst ein Passwort|A guest needs a password first')
+    run('UPDATE users SET host=? WHERE id=?', q.body.host ? 1 : 0, q.params.id)
+  }
   if ('admin' in q.body && q.params.id !== q.user.id) run('UPDATE users SET admin=? WHERE id=?', q.body.admin ? 1 : 0, q.params.id)
 }))
 api.delete('/admin/users/:id', admin, W((q) => {

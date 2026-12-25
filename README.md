@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-A virtual tabletop for pen & paper games that runs as a single Docker container on your own server. Anyone with an account can host games. No video or voice chat.
+A virtual tabletop for pen & paper games that runs as a single Docker container on your own server. New accounts are players and join by invite link; the server admin decides who may run games as GM. No video or voice chat.
 
 ![The table as the GM sees it](docs/tisch-spielleitung.png)
 

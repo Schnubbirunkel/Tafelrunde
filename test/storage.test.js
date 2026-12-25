@@ -5,7 +5,7 @@ process.env.DATA_DIR = fs.mkdtempSync('/tmp/tafelrunde-test-')
 const { run, get, createGame, putDoc, newId, assetPath } = await import('../server/db.js'), { room } = await import('../server/room.js'), { listFiles, cleanUp } = await import('../server/storage.js')
 const OLD = Date.now() - 3 * 864e5
 const file = (name, { ready = 1, created = OLD, kind = 'image' } = {}) => { const id = newId('a'); fs.writeFileSync(assetPath(id), 'x'.repeat(100)); fs.writeFileSync(assetPath(id) + '.t', 'y'.repeat(10)); run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, 'u_1', null, name, kind, 'image/png', 100, '', '{}', ready, created); return id }
-run("INSERT INTO users VALUES('u_1','Sven',NULL,0,1,'{}',0)")
+run("INSERT INTO users(id,name,pass,guest,admin,settings,created) VALUES('u_1','Sven',NULL,0,1,'{}',0)")
 const gid = createGame('u_1', 'Runde'), doc = (d) => putDoc(gid, { id: newId('d'), ...d })
 const there = (id) => !!get('SELECT 1 FROM assets WHERE id=?', id) && fs.existsSync(assetPath(id))
 
@@ -36,7 +36,7 @@ test('running uploads stay, abandoned ones and stray files can go', () => {
 })
 test('shared rulebooks and those of administrators are never offered or deleted', async () => {
   const { addToLibrary } = await import('../server/library.js')
-  run("INSERT INTO users VALUES('u_2','Lea',NULL,0,0,'{}',0)")
+  run("INSERT INTO users(id,name,pass,guest,admin,settings,created) VALUES('u_2','Lea',NULL,0,0,'{}',0)")
   const [shared, folder, used, other, lea, leaShared] = ['a.pdf', 'b.pdf', 'c.pdf', 'bogen.pdf', 'lea.pdf', 'lea2.pdf'].map(n => file(n, { kind: 'pdf' }))
   run("UPDATE assets SET folder='Regelwerke' WHERE id IN (?,?)", folder, lea); run("UPDATE assets SET user_id='u_2' WHERE id IN (?,?)", lea, leaShared); doc({ type: 'book', file: used })
   for (const id of [shared, leaShared]) await addToLibrary(get('SELECT * FROM assets WHERE id=?', id))

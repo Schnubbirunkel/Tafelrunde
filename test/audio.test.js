@@ -30,7 +30,7 @@ test('search finds bundled sounds in both languages and needs a key online', asy
   assert.deepEqual(fromSoundza({ id: 'abc12345', title: 'A | B', duration: 2, url: 'https://soundza.com/sound/a', preview_files: [{ link: 'javascript:x' }] }, 'sfx').credit, { text: 'Soundza', url: 'https://soundza.com/sound/a' })
   await assert.rejects(importSound('../../etc', 'sfx', 'u_x'), /Klang/); await assert.rejects(importSound('abc12345', 'sfx', 'u_x'), /Soundza/)
 })
-run('INSERT INTO users VALUES(?,?,?,?,?,?,?)', 'u_x', 'x', null, 0, 0, '{}', 0)
+run('INSERT INTO users(id,name,pass,guest,admin,settings,created) VALUES(?,?,?,?,?,?,?)', 'u_x', 'x', null, 0, 0, '{}', 0)
 const table = () => {
   const rm = room(createGame('u_x', 'T')), casts = []; rm.cast = (m) => casts.push(m)
   const c = { gm: true, uid: 'u_x' }, add = (kind, x) => { const id = newId('d'); rm.put({ id, type: 'track', kind, name: kind, src: '/x', loop: kind !== 'sfx', play: { on: false }, ...x }); return id }

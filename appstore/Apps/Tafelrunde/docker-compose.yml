@@ -88,11 +88,11 @@ x-casaos:
     en_US: |
       A virtual tabletop on your own server: battle maps, a built-in map editor, dynamic lighting with walls and doors, fog, 3D dice for everyone, character sheets for D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner and Cyberpunk 2020, your own rulebook PDFs with full-text search, fillable PDF sheets, handouts, initiative, card decks, and music, ambience and effects in sync. No video or voice chat.
 
-      Anyone with an account can host games. Players join through an invite link, even as guests.
+      New accounts are players, the admin decides who may run games as GM. Players join through an invite link, even as guests.
     de_DE: |
       Virtual Tabletop auf dem eigenen Server: Karten, eigener Karten-Editor, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner und Cyberpunk 2020, eigene Regelwerk-PDFs mit Volltextsuche, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks sowie Musik, Ambience und Effekte für alle gleichzeitig. Kein Video- und kein Sprachchat.
 
-      Jeder mit Konto kann eigene Runden leiten. Mitspielende kommen per Einladungslink dazu, auch als Gast.
+      Neue Konten sind Spieler, die Verwaltung legt fest, wer als Spielleitung eigene Runden anlegt. Mitspielende kommen per Einladungslink dazu, auch als Gast.
   tips:
     before_install:
       en_US: |
@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Rulebooks are no longer offered for deletion when clearing out storage."
-    de_DE: "Regelwerke tauchen beim Aufräumen des Speichers nicht mehr als löschbare Dateien auf."
+    en_US: "New: account roles. New users are players and can only join games, the admin makes them GM under Server, Accounts."
+    de_DE: "Neu: Rollen für Konten. Neue Nutzer sind Spieler und können nur beitreten, die Verwaltung macht sie unter Server, Konten zur Spielleitung."

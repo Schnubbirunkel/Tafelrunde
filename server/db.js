@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS assets(id TEXT PRIMARY KEY, user_id TEXT REFERENCES u
 CREATE TABLE IF NOT EXISTS explored(game_id TEXT REFERENCES games(id) ON DELETE CASCADE, scene_id TEXT, user_id TEXT, data TEXT, PRIMARY KEY(scene_id,user_id));
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 `)
+// since 1.23 only accounts with `host` may open games; whoever already runs one, or manages the server, keeps that right
+if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'host')) db.exec(`BEGIN; ALTER TABLE users ADD COLUMN host INT DEFAULT 0;
+UPDATE users SET host=1 WHERE guest=0 AND (admin=1 OR id IN (SELECT owner FROM games) OR id IN (SELECT user_id FROM members WHERE role='gm')); COMMIT`)
 
 const cache = new Map()
 export const q = (sql) => { let s = cache.get(sql); if (!s) cache.set(sql, (s = db.prepare(sql))); return s }
@@ -53,7 +56,7 @@ export function sessionUser(t) {
   const r = get('SELECT u.*, s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>?', sha(t), Date.now())
   if (!r) return null
   if (r.expires < Date.now() + 60 * DAY) run('UPDATE sessions SET expires=? WHERE hash=?', Date.now() + 90 * DAY, sha(t))
-  return { id: r.id, name: r.name, guest: !!r.guest, admin: !!r.admin, settings: JSON.parse(r.settings) }
+  return { id: r.id, name: r.name, guest: !!r.guest, admin: !!r.admin, host: !r.guest && !!(r.host || r.admin), settings: JSON.parse(r.settings) }
 }
 export const dropSession = (t) => t && run('DELETE FROM sessions WHERE hash=?', sha(t))
 export const role = (gid, uid) => get('SELECT role FROM members WHERE game_id=? AND user_id=?', gid, uid)?.role

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 process.env.DATA_DIR = fs.mkdtempSync('/tmp/tafelrunde-test-')
 const { run, get, createGame, putDoc, newId, assetPath } = await import('../server/db.js'), { saveText, searchBooks } = await import('../server/books.js'), { listFiles, cleanUp } = await import('../server/storage.js')
 const { addToLibrary, listLibrary, removeBook, handOver, inLibrary, setText, setSystem, syncBooks, syncAll } = await import('../server/library.js')
-for (const [id, name] of [['u_1', 'Sven'], ['u_2', 'Mira'], ['u_3', 'Alt']]) run("INSERT INTO users VALUES(?,?,NULL,0,1,'{}',0)", id, name)
+for (const [id, name] of [['u_1', 'Sven'], ['u_2', 'Mira'], ['u_3', 'Alt']]) run("INSERT INTO users(id,name,pass,guest,admin,settings,created) VALUES(?,?,NULL,0,1,'{}',0)", id, name)
 const pdf = (name, user = 'u_1') => { const id = newId('a'); fs.writeFileSync(assetPath(id), 'x'); run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,1,0)', id, user, null, name, 'pdf', 'application/pdf', 1, '', '{}'); return get('SELECT * FROM assets WHERE id=?', id) }
 
 test('a shared book is one file for all games and is never offered as unused', async () => {

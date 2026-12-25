@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 process.env.DATA_DIR = fs.mkdtempSync('/tmp/tafelrunde-test-')
 const { run, get, createGame, putDoc, newId } = await import('../server/db.js'), { room, rooms } = await import('../server/room.js')
-for (const u of ['u_1', 'u_2']) run('INSERT INTO users VALUES(?,?,NULL,0,0,?,0)', u, u, '{}')
+for (const u of ['u_1', 'u_2']) run('INSERT INTO users(id,name,pass,guest,admin,settings,created) VALUES(?,?,NULL,0,0,?,0)', u, u, '{}')
 const wait = (ms) => new Promise(r => setTimeout(r, ms))
 const client = (rm, uid, gm) => { const c = { uid, name: uid, gm, got: [], send: (m) => c.got.push(structuredClone(m)), raw: (s) => c.got.push(JSON.parse(s)), ws: { closed: false, close() { this.closed = true; rm.leave(c) } } }; rm.join(c); return c }
 const table = (...ds) => { const g = createGame('u_1', 'Runde'); run("INSERT INTO members VALUES(?,'u_2','player',0)", g); const ids = ds.map(d => { const id = newId('d'); putDoc(g, { id, ...d }); return id }); const rm = room(g); return { g, rm, ids, gm: client(rm, 'u_1', true), pl: client(rm, 'u_2', false) } }

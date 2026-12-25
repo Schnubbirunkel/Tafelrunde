@@ -4,7 +4,7 @@ import fs from 'node:fs'
 process.env.DATA_DIR = fs.mkdtempSync('/tmp/tafelrunde-test-')
 const { run, createGame, newId } = await import('../server/db.js'), { room } = await import('../server/room.js'), { processChat } = await import('../server/chat.js')
 const { MONSTERS, monster } = await import('../client/src/monsters.js')
-for (const u of ['u_gm', 'u_p']) run("INSERT INTO users VALUES(?,?,NULL,0,1,'{}',0)", u, u)
+for (const u of ['u_gm', 'u_p']) run("INSERT INTO users(id,name,pass,guest,admin,settings,created) VALUES(?,?,NULL,0,1,'{}',0)", u, u)
 const rm = room(createGame('u_gm', 'T')), scene = newId('d'); rm.put({ id: scene, type: 'scene', name: 'S' })
 const client = (uid, gm) => { const got = [], c = { uid, gm, name: uid, sceneId: scene, got, send: m => got.push(m), raw: s => got.push(JSON.parse(s)) }; rm.clients.add(c); return c }
 const gm = client('u_gm', true), pl = client('u_p', false)

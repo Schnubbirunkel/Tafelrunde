@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf dem eigenen Server. Jeder mit Konto kann eigene Runden leiten. Kein Video- und kein Sprachchat.
+Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf dem eigenen Server. Neue Konten sind Spieler und kommen per Einladungslink dazu; wer eigene Runden leiten darf, legt die Verwaltung fest. Kein Video- und kein Sprachchat.
 
 ![Der Tisch aus Sicht der Spielleitung](docs/tisch-spielleitung.png)
 
