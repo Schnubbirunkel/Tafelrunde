@@ -2,8 +2,8 @@
   "id": "io.github.schnubbirunkel.tafelrunde",
   "title": "Tafelrunde",
   "tagline": "Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik",
+  "release_note": "Behoben: Ruckeln in Menüs und in der Klangbibliothek. Der Glas-Look bleibt.",
   "description": "Virtual Tabletop auf dem eigenen Server: Karten, eigener Karten-Editor, dynamisches Licht mit Wänden und Türen, Nebel, 3D-Würfel für alle, Charakterbögen für D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner und Cyberpunk 2020, eigene Regelwerk-PDFs mit Volltextsuche, ausfüllbare PDF-Bögen, Handouts, Initiative, Kartendecks sowie Musik, Ambience und Effekte für alle gleichzeitig. Kein Video- und kein Sprachchat.\n\nJeder mit Konto kann eigene Runden leiten. Mitspielende kommen per Einladungslink dazu, auch als Gast.\n",
-  "release_note": "Neues Klang-Menü in der unteren Leiste: Klangszenen starten und die Lautstärke von allem regeln, was gerade läuft.",
   "tips": {
     "before_install": "Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.\n"
   }
