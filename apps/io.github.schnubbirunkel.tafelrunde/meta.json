@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New: account roles. New users are players and can only join games, the admin makes them GM under Server, Accounts.",
+  "release_note": "New: redone 3D dice with 18 looks, one made for each game system. Numbers always stay inside their face.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86711569,
-    "arm64": 86329996
+    "amd64": 86780489,
+    "arm64": 86398907
   }
 }
