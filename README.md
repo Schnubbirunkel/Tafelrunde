@@ -20,6 +20,8 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 
 ![Building your own dice](docs/wuerfel.png)
 
+![Looks for the 3D dice](docs/wuerfel-aussehen.png)
+
 ![Rulebooks and Blade Runner sheet](docs/regelwerke.png)
 
 ![Drafting an NPC with the AI helper](docs/ki-hilfe.png)
@@ -55,7 +57,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Light and fog:** dynamic lighting with walls, doors, secret doors, windows and curtains, darkvision, coloured and flickering lights, explored areas, manual fog, player preview
 - **Monsters:** pick looks, name, description, hit points and size, then click as many as you like onto the map; 46 drawn symbols or your own images; per token, players see no life, only the bar, or the numbers
 - **Tokens:** three bars linked to the sheet, 28 conditions, auras, light, elevation, over 60 built-in tokens
-- **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls; build your own dice as buttons, such as d66 with fixed tens and ones, pools or custom symbols. `/help` lists all commands
+- **Dice:** physical 3D dice for everyone, in 18 looks, one made for each game system, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls; build your own dice as buttons, such as d66 with fixed tens and ones, pools or custom symbols. `/help` lists all commands
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
 - **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. The server admin can offer books to all GMs. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
 - **AI helper (optional):** ask rules questions in plain language and get a short answer: from your own rulebooks with book and page if you uploaded them, otherwise from the built-in reference and the AI's general knowledge, marked as such; German and English books can be mixed, the answer comes in the language of the question; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret; describe a scene and get a suggested sound scene to preview, swap and save. GM only

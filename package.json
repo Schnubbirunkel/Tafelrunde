@@ -1,6 +1,6 @@
 {
   "name": "tafelrunde",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "description": "Self-hosted virtual tabletop for pen & paper rounds",
   "type": "module",
   "private": true,
@@ -23,6 +23,10 @@
   "devDependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/grenze-gotisch": "^6.0.0",
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/saira-stencil-one": "^6.0.0",
     "@preact/preset-vite": "^2.10.6",
     "@preact/signals": "^2.12.0",
     "cannon-es": "^0.20.0",

@@ -1,12 +1,13 @@
-Neu: Rollen für Konten. Neue Nutzer sind Spieler, zur Spielleitung macht sie die Verwaltung.
+Neu: Die 3D-Würfel sind komplett überarbeitet und haben jetzt 18 verschiedene Aussehen.
 
-- **Spieler** treten Runden per Einladung bei. Eigene Runden anlegen, duplizieren oder aus einer Sicherung laden können sie nicht
-- **Spielleitung** wird, wen du auf der Startseite unter „Server“, „Konten“ dazu machst. Das gilt sofort. Nimmst du es zurück, bleiben vorhandene Runden bestehen
-- **Bestehende Konten:** Wer schon eine Runde leitet oder den Server verwaltet, ist automatisch Spielleitung. Alle anderen sind Spieler
+- **Schönere Würfel:** runde Kanten, echte Spiegelungen, Muster und eingravierte Zahlen. Die Zahlen sind kleiner und bleiben immer innerhalb ihrer Fläche, auch lange Texte auf eigenen Würfeln
+- **Passend zum Regelwerk:** Jede Runde hat von selbst ihre Würfel, etwa Drachenschuppen mit Gold bei D&D, Tentakel bei Cthulhu, Runenholz bei DSA, Neonregen bei Blade Runner
+- **Selbst aussuchen:** Unter Einstellungen, „Meine Würfel“, oder über die Regler neben „Würfeln“ gibt es alle Aussehen mit Vorschau und Probewurf, auf Wunsch in deiner Farbe eingefärbt. Alle am Tisch sehen deine Würfel so
+- **Eigene Würfel** mit festen Farben, etwa der W66, behalten ihre Farben
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** New: account roles. New users are players: they join games by invite and cannot create, duplicate or restore games. Under “Server”, “Accounts” the administrator makes them GM, effective immediately. Taking it back keeps their existing games. Existing accounts that already run a game or manage the server become GM automatically, all others are players.
+**English:** New: the 3D dice are completely redone, with rounded edges, reflections, patterns and engraved numbers that always stay inside their face. There are 18 looks, one made for each game system and chosen automatically. Pick your own under Settings, “My dice”, with preview and test throw, dyed in your colour if you like. Your own dice with fixed colours, such as the d66, keep them.

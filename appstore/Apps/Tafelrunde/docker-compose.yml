@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New: account roles. New users are players and can only join games, the admin makes them GM under Server, Accounts."
-    de_DE: "Neu: Rollen für Konten. Neue Nutzer sind Spieler und können nur beitreten, die Verwaltung macht sie unter Server, Konten zur Spielleitung."
+    en_US: "New: redone 3D dice with 18 looks, one made for each game system. Numbers always stay inside their face."
+    de_DE: "Neu: überarbeitete 3D-Würfel mit 18 Aussehen, eines passend zu jedem Regelwerk. Die Zahlen bleiben immer in ihrer Fläche."
