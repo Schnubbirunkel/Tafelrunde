@@ -1,1 +1,1 @@
-ghcr.io/schnubbirunkel/tafelrunde:1.24.1 sha256:dba3c52859e102f94b61134ddb00ed4aae38c4b8dacf398fa29c11d5fbf7f25e
+ghcr.io/schnubbirunkel/tafelrunde:1.25.0 sha256:7c318de4a886a55a017e1d10ef67d640bfffe1a3cbdefe5e1c4ad59cfe3dfe84
