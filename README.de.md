@@ -99,7 +99,7 @@ Tafelrunde liefert keine Regelbücher mit. Deine eigenen PDFs kommen auf diesen 
 - aus den gemeinsamen Regelwerken des Servers übernehmen (siehe unten), oder
 - in den Ordner `regelwerke` im Datenordner kopieren (ZimaOS: `/DATA/AppData/tafelrunde/data/regelwerke`) und dort über das Plus auswählen. Das kann nur, wer den Server verwaltet.
 
-**Einmal hinterlegen, in allen Runden nutzen:** Unter „Server“, „Gemeinsame Regelwerke“ legt die Verwaltung PDFs ab, als Upload oder aus dem Server-Ordner. Jede Person mit eigenem Konto kann sie dann über das Plus in ihre Runden holen, ohne Kopie und ohne erneutes Hochladen. Nur die Verwaltung kann Bücher dort ablegen, umbenennen oder herausnehmen. Runden, die ein Buch schon haben, behalten es auch danach.
+**Einmal hinterlegen, in allen Runden nutzen:** Unter „Server“, „Gemeinsame Regelwerke“ legt die Verwaltung PDFs ab, als Upload oder aus dem Server-Ordner. Sie sind dann in jeder Runde mit passendem Regelsystem von selbst da, auch in bestehenden: zum Lesen, für die Suche und für die KI. Das System erkennt Tafelrunde am Namen, im Menü des Buchs lässt es sich ändern. Bücher ohne erkennbares System erscheinen in allen Runden, die übrigen holst du über das Plus. Die KI benutzt nur Bücher zum Regelsystem der Runde und fragt nach, wenn ein Buch noch keinem zugeordnet ist. Lesen und Durchsuchen geht mit allen. Mitspielende sehen ein Buch erst, wenn die Spielleitung es freigibt. Nur die Verwaltung kann Bücher ablegen, umbenennen oder herausnehmen. Herausgenommene bleiben nur dort, wo sie selbst hinzugefügt oder freigegeben wurden.
 
 ![Gemeinsame Regelwerke](docs/gemeinsame-regelwerke.png)
 

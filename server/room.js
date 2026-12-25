@@ -179,7 +179,7 @@ class Room {
     for (const c of this.clients) c.send({ t: 'game', g: this.gameView(c) })
     for (const c of this.clients) this.syncScene(c)
   }
-  gameView(c) { const { assign, ...d } = this.data; return { id: this.id, name: this.name, owner: this.owner, invite: c.gm ? this.invite : undefined, ...d, ...(c.gm ? { assign } : { activeScene: undefined }) } }
+  gameView(c) { const { assign, libOff, ...d } = this.data; return { id: this.id, name: this.name, owner: this.owner, invite: c.gm ? this.invite : undefined, ...d, ...(c.gm ? { assign } : { activeScene: undefined }) } }
 
   /* ---------------------------------------------------------- clients */
   join(c) {
@@ -250,9 +250,14 @@ class Room {
     } else doc.owner ||= c.uid
     if (!this.allowed(c, 'new', doc)) return
     if (doc.type === 'item' && !this.docs.has(doc.sceneId)) return
-    this.put(doc)
+    this.put(doc); this.noteBook(doc, false)
     if (doc.type === 'item' && doc.charId) { const ch = this.docs.get(doc.charId); if (ch) this.linkFromChar(ch) }
     return doc
+  }
+  /** Remember which shared rulebooks this game does not want, so that they do not come back by themselves. */
+  noteBook(d, off) {
+    if (d.type !== 'book' || !d.lib) return
+    const k = String(d.file).slice(2), ls = (this.data.libOff || []).filter(x => x !== k); if (off || ls.length !== (this.data.libOff || []).length) this.setData({ libOff: off ? [...ls, k] : ls })
   }
   update(c, id, patch) {
     const d = this.docs.get(id)
@@ -405,7 +410,7 @@ class Room {
     switch (m.t) {
       case 'new': this.create(c, m.d); break
       case 'up': this.update(c, m.id, m.p); break
-      case 'del': { const d = this.docs.get(m.id); if (d && d.type !== 'combat' && this.allowed(c, 'del', d)) this.drop(m.id); break }
+      case 'del': { const d = this.docs.get(m.id); if (d && d.type !== 'combat' && this.allowed(c, 'del', d)) { this.drop(m.id); this.noteBook(d, true) } break }
       case 'batch': for (const o of (m.ops || []).slice(0, 5000)) if (o.t !== 'batch') this.handle(c, o); break
       case 'chat':
         try { for (const x of processChat(this, c, m)) { if (x.kind === 'help') c.send({ t: 'chat', m: { ...x, id: 'h' + Date.now(), ts: Date.now() } }); else this.post({ ...x, color: this.color(c.uid) }) } }

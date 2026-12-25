@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "The AI looks things up in German and English rulebooks at once and answers in the language of your question, with the original term in brackets."
-    de_DE: "Die KI schlägt in deutschen und englischen Regelbüchern zugleich nach und antwortet in der Sprache deiner Frage, mit dem Originalbegriff in Klammern."
+    en_US: "Shared rulebooks appear by themselves in every game with a matching system, and the AI looks things up in them. It only uses books for the game’s own system."
+    de_DE: "Gemeinsame Regelwerke sind von selbst in jeder Runde mit passendem Regelsystem, und die KI schlägt darin nach. Sie benutzt nur Bücher zum Regelsystem der Runde."

@@ -76,7 +76,7 @@ Database and uploads live in the volume `tafelrunde-data`. For a full backup, st
 
 Tafelrunde ships no rulebooks. Upload your own PDFs with the plus in the “Rulebooks” tab, or copy them to the `regelwerke` folder inside the data folder (ZimaOS: `/DATA/AppData/tafelrunde/data/regelwerke`) and pick them there, which only the server admin can do. Scanned books without a text layer can be read but not searched. Books stay on your server and are left out of a game's ZIP backup.
 
-**Add once, use in every game:** under “Server”, “Shared rulebooks”, the admin places PDFs by upload or from the server folder. Anyone with an account of their own can then add them to their games with the plus, without a copy or another upload. Only admins can add, rename or take out shared books. Games that already have a book keep it.
+**Add once, use in every game:** under “Server”, “Shared rulebooks”, the admin places PDFs by upload or from the server folder. They then appear by themselves in every game with a matching system, existing games included: for reading, searching and the AI. Tafelrunde recognises the system by the name; change it in the book's menu. Books without a recognisable system appear in all games, add the others with the plus. The AI only uses books for the game's system and asks if a book has not been assigned yet. Reading and searching work with all of them. Players only see a book once the GM shares it. Only admins can add, rename or take out shared books. A book taken out only stays where it was added by hand or shared.
 
 ## Turning on the AI helper
 

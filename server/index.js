@@ -10,12 +10,13 @@ import { room, rooms, flushAll } from './room.js'
 import { searchSounds, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
 import { upgradeTrack } from '../shared/audio.js'
 import { seedDemo, demoSounds } from './demo.js'
-import { searchBooks, findPages, saveText, folderBooks, bookPath } from './books.js'
-import { REFS, findEntries } from './reference.js'
+import { searchBooks, findPages, saveText, folderBooks, bookPath, textInfo } from './books.js'
+import { findEntries } from './reference.js'
+import { guessSystem, bookSystem } from '../shared/rulebooks.js'
 import { aiState, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
 import { makeSoundscape } from './soundscape.js'
-import { inLibrary, listLibrary, addToLibrary, setText, renameBook, removeBook, handOver } from './library.js'
+import { inLibrary, listLibrary, addToLibrary, setText, setSystem, renameBook, removeBook, handOver, syncBooks, syncAll } from './library.js'
 import { delAsset, listFiles, cleanUp } from './storage.js'
 import { systemOf, SYSTEMS } from '../shared/systems.js'
 
@@ -234,13 +235,13 @@ api.put('/assets/:id/text', auth, W((q) => {
   const lib = inLibrary(q.params.id), a = lib && q.user.admin ? get('SELECT * FROM assets WHERE id=?', q.params.id) : myAsset(q)
   if (lib && !q.user.admin) throw new Fail(403, 'Den Text gemeinsamer Regelwerke liest nur die Verwaltung ein|Only administrators read the text of shared rulebooks')
   if (a.kind !== 'pdf' || !Array.isArray(q.body.pages)) throw new Fail(400, 'Das ist kein PDF|This is not a PDF')
-  const r = saveText(a.id, q.body.pages); if (lib) setText(a.id, r); return r
+  const r = saveText(a.id, q.body.pages); if (lib) { setText(a.id, r); syncAll() } return r
 }))
-/* shared library: the admin fills it, everyone who can host a game may use it */
+/* shared library: the admin fills it, every game gets the books of its system */
 const libBook = (q) => { if (!inLibrary(q.params.id)) throw new Fail(404, 'Dieses Buch gehört nicht mehr zu den gemeinsamen Regelwerken|This book is no longer one of the shared rulebooks'); return q.params.id }
-api.get('/library', auth, W((q) => { canHost(q); return listLibrary(q.user.admin) }))
-api.post('/library', admin, W((q) => { q.params.id = String(q.body.asset || ''); const a = myAsset(q); if (a.kind !== 'pdf' || !a.ready) throw new Fail(400, 'Das ist kein PDF|This is not a PDF'); return addToLibrary(a, q.body.name) }))
-api.patch('/library/:id', admin, W((q) => { const n = String(q.body.name || '').trim().slice(0, 200); if (n) renameBook(libBook(q), n) }))
+api.get('/library', auth, W((q) => { canHost(q); return listLibrary() }))
+api.post('/library', admin, W(async (q) => { q.params.id = String(q.body.asset || ''); const a = myAsset(q); if (a.kind !== 'pdf' || !a.ready) throw new Fail(400, 'Das ist kein PDF|This is not a PDF'); const b = await addToLibrary(a, q.body.name); syncAll(); return b }))
+api.patch('/library/:id', admin, W((q) => { const n = String(q.body.name || '').trim().slice(0, 200); const id = libBook(q); if (n) renameBook(id, n); if ('system' in q.body) setSystem(id, Object.hasOwn(SYSTEMS, q.body.system) || q.body.system === 'all' ? q.body.system : null); syncAll() }))
 api.delete('/library/:id', admin, W((q) => { removeBook(libBook(q)) }))
 api.get('/games/:id/books/search', auth, W((q) => {
   const rl = role(q.params.id, q.user.id), rm = rl && room(q.params.id); if (!rm) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists')
@@ -262,10 +263,26 @@ const aiGm = (q) => {
   const text = String(q.body.text || '').trim().slice(0, 1000); if (text.length < 3) throw new Fail(400, 'Schreib erst, was du wissen oder haben möchtest|First write what you want to know or have')
   throttle('ai' + q.user.id, 60); return { rm: room(g.id), text, lang: q.body.lang === 'en' ? 'en' : 'de' }
 }
-api.post('/games/:id/ai/rules', auth, W((q) => {
-  const { rm, text, lang } = aiGm(q), books = [...rm.docs.values()].filter(d => d.type === 'book' && d.chars > 0)
-  const sys = REFS.includes(q.body.system) ? q.body.system : rm.data.system
-  return askRules({ question: text, system: systemOf(sys, rm.docs.get(sys)).name.split('|')[0], books, entries: (terms) => findEntries(sys, terms, lang), find: findPages, free: q.body.free === true, lang: lang === 'en' ? 'English' : 'German' })
+// the text file counts, not what the game remembers: a shared book may have been read again since
+const booksOf = async (rm) => {
+  const out = []
+  // the AI only uses books of the game's own system; one that nobody has assigned is asked about, not used
+  for (const d of rm.docs.values()) if (d.type === 'book') { const system = bookSystem(d); out.push({ d, id: d.id, system, use: !system ? 'ask' : system === 'all' || system === rm.data.system ? 'yes' : 'no', text: (await textInfo(d.file))?.chars > 0 }) }
+  return out
+}
+/** PDFs this GM could add to the game: shared ones, own ones, and for admins the drop folder. */
+api.get('/games/:id/ai/books', auth, W(async (q) => {
+  const g = mustGm(q), rm = room(g.id), sys = rm.data.system, have = new Set([...rm.docs.values()].filter(d => d.type === 'book').map(d => d.file)), out = []
+  const plain = (n) => n.replace(/\.pdf$/i, '').replace(/_/g, ' '), add = (b) => { if (!have.has(b.file) && !out.some(x => x.name === b.name && x.size === b.size)) out.push({ ...b, fits: [sys, 'all'].includes(b.fits ?? guessSystem(b.name)) }) }
+  if (!q.user.guest) for (const b of listLibrary()) add({ from: 'library', file: b.id, name: b.name, size: b.size, pages: b.pages, chars: b.chars, fits: b.fits })
+  for (const a of all("SELECT id,name,size,folder FROM assets WHERE user_id=? AND kind='pdf' AND ready=1 ORDER BY name", q.user.id)) if (a.folder === 'Regelwerke' || guessSystem(a.name) === sys) add({ from: 'files', file: a.id, name: plain(a.name), size: a.size, ...await textInfo(a.id) })
+  if (q.user.admin) for (const f of await folderBooks()) { const n = path.basename(f.path); if (![...have].some(id => get('SELECT 1 FROM assets WHERE id=? AND name=? AND size=?', id, n, f.size))) add({ from: 'folder', path: f.path, name: plain(n), size: f.size }) }
+  return { books: (await booksOf(rm)).map(({ d, ...b }) => b), more: out.sort((a, b) => b.fits - a.fits) }
+}))
+api.post('/games/:id/ai/rules', auth, W(async (q) => {
+  const { rm, text, lang } = aiGm(q), books = (await booksOf(rm)).filter(b => b.use === 'yes' && b.text).map(b => b.d), sys = rm.data.system
+  const r = await askRules({ question: text, system: systemOf(sys, rm.docs.get(sys)).name.split('|')[0], books, entries: (terms) => findEntries(sys, terms, lang), find: findPages, free: q.body.free === true, lang: lang === 'en' ? 'English' : 'German' })
+  return { ...r, searched: r.free ? [] : books.map(b => b.id) }
 }))
 api.post('/games/:id/ai/npc', auth, W((q) => {
   const { rm, text, lang } = aiGm(q), system = String(q.body.system || rm.data.system), sheet = rm.docs.get(system)
@@ -296,7 +313,7 @@ api.patch('/admin', admin, W((q) => { if (['open', 'invite', 'closed'].includes(
 api.get('/admin/files', admin, W(() => listFiles()))
 api.post('/admin/files/delete', admin, W((q) => {
   const { ids = [], used = [], strays } = q.body; if (![ids, used].every(l => Array.isArray(l) && l.every(x => typeof x === 'string'))) throw new Fail(400, 'Ungültige Auswahl|Invalid selection')
-  return cleanUp({ ids, used, strays: strays === true })
+  const r = cleanUp({ ids, used, strays: strays === true }); syncAll(); return r
 }))
 api.get('/admin/ai', admin, W(() => aiSettings()))
 api.put('/admin/ai', admin, W(async (q) => { const test = await saveAi(q.body); return { ...aiSettings(), test } }))
@@ -351,9 +368,10 @@ server.on('upgrade', (q, sock, head) => {
     const tick = setInterval(() => { budget = 400 }, 1000)
     const ping = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping() }, 25000)
     ws.on('pong', () => (alive = true))
-    ws.on('message', (d) => { alive = true; if (--budget < 0) return; let m; try { m = JSON.parse(d) } catch { return } try { rm.handle(c, m) } catch (e) { console.error('[ws]', e) } })
+    ws.on('message', (d) => { alive = true; if (--budget < 0) return; let m; try { m = JSON.parse(d) } catch { return } try { rm.handle(c, m); if (m.t === 'game' && c.gm) syncBooks(rm) } catch (e) { console.error('[ws]', e) } })
     ws.on('close', () => { clearInterval(tick); clearInterval(ping); rm.leave(c) })
     ws.on('error', () => {})
+    if (c.gm) syncBooks(rm)
     rm.join(c)
   })
 })
