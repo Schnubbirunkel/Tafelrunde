@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Names of handouts and characters in notes become links by themselves. Every handout has a Show button for everyone or a single player.",
+  "release_note": "New sound menu in the bar at the bottom: start sound scenes and set the volume of everything that is playing.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86702230,
-    "arm64": 86320668
+    "amd64": 86705294,
+    "arm64": 86323699
   }
 }
