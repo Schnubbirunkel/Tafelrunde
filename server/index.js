@@ -11,6 +11,7 @@ import { searchSounds, searchYoutube, youtubeInfo, sources, setKey, SourceError 
 import { upgradeTrack } from '../shared/audio.js'
 import { seedDemo, demoSounds } from './demo.js'
 import { searchBooks, findPages, saveText, folderBooks, bookPath } from './books.js'
+import { REFS, findEntries } from './reference.js'
 import { aiState, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
 import { makeSoundscape } from './soundscape.js'
@@ -250,8 +251,8 @@ const aiGm = (q) => {
 }
 api.post('/games/:id/ai/rules', auth, W((q) => {
   const { rm, text, lang } = aiGm(q), books = [...rm.docs.values()].filter(d => d.type === 'book' && d.chars > 0)
-  if (!books.length) throw new Fail(400, 'Dafür braucht die Runde ein durchsuchbares Regelwerk|This needs a searchable rulebook in the game')
-  return askRules({ question: text, system: systemOf(rm.data.system, rm.docs.get(rm.data.system)).name.split('|')[0], books, find: findPages, lang: lang === 'en' ? 'English' : 'German' })
+  const sys = REFS.includes(q.body.system) ? q.body.system : rm.data.system
+  return askRules({ question: text, system: systemOf(sys, rm.docs.get(sys)).name.split('|')[0], books, entries: (terms) => findEntries(sys, terms, lang), find: findPages, free: q.body.free === true, lang: lang === 'en' ? 'English' : 'German' })
 }))
 api.post('/games/:id/ai/npc', auth, W((q) => {
   const { rm, text, lang } = aiGm(q), system = String(q.body.system || rm.data.system), sheet = rm.docs.get(system)

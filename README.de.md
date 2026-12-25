@@ -63,7 +63,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **Regelwerke:** Eigene Regelwerke als PDF laden, im Browser lesen und alle zusammen im Volltext durchsuchen. Spielende sehen ein Buch erst, wenn die Spielleitung es freigibt. Dazu ein Nachschlagewerk in eigenen Worten für alle sechs Systeme: Zauber, Waffen, Berufe, Gegner und Tabellen. Einträge lassen sich auf den Bogen übernehmen, in den Chat stellen oder als Gegner anlegen.
 
-**KI-Hilfe (freiwillig):** Regelfragen in normaler Sprache stellen und eine kurze Antwort aus den eigenen Regelwerken bekommen, mit Buch und Seite zum Anklicken. NSCs aus einem Satz entwerfen, mit Werten für das Regelsystem, Marotte, Ziel und Geheimnis. Eine Szene beschreiben („Tropfsteinhöhle, dunkle Musik, Wind“) und einen Vorschlag für die Klangszene bekommen, zum Reinhören, Tauschen und Speichern. Nur für die Spielleitung.
+**KI-Hilfe (freiwillig):** Regelfragen in normaler Sprache stellen und eine kurze Antwort bekommen: mit eigenem Regelbuch als PDF daraus, mit Buch und Seite zum Anklicken, sonst aus dem eingebauten Nachschlagewerk und dem Allgemeinwissen der KI, als solches gekennzeichnet. NSCs aus einem Satz entwerfen, mit Werten für das Regelsystem, Marotte, Ziel und Geheimnis. Eine Szene beschreiben („Tropfsteinhöhle, dunkle Musik, Wind“) und einen Vorschlag für die Klangszene bekommen, zum Reinhören, Tauschen und Speichern. Nur für die Spielleitung.
 
 **Musik und Geräusche:** Hintergrundmusik (YouTube, eigene MP3s), Ambience in Schleife und Effekte auf Knopfdruck laufen unabhängig voneinander und gleichzeitig. Klangszenen fassen alles für einen Ort zusammen und starten mit einem Klick. 78 freie Geräusche sind dabei, weitere kommen auf Wunsch von Freesound. Playlists, Überblendung, alle hören dasselbe, jeder regelt die eigene Lautstärke.
 
@@ -103,10 +103,10 @@ Auf der Startseite „Server“ öffnen und unter „KI-Hilfe für die Spielleit
 3. **Modell:** frei eintippen oder aus der Liste des Dienstes wählen. Leer sucht Tafelrunde ein günstiges aus.
 4. **Wer darf sie nutzen:** niemand, nur wer den Server verwaltet oder alle Spielleitungen.
 
-„Speichern und Verbindung testen“ stellt dem Modell eine kurze Frage und zeigt, was nicht stimmt. Danach geht es in der Runde weiter: Regelfragen unter „Regelwerke“, „NSC mit KI entwerfen“ unter „Figuren“, „Mit KI zusammenstellen“ bei den Klangszenen.
+„Speichern und Verbindung testen“ stellt dem Modell eine kurze Frage und zeigt, was nicht stimmt. Danach geht es in der Runde weiter: „KI fragen“ unter „Regelwerke“, „NSC mit KI entwerfen“ unter „Figuren“, „Mit KI zusammenstellen“ bei den Klangszenen.
 
 - Der Key liegt in der Datenbank im Datenordner und wird nie an einen Browser geschickt. Er ist dort nicht verschlüsselt, behandle Sicherungen des Datenordners entsprechend.
-- An den Dienst gehen deine Eingabe, Name und System der Runde und die Buchtitel, bei Regelfragen dazu höchstens acht passende Textstellen, bei Klangszenen die Titel deiner Audiodateien. Ganze Bücher, Chat und Figuren bleiben auf dem Server.
+- An den Dienst gehen deine Eingabe, Name und System der Runde und die Buchtitel, bei Regelfragen dazu höchstens acht passende Textstellen aus deinen Büchern, bei Klangszenen die Titel deiner Audiodateien. Ganze Bücher, Chat und Figuren bleiben auf dem Server.
 - Die Seitenzahl ist die Seite im PDF, wie in der Suche. Auch mit Quellenangabe kann eine Antwort falsch sein, im Zweifel gilt das Buch.
 - Klangszenen entstehen aus deinen eigenen Dateien, den mitgelieferten Geräuschen und, mit den Schlüsseln dafür, aus YouTube und Freesound. Die KI kennt nur die Titel und hört nichts. Je Vorschlag geht eine der 100 kostenlosen YouTube-Suchen am Tag drauf.
 - Die Umgebungsvariable `OPENAI_BASE_URL` ändert die voreingestellte Base-URL. Nötig ist sie nicht.

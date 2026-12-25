@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "AI helper setup: base URL, API key and any model name under “Server”, with a connection test. Works with OpenAI-compatible services. AI buttons are always visible to the GM."
-    de_DE: "KI-Hilfe einrichten: Base-URL, API-Key und freies Modell unter „Server“, mit Verbindungstest. Geht mit jedem OpenAI-kompatiblen Dienst. Die KI-Knöpfe sind für die Spielleitung immer zu sehen."
+    en_US: "The AI answers rules questions without an uploaded rulebook too, and every answer states its source. The rulebooks tab clearly separates AI, keyword search, your books and the reference."
+    de_DE: "Die KI beantwortet Regelfragen auch ohne hochgeladenes Regelbuch und nennt immer die Quelle. Der Reiter „Regelwerke“ trennt KI, Stichwortsuche, eigene Bücher und Nachschlagewerk klar."

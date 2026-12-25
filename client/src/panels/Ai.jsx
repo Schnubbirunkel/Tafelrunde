@@ -20,26 +20,42 @@ const Setup = ({ title, what, onClose }) => <Dialog wide title={title} onClose={
 
 /* -------------------------------------------------------- rule questions */
 // kept outside the component, so answers survive switching tabs
-const asked = signal([]), waiting = signal(false), draft = signal('')
-async function ask() {
-  const text = draft.value.trim(), game = S.game.value.id; if (text.length < 3 || waiting.value) return
-  waiting.value = true
-  try { const r = await api(`/games/${game}/ai/rules`, 'POST', { text, lang: lang.value }); asked.value = [{ id: Date.now(), game, q: text, ...r }, ...asked.value].slice(0, 20); draft.value = '' } catch (e) { S.fail(e) }
-  waiting.value = false
+const asked = signal([]), waiting = signal(null), draft = signal(''), trouble = signal('')
+/** `free` asks for the model's own knowledge instead of the books, `old` is the answer this replaces. */
+export async function askAi(q, { free, old, sys } = {}) {
+  q = q.trim(); if (waiting.value) return
+  if (q.length < 3) { trouble.value = 'Schreib erst deine Frage in das Feld.|Write your question into the field first.'; return }
+  const game = S.game.value.id; trouble.value = ''; waiting.value = { q, game, free, at: Date.now() }
+  try {
+    const r = await api(`/games/${game}/ai/rules`, 'POST', { text: q, free, system: sys, lang: lang.value }), a = { id: Date.now(), game, q, sys, ...r }
+    asked.value = (old ? asked.value.map(x => (x === old ? a : x)) : [a, ...asked.value]).slice(0, 20); if (draft.value.trim() === q) draft.value = ''
+  } catch (e) { trouble.value = e.message || String(e); draft.value ||= q }
+  waiting.value = null
 }
 // numbers in brackets would be dice in the chat
-const share = (a) => sendChat(`&{card} {{name=${a.q.replace(/[{}[\]]/g, '')}}} {{desc=${a.answer.replace(/\s*\[\d+\]/g, '').replace(/[{}]/g, '').replace(/\[\[|\]\]/g, '')}\n${a.sources.map(s => S.get(s.book) && `${S.get(s.book).name.replace(/[{}[\]]/g, '')}, ${t('Seite {n}|page {n}', { n: s.page })}`).filter(Boolean).join('\n')}}}`)
+const srcLine = (s) => (s.ref ? `${t('Nachschlagewerk|Reference')}: ${s.name}` : S.get(s.book) && `${S.get(s.book).name}, ${t('Seite {n}|page {n}', { n: s.page })}`)
+const share = (a) => sendChat(`&{card} {{name=${a.q.replace(/[{}[\]]/g, '')}}} {{desc=${a.answer.replace(/\s*\[\d+\]/g, '').replace(/[{}]/g, '').replace(/\[\[|\]\]/g, '')}\n${[...a.sources.map(srcLine), a.free && t('Allgemeinwissen der KI|The AI’s general knowledge')].filter(Boolean).map(x => x.replace(/[{}[\]]/g, '')).join('\n')}}}`)
 
-export function AskRules({ books, open }) {
-  const [setup, ss] = useState(false), text = books.some(b => b.chars > 0), ls = asked.value.filter(a => a.game === S.game.value.id)
-  return <section class="aiq"><h3>{t('Regelfrage an die KI|Ask the AI about rules')}</h3>
+function Waiting({ w }) {
+  const [, tick] = useState(0); useEffect(() => { const i = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(i) }, [])
+  const s = Math.round((Date.now() - w.at) / 1000)
+  return <article class="aia" role="status"><header><b>{w.q}</b></header><span class="wait"><i /><i /><i /></span><p class="hint">{w.free ? t('Die KI überlegt …|The AI is thinking …') : t('Die KI schlägt in deinen Büchern nach …|The AI is looking it up in your books …')} {s > 4 && t('{s} Sekunden|{s} seconds', { s })}</p></article>
+}
+export function AskRules({ books, reading, open, sys, sysName, openRef }) {
+  const [setup, ss] = useState(false), usable = books.filter(b => b.chars > 0), ls = asked.value.filter(a => a.game === S.game.value.id), w = waiting.value?.game === S.game.value.id && waiting.value, go = () => askAi(draft.value, { free: !usable.length, sys })
+  const from = usable.length ? t('Die KI schlägt in deinen Regelbüchern nach und nennt die Seite: {b}. Dazu kommt das eingebaute Nachschlagewerk.|The AI looks things up in your rulebooks and names the page: {b}. It also uses the built-in reference.', { b: usable.map(b => b.name).join(', ') })
+    : t('Die KI antwortet zu {n} aus ihrem Allgemeinwissen und dem eingebauten Nachschlagewerk.|The AI answers on {n} from its general knowledge and the built-in reference.', { n: sysName }) + ' ' + (reading ? t('Dein Buch wird gerade eingelesen, danach schlägt sie darin nach.|Your book is being read right now, after that the AI looks things up in it.') : books.length ? t('Deine Bücher haben noch keinen lesbaren Text. Bei „Deine Regelbücher“ steht, woran es liegt.|Your books have no readable text yet. See “Your rulebooks” for the reason.') : t('Lädst du unten dein Regelbuch als PDF hoch, schlägt sie darin nach und nennt die Seite.|Upload your rulebook as PDF below and it looks things up there and names the page.'))
+  const link = (s, n) => { if (s.ref) return <button type="button" class="bhit" key={s.ref + s.name} onClick={() => openRef(s.ref, s.name)}><b>{n ? `[${n}] ` : ''}{t('Nachschlagewerk|Reference')}: {s.name}</b></button>; const b = S.get(s.book); return b && <button type="button" class="bhit" key={s.book + s.page} onClick={() => open(b, s.page)}><b>{n ? `[${n}] ` : ''}{b.name}, {t('Seite {n}|page {n}', { n: s.page })}</b></button> }
+  return <section class="aiq"><h3>{t('KI fragen|Ask the AI')}</h3>
     {!ready() ? <><p class="hint">{t('Fragen wie „Wie funktioniert Ringen?“ beantwortet die KI aus deinen Regelbüchern, mit Buch und Seite.|The AI answers questions such as “How does grappling work?” from your rulebooks, with book and page.')}</p><Btn i="Plug" onClick={() => ss(true)}>{t('KI einrichten|Set up AI')}</Btn>{setup && <Setup title="KI einrichten|Set up AI" what="Danach kannst du Regelfragen stellen, NSCs entwerfen und Klangszenen zusammenstellen lassen.|Then you can ask rules questions, draft NPCs and have sound scenes put together." onClose={() => ss(false)} />}</>
-      : text ? <form onSubmit={e => { e.preventDefault(); ask() }}><textarea rows={2} maxLength={1000} aria-label={t('Regelfrage|Rule question')} placeholder={t('Zum Beispiel: Wie funktioniert Ringen?|For example: How does grappling work?')} value={draft.value} onInput={e => (draft.value = e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask() } }} />
-      <button class="btn pri" disabled={waiting.value || draft.value.trim().length < 3}><Ic n="BookOpenCheck" s={16} /><span>{waiting.value ? t('Sucht in den Büchern …|Searching the books …') : t('In den Büchern nachschlagen|Look it up in the books')}</span></button></form>
-      : <p class="hint">{t('Lade unten ein Regelwerk mit lesbarem Text hoch, dann beantwortet die KI Regelfragen daraus.|Upload a rulebook with readable text below, then the AI answers rule questions from it.')}</p>}
+      : <form onSubmit={e => { e.preventDefault(); go() }}><p class="hint">{from}</p><textarea rows={2} maxLength={1000} aria-label={t('Regelfrage|Rule question')} placeholder={t('Zum Beispiel: Wie funktioniert Ringen?|For example: How does grappling work?')} value={draft.value} onInput={e => { draft.value = e.currentTarget.value; trouble.value = '' }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go() } }} />
+        <button class="btn pri" disabled={!!waiting.value}><Ic n="WandSparkles" s={16} /><span>{waiting.value ? t('KI antwortet …|AI is answering …') : t('KI fragen|Ask the AI')}</span></button>{trouble.value && <p class="err" role="alert">{t(trouble.value)}</p>}</form>}
+    {w && <Waiting w={w} />}
     {ls.map(a => <article class="aia" key={a.id}><header><b>{a.q}</b>{a.found && <IBtn i="MessageSquareShare" s={16} title="In den Chat|Send to chat" onClick={() => share(a)} />}<IBtn i="X" s={14} title="Entfernen|Remove" onClick={() => (asked.value = asked.value.filter(x => x !== a))} /></header>
-      {!a.found && <p class="hint">{t('Dazu steht in den gefundenen Textstellen keine klare Antwort.|The passages found do not clearly answer this.')}</p>}{a.answer && <Md text={a.answer} />}
-      {a.sources.map((s, i) => { const b = S.get(s.book); return b && <button type="button" class="bhit" key={s.book + s.page} onClick={() => open(b, s.page)}><b>[{i + 1}] {b.name}, {t('Seite {n}|page {n}', { n: s.page })}</b></button> })}</article>)}</section>
+      {!a.found && <p class="hint">{a.free ? t('Das weiß die KI nicht sicher.|The AI does not know this for sure.') : t('In deinen Büchern steht dazu keine klare Antwort.|Your books do not seem to give a clear answer.')}</p>}{a.answer && <Md text={a.answer} />}
+      {a.free && <p class="hint">{a.sources.length ? t('Sätze mit Nummer stammen aus dem Nachschlagewerk, der Rest ist Allgemeinwissen der KI und kann falsch sein.|Numbered statements come from the reference, the rest is the AI’s general knowledge and may be wrong.') : t('Quelle: Allgemeinwissen der KI, nicht deine Bücher. Es kann falsch sein.|Source: the AI’s general knowledge, not your books. It may be wrong.')}</p>}
+      {a.sources.map((s, i) => link(s, i + 1))}{!!a.near?.length && <><p class="hint">{t('Am ehesten passt das hier:|This comes closest:')}</p>{a.near.map(s => link(s))}</>}
+      {!a.found && !a.free && <Btn i="WandSparkles" kind="sm" disabled={!!waiting.value} onClick={() => askAi(a.q, { free: true, old: a, sys: a.sys })}>{t('Aus Allgemeinwissen beantworten|Answer from general knowledge')}</Btn>}</article>)}</section>
 }
 
 /* ----------------------------------------------------------------- NPCs */

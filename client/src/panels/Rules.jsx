@@ -1,19 +1,19 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { lazy, Suspense } from 'preact/compat'
 import { signal } from '@preact/signals'
 import { t } from '../i18n.js'
 import * as S from '../store.js'
 import { api } from '../api.js'
-import { SYSTEMS, attr } from '../../../shared/systems.js'
+import { SYSTEMS, attr, systemOf } from '../../../shared/systems.js'
 import { Win, Ic, IBtn, Btn, Dialog, Empty, MenuBtn, MI, Perm, Select, Text, Field, ask, confirmDel, closeWin, pickFiles, pickImage, uploadFiles, uploads, assets, loadAssets } from '../ui.jsx'
 import { sendChat } from './Chat.jsx'
-import { AskRules } from './Ai.jsx'
+import { AskRules, askAi } from './Ai.jsx'
 const Book = lazy(() => import('../sheet/Book.jsx'))
 
 /* ------------------------------------------------------------ reference */
 // one file per system, loaded when first needed; every text is 'Deutsch|English'
 // c category, n name, s subtitle, d description, f facts, g order, a what goes on a sheet
-const REF = { dnd5e: () => import('../ref/dnd5e.json'), dsa5: () => import('../ref/dsa5.json'), coc7: () => import('../ref/coc7.json'), deltagreen: () => import('../ref/deltagreen.json'), bladerunner: () => import('../ref/bladerunner.json'), cyberpunk2020: () => import('../ref/cyberpunk2020.json') }
+const REF = { dnd5e: () => import('../../../shared/ref/dnd5e.json'), dsa5: () => import('../../../shared/ref/dsa5.json'), coc7: () => import('../../../shared/ref/coc7.json'), deltagreen: () => import('../../../shared/ref/deltagreen.json'), bladerunner: () => import('../../../shared/ref/bladerunner.json'), cyberpunk2020: () => import('../../../shared/ref/cyberpunk2020.json') }
 const loaded = {}
 const loadRef = async (sys) => (loaded[sys] ||= REF[sys] ? (await REF[sys]()).default : [])
 const MONSTERS = 'Monster|Monsters'
@@ -71,26 +71,33 @@ function FolderDialog({ onClose }) {
 }
 
 export function RulesPanel() {
-  const gm = S.isGm(), g = S.game.value, refs = Object.keys(REF), [q, sq] = useState(''), [sys, ss] = useState(REF[g.system] ? g.system : refs[0]), [data, sd] = useState([]), [cat, sc] = useState(''), [hits, sh] = useState(null), [dlg, sg] = useState(false), [max, sm] = useState(60)
+  const gm = S.isGm(), g = S.game.value, refs = Object.keys(REF), [q, sq] = useState(''), [sys, ss] = useState(g.system), [data, sd] = useState([]), [cat, sc] = useState(''), [hits, sh] = useState(null), [dlg, sg] = useState(false), [max, sm] = useState(60), top = useRef(), find = useRef()
+  const opts = refs.map(k => [k, SYSTEMS[k].name]); if (!REF[g.system]) opts.unshift([g.system, systemOf(g.system, S.get(g.system)).name]); const name = t(opts.find(o => o[0] === sys)[1])
   const books = S.list('book').sort(S.cmp), lq = q.trim().toLowerCase()
   useEffect(() => { let dead; sd([]); sc(''); loadRef(sys).then(x => !dead && sd(x), S.fail); return () => { dead = true } }, [sys])
   useEffect(() => { sm(60) }, [q, cat, sys])
   useEffect(() => { if (lq.length < 2 || !books.length) return sh(null); let dead; const tm = setTimeout(async () => { try { const r = await api(`/games/${g.id}/books/search?q=${encodeURIComponent(lq)}`); if (!dead) sh(r) } catch (e) { if (!dead) S.fail(e) } }, 350); return () => { dead = true; clearTimeout(tm) } }, [lq, books.length])
   const vis = data.filter(e => gm || e.c !== MONSTERS), cats = [...new Set(vis.map(e => e.c))]
   const ls = (lq ? vis.filter(e => (!cat || e.c === cat) && lq.split(/\s+/).every(w => (t(e.n) + ' ' + t(e.s) + ' ' + t(e.d)).toLowerCase().includes(w))) : cat ? vis.filter(e => e.c === cat) : []).sort((a, b) => (lq ? t(b.n).toLowerCase().includes(lq) - t(a.n).toLowerCase().includes(lq) : 0) || (a.g ?? 0) - (b.g ?? 0) || (a.g == null ? t(a.n).localeCompare(t(b.n)) : 0))
-  return <div class="panel rules">
-    {gm && S.user.value.ai && <AskRules books={books} open={openBook} />}
-    <input type="search" placeholder={t('Regeln und Bücher durchsuchen|Search rules and books')} value={q} onInput={e => sq(e.currentTarget.value)} />
-    {hits && <section><h3>{t('In den Büchern|In the books')}</h3>{hits.slice(0, 25).map(h => { const b = S.get(h.book); return b && <button type="button" class="bhit" key={h.book + h.page} onClick={() => openBook(b, h.page, q.trim())}><b>{b.name}, {t('Seite {n}|page {n}', { n: h.page })}</b><small>{h.text}</small></button> })}{!hits.length && <p class="hint">{t('Nichts gefunden|Nothing found')}</p>}</section>}
-    {(gm || !!books.length) && <section><div class="row"><h3>{t('Bücher|Books')}</h3><i class="sp" />{gm && <MenuBtn i="Plus" title="Regelwerk hinzufügen|Add rulebook"><MI i="Upload" onClick={async () => addBooks(await uploadFiles(await pickFiles('application/pdf'), 'Regelwerke'))}>{t('PDFs hochladen|Upload PDFs')}</MI><MI i="Images" onClick={async () => { const id = await pickImage(['pdf']), a = id && (assets.value || []).find(x => x.id === id); if (a) addBooks([a]) }}>{t('Aus der Bibliothek|From the library')}</MI>{S.user.value.admin && <MI i="FolderOpen" onClick={() => sg(true)}>{t('Aus dem Server-Ordner|From the server folder')}</MI>}</MenuBtn>}</div>
-      {uploads.value.map(u => <label class="upl" key={u.id}><span>{u.name}</span><progress value={u.p} /></label>)}
-      {!books.length && <p class="hint">{t('Lade deine Regelwerke als PDF hoch. Sie bleiben auf deinem Server, lassen sich hier lesen und im Volltext durchsuchen.|Upload your rulebooks as PDF. They stay on your server and can be read and searched right here.')}</p>}
-      {books.map(b => <div class="li" key={b.id}><button type="button" class="lim" onClick={() => openBook(b)}><Ic n="BookMarked" s={20} /><span><b>{b.name}</b><small>{busy.value[b.id] != null ? t('Text wird gelesen: {n} %|Reading text: {n}%', { n: Math.round(busy.value[b.id] * 100) }) : b.pages ? t('{n} Seiten|{n} pages', { n: b.pages }) + (b.chars ? '' : t(', nur Bilder|, images only')) : t('Noch nicht durchsuchbar|Not searchable yet')}</small></span></button>
-        {gm && <MenuBtn>{busy.value[b.id] == null && <MI i="ScanSearch" onClick={() => makeIndex(b.id, b.file)}>{b.pages ? t('Text neu einlesen|Read text again') : t('Durchsuchbar machen|Make searchable')}</MI>}<MI i="Pencil" onClick={async () => { const n = await ask({ title: 'Umbenennen|Rename', input: true, value: b.name }); if (n?.trim()) S.up(b.id, { name: n.trim() }) }}>{t('Umbenennen|Rename')}</MI><MI i={b.view?.includes('all') ? 'EyeOff' : 'Eye'} onClick={() => S.up(b.id, { view: b.view?.includes('all') ? [] : ['all'] })}>{b.view?.includes('all') ? t('Nicht mehr für alle|Stop sharing') : t('Für alle freigeben|Share with everyone')}</MI><MI i="Trash2" danger onClick={async () => (await confirmDel(t('„{n}“ verschwindet aus dieser Runde. Die Datei bleibt in deiner Bibliothek.|“{n}” is removed from this game. The file stays in your library.', { n: b.name }))) && S.del(b.id)}>{t('Aus der Runde entfernen|Remove from game')}</MI></MenuBtn>}</div>)}</section>}
-    <section><div class="row"><h3>{t('Nachschlagen|Reference')}</h3><i class="sp" /><Select v={sys} on={ss} opts={refs.map(k => [k, SYSTEMS[k].name])} aria-label={t('Regelwerk|System')} /></div>
+  const ref = <section><h3>{t('Eingebautes Nachschlagewerk|Built-in reference')}</h3>{!lq && <p class="hint">{REF[sys] ? t('Kurzfassungen zu {n} in eigenen Worten: Werte, Listen, Tabellen. Das vollständige Regelbuch ist nicht dabei.|Short summaries for {n} in our own words: values, lists, tables. The full rulebook is not included.', { n: name }) : t('Für {n} gibt es keine eingebauten Einträge.|There are no built-in entries for {n}.', { n: name })}</p>}
       <div class="chips">{cats.map(c => <button type="button" key={c} class={`chip ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} onClick={() => sc(cat === c ? '' : c)}>{t(c)}</button>)}</div>
       {ls.slice(0, max).map(e => <Entry key={e.c + e.n} e={e} sys={sys} />)}{ls.length > max && <Btn kind="ghost sm" onClick={() => sm(max + 100)}>{t('Weitere {n} zeigen|Show {n} more', { n: ls.length - max })}</Btn>}
-      {!ls.length && <p class="hint">{lq ? t('Kein Eintrag passt dazu.|No entry matches.') : t('Wähle ein Thema oder suche oben.|Pick a topic or search above.')}</p>}</section>
+      {!ls.length && <p class="hint">{lq ? t('Kein Eintrag passt dazu.|No entry matches.') : !!cats.length && t('Tippe ein Thema an oder suche oben.|Pick a topic or search above.')}</p>}</section>
+  return <div class="panel rules" ref={top}>
+    <Field l="Regelwerk|System"><Select v={sys} on={ss} opts={opts} /></Field>
+    {gm && S.user.value.ai && <AskRules books={books} reading={books.some(b => busy.value[b.id] != null)} open={openBook} sys={sys} sysName={name} openRef={(k, n) => { ss(k); sq(n); setTimeout(() => find.current?.scrollIntoView({ block: 'start' }), 60) }} />}
+    <section ref={find}><h3>{t('Stichwort suchen|Search by keyword')}</h3><p class="hint">{books.some(b => b.chars > 0) ? t('Findet jede Stelle in deinen Regelbüchern und im Nachschlagewerk, in der alle Wörter vorkommen. Ohne KI.|Finds every passage in your books and the reference that contains all the words. Without AI.') : t('Durchsucht das eingebaute Nachschlagewerk{x}. Ohne KI.|Searches the built-in reference{x}. Without AI.', { x: vis.length ? t(', zum Beispiel nach „{n}“|, for example for “{n}”', { n: t(vis[0].n).split('/')[0] }) : '' })}</p>
+      <input type="search" aria-label={t('Stichwort suchen|Search by keyword')} placeholder={t('Ein oder zwei Stichwörter|One or two keywords')} value={q} onInput={e => sq(e.currentTarget.value)} />
+      {lq.length > 1 && <p class="hint" role="status">{hits || !books.length ? t('{n} Treffer im Nachschlagewerk|{n} hits in the reference', { n: ls.length }) + (hits ? t(', {n} in den Büchern|, {n} in the books', { n: hits.length }) : '') : t('Sucht …|Searching …')}</p>}
+      {gm && S.user.value.ai === 'ready' && lq.length > 2 && (/\?$|\s\S+\s/.test(lq) || (!ls.length && !hits?.length)) && <Btn i="WandSparkles" kind="sm" onClick={() => { askAi(q, { free: !books.some(b => b.chars > 0), sys }); sq(''); top.current?.scrollIntoView({ block: 'start' }) }}>{t('Diese Frage der KI stellen|Ask the AI this question')}</Btn>}</section>
+    {!!hits?.length && <section><h3>{t('In den Büchern|In the books')}</h3>{hits.slice(0, 25).map(h => { const b = S.get(h.book); return b && <button type="button" class="bhit" key={h.book + h.page} onClick={() => openBook(b, h.page, q.trim())}><b>{b.name}, {t('Seite {n}|page {n}', { n: h.page })}</b><small>{h.text}</small></button> })}</section>}
+    {lq && ref}
+    {(gm || !!books.length) && <section><div class="row"><h3>{t('Deine Regelbücher (PDF)|Your rulebooks (PDF)')}</h3><i class="sp" />{gm && <MenuBtn i="Plus" title="Regelwerk hinzufügen|Add rulebook"><MI i="Upload" onClick={async () => addBooks(await uploadFiles(await pickFiles('application/pdf'), 'Regelwerke'))}>{t('PDFs hochladen|Upload PDFs')}</MI><MI i="Images" onClick={async () => { const id = await pickImage(['pdf']), a = id && (assets.value || []).find(x => x.id === id); if (a) addBooks([a]) }}>{t('Aus der Bibliothek|From the library')}</MI>{S.user.value.admin && <MI i="FolderOpen" onClick={() => sg(true)}>{t('Aus dem Server-Ordner|From the server folder')}</MI>}</MenuBtn>}</div>
+      {uploads.value.map(u => <label class="upl" key={u.id}><span>{u.name}</span><progress value={u.p} /></label>)}
+      {!books.length && <p class="hint">{t('Noch keins geladen. Über das Plus holst du deine PDFs herein. Dann schlägt auch die KI darin nach. Sie bleiben auf deinem Server.|None yet. Add your PDFs with the plus. The AI then looks things up in them too. They stay on your server.')}</p>}
+      {books.map(b => <div class="li" key={b.id}><button type="button" class="lim" onClick={() => openBook(b)}><Ic n="BookMarked" s={20} /><span><b>{b.name}</b><small>{busy.value[b.id] != null ? t('Text wird gelesen: {n} %|Reading text: {n}%', { n: Math.round(busy.value[b.id] * 100) }) : b.pages ? t('{n} Seiten|{n} pages', { n: b.pages }) + (b.chars ? '' : t(', nur Bilder ohne lesbaren Text|, images without readable text')) : t('Noch nicht durchsuchbar|Not searchable yet')}</small></span></button>
+        {gm && <MenuBtn>{busy.value[b.id] == null && <MI i="ScanSearch" onClick={() => makeIndex(b.id, b.file)}>{b.pages ? t('Text neu einlesen|Read text again') : t('Durchsuchbar machen|Make searchable')}</MI>}<MI i="Pencil" onClick={async () => { const n = await ask({ title: 'Umbenennen|Rename', input: true, value: b.name }); if (n?.trim()) S.up(b.id, { name: n.trim() }) }}>{t('Umbenennen|Rename')}</MI><MI i={b.view?.includes('all') ? 'EyeOff' : 'Eye'} onClick={() => S.up(b.id, { view: b.view?.includes('all') ? [] : ['all'] })}>{b.view?.includes('all') ? t('Nicht mehr für alle|Stop sharing') : t('Für alle freigeben|Share with everyone')}</MI><MI i="Trash2" danger onClick={async () => (await confirmDel(t('„{n}“ verschwindet aus dieser Runde. Die Datei bleibt in deiner Bibliothek.|“{n}” is removed from this game. The file stays in your library.', { n: b.name }))) && S.del(b.id)}>{t('Aus der Runde entfernen|Remove from game')}</MI></MenuBtn>}</div>)}</section>}
+    {!lq && ref}
     {dlg && <FolderDialog onClose={() => sg(false)} />}
   </div>
 }

@@ -31,10 +31,10 @@ test('derived values of the new sheets', () => {
   assert.deepEqual([c('btm'), c('stun', 32), c('death', 20), c('hum_max'), c('run')], [2, 6, 6, 50, 18])
 })
 test('reference entries fit the sheets', () => {
-  for (const f of fs.readdirSync('client/src/ref')) {
+  for (const f of fs.readdirSync('shared/ref')) {
     const def = SYSTEMS[f.replace('.json', '')]; assert.ok(def, f)
     const keys = new Set(def.sections.flatMap(s => (s.fields || []).flatMap(x => [x.k, x.max, x.k + '_p']))), lists = Object.fromEntries(def.sections.filter(s => s.list).map(s => [s.list, s.cols.map(c => c.k)]))
-    for (const e of JSON.parse(fs.readFileSync('client/src/ref/' + f))) {
+    for (const e of JSON.parse(fs.readFileSync('shared/ref/' + f))) {
       for (const k of Object.keys({ ...e.a?.set, ...e.a?.npc })) if (k !== 'attacks') assert.ok(keys.has(k), `${f} ${e.n}: ${k}`)
       for (const [l, rows] of Object.entries(e.a?.rows || {})) for (const r of rows) for (const c of Object.keys(r)) assert.ok(lists[l]?.includes(c), `${f} ${e.n}: ${l}.${c}`)
     }
