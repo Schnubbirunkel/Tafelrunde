@@ -11,7 +11,7 @@ import { attr, systemOf, SYSTEMS } from '../../../shared/systems.js'
 import { systemOpts, barsOf } from '../sheet/Sheet.jsx'
 import { board, placeToken } from '../board/board.js'
 import { sendChat } from './Chat.jsx'
-import { act, fetchSound, addTrack, addMood, hear, Hear, Credit } from './SoundPick.jsx'
+import { newMood, hear, Hear, Credit } from './SoundPick.jsx'
 import { fmt } from '../audio.js'
 import { ytId } from '../../../shared/audio.js'
 
@@ -123,14 +123,9 @@ export function MoodAi({ onClose, onEdit }) {
     sb(false)
   }
   const set = (k, x) => { quiet(); plan.value = { ...p, slots: p.slots.map(s => (s.key === k ? { ...s, ...x } : s)) } }, full = p?.slots.filter(s => s.options.length) || []
-  const save = async (play) => {
-    quiet(); sb(true); const items = [], got = []
-    // sounds from the library are fetched first, so a failure leaves nothing half done
-    try { for (const s of full) got.push(await fetchSound(s.kind, s.options[s.at])) } catch (e) { S.fail(e); return sb(false) }
-    sb(false)
-    for (const [i, s] of full.entries()) { const o = got[i], id = addTrack(s.kind, { ...o, name: o.name.replace(/\|/g, '·') }); if (!items.some(i => i.id === id)) items.push({ id, vol: s.vol }) }
-    const id = addMood(p.name.trim() || t('Klangszene|Sound scene'), items); if (play) act('mood', id)
-    S.toast(play ? 'Klangszene gespeichert und gestartet|Sound scene saved and started' : 'Klangszene gespeichert|Sound scene saved'); plan.value = null; scene.value = ''
+  const save = (play) => {
+    quiet(); const id = newMood(p.name.trim() || t('Klangszene|Sound scene'), full.map(s => ({ kind: s.kind, x: s.options[s.at], vol: s.vol })), play)
+    S.toast(S.docs.get(id).wait ? 'Klangszene gespeichert, die Klänge werden geladen|Sound scene saved, the sounds are loading' : 'Klangszene gespeichert|Sound scene saved'); plan.value = null; scene.value = ''
     if (play) onClose(); else onEdit(id)
   }
   if (!ready()) return <Setup title="Klangszene mit KI|Sound scene with AI" what="Du beschreibst eine Szene, die KI sucht Musik, Ambience und Effekte dazu aus.|You describe a scene, the AI picks music, ambience and effects for it." onClose={onClose} />
@@ -138,13 +133,13 @@ export function MoodAi({ onClose, onEdit }) {
     <Field l="Was soll man hören?|What should be heard?"><textarea rows={2} autoFocus maxLength={1000} placeholder={t('Zum Beispiel: Tropfsteinhöhle, dunkle Musik, Wind im Hintergrund|For example: Dripstone cave, dark music, wind in the background')} value={scene.value} onInput={e => (scene.value = e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go() } }} /></Field>
     <div class="row end"><button class={`btn ${p ? '' : 'pri'}`} disabled={busy || scene.value.trim().length < 3}><Ic n="WandSparkles" s={16} /><span>{busy ? t('Wird zusammengestellt …|Putting it together …') : p ? t('Neuer Vorschlag|New suggestion') : t('Vorschlag holen|Get a suggestion')}</span></button></div></form>
     {p && <div class={`npc ${busy ? 'old' : ''}`}><Field l="Name|Name"><input type="text" maxLength={60} value={p.name} onInput={e => (plan.value = { ...p, name: e.currentTarget.value })} /></Field>
-      <p class="hint">{t('Die KI wählt nur nach Titeln. Hör kurz rein und tausche, was nicht passt. Das hörst nur du.|The AI only goes by titles. Have a quick listen and swap what does not fit. Only you hear this.')}</p>
+      <p class="hint">{t('Die KI wählt nur nach Titel und Beschreibung. Hör kurz rein und tausche, was nicht passt. Das hörst nur du.|The AI only goes by title and description. Have a quick listen and swap what does not fit. Only you hear this.')}</p>
       {Object.entries(KIND).map(([k, [ic, l]]) => { const ls = p.slots.filter(s => s.kind === k); return !!ls.length && <section class="moods" key={k}><h3><Ic n={ic} /> {t(l)}</h3>{ls.map(s => { const o = s.options[s.at], yt = o && ytId(o.src); return <div class="aislot" key={s.key}><b>{s.label}</b>
         {o ? <><div class="row">{yt ? <IBtn i={tube === yt ? 'Square' : 'Headphones'} title="Nur für mich anhören|Preview for me only" on={tube === yt} onClick={() => { hear(null); st(tube === yt ? '' : yt) }} /> : <span onClick={() => st('')}><Hear s={o.hear || o.src} /></span>}
-          <Select v={s.at} on={i => set(s.key, { at: +i })} aria-label={t('Klang für {n}|Sound for {n}', { n: s.label })} opts={s.options.map((x, i) => [i, x.name.replace(/\|/g, '·')])} />
+          <Select v={s.at} on={i => set(s.key, { at: +i })} aria-label={t('Klang für {n}|Sound for {n}', { n: s.label })} opts={s.options.map((x, i) => [i, x.name.replace(/\|/g, '·') + (ytId(x.src) ? ' (YouTube)' : '')])} />
           {s.options.length > 1 && <IBtn i="RefreshCw" title="Nächster Treffer|Next hit" onClick={() => set(s.key, { at: (s.at + 1) % s.options.length })} />}
           <input type="range" min="0" max="1" step="0.01" value={s.vol} aria-label={t('Lautstärke in dieser Szene|Volume in this scene')} title={t('Lautstärke in dieser Szene|Volume in this scene')} onChange={e => (plan.value = { ...p, slots: p.slots.map(x => (x.key === s.key ? { ...x, vol: +e.currentTarget.value } : x)) })} />
-          <IBtn i="X" title="Weglassen|Leave out" onClick={() => { quiet(); plan.value = { ...p, slots: p.slots.filter(x => x.key !== s.key) } }} /></div><small>{o.dur ? fmt(o.dur) + ' ' : ''}<Credit c={o.credit} /></small>
+          <IBtn i="X" title="Weglassen|Leave out" onClick={() => { quiet(); plan.value = { ...p, slots: p.slots.filter(x => x.key !== s.key) } }} /></div><small>{o.dur ? fmt(o.dur) + ' ' : ''}<Credit c={o.credit} />{o.info && ' · ' + o.info}</small>
           {yt && tube === yt && <iframe src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1`} title={o.name} allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" />}</>
           : <p class="hint">{t('Dazu wurde nichts gefunden. Nach dem Speichern kannst du selbst etwas ergänzen.|Nothing was found for this. You can add something yourself after saving.')}</p>}</div> })}</section> })}
       {p.errors.map(e => <p class="err" key={e}>{t(e)}</p>)}

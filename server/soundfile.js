@@ -1,5 +1,6 @@
 // Turns a studio WAV into something a table can load quickly: even loudness,
 // a seam that cannot be heard for ambience, and MP3 instead of 20 MB of samples.
+import { availableParallelism } from 'node:os'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { Mp3Encoder } from '@breezystack/lamejs'
 
@@ -36,6 +37,9 @@ export function convert(buf, { gain = 0, loop } = {}) {
   for (let i = 0; i < pcm[0].length; i += N) out.push(Buffer.from(enc.encodeBuffer(...pcm.map(x => x.subarray(i, i + N)))))
   out.push(Buffer.from(enc.flush())); return { data: Buffer.concat(out), dur, tail, ext: 'mp3' }
 }
-/** The same in a thread of its own: a long file takes seconds, and the tables must not wait for it. */
-export const convertAside = (buf, opt) => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { soundfile: true, buf, opt } }); w.once('message', r => ok(r && { ...r, data: Buffer.from(r.data) })); w.once('error', no); w.once('exit', c => c && no(new Error('soundfile ' + c))) })
+const THREADS = Math.max(1, availableParallelism() - 1), ROOM = 120 * 1048576, queue = []; let jobs = 0, held = 0
+const next = () => { while (queue.length && (!jobs || (jobs < THREADS && held + queue[0].buf.length <= ROOM))) { const { buf, opt, ok, no } = queue.shift(); jobs++; held += buf.length; aside(buf, opt).then(ok, no).finally(() => { jobs--; held -= buf.length; next() }) } }
+/** The same in a thread of its own: a long file takes seconds, and the tables must not wait for it. Several run at once, limited by processor and memory. */
+export const convertAside = (buf, opt) => new Promise((ok, no) => { queue.push({ buf, opt, ok, no }); next() })
+const aside = (buf, opt) => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { soundfile: true, buf, opt } }); w.once('message', r => ok(r && { ...r, data: Buffer.from(r.data) })); w.once('error', no); w.once('exit', c => c && no(new Error('soundfile ' + c))) })
 if (!isMainThread && workerData?.soundfile) parentPort.postMessage(convert(Buffer.from(workerData.buf), workerData.opt))

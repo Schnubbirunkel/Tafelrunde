@@ -14,12 +14,49 @@ export const canPlay = () => S.isGm() || S.game.value.playersAudio
 export const tracks = (kind) => S.list('track').filter(d => kindOf(d) === kind).sort(S.cmp)
 /** Put a sound on the table and return its id. A sound that is already there is not added twice. */
 export function addTrack(kind, x) {
-  const have = tracks(kind); return have.find(d => d.src === x.src)?.id || S.add({ type: 'track', kind, vol: kind === 'amb' ? 0.5 : 0.7, loop: kind !== 'sfx', list: '', sort: have.length ? have.at(-1).sort + 1 || have.length : 0, play: { on: false }, name: x.name, src: x.src, dur: x.dur || undefined, credit: x.credit, seam: x.seam })
+  const have = tracks(kind); return have.find(d => d.src === x.src)?.id || S.add({ type: 'track', kind, vol: x.vol ?? (kind === 'amb' ? 0.5 : 0.7), loop: kind !== 'sfx', list: '', sort: have.length ? have.at(-1).sort + 1 || have.length : 0, play: { on: false }, name: x.name, src: x.src, dur: x.dur || undefined, credit: x.credit, seam: x.seam })
 }
 /** Hits from the library are only pointers; this makes the server fetch the file. Everything else passes through. */
 export const fetchSound = async (kind, x) => (/^sz:/.test(x.src) ? { ...x, ...(await api('/sounds/import', 'POST', { id: x.src.slice(3), kind, game: S.game.value.id })), hear: undefined } : x)
 /** A prepared scene from tracks that are already on the table: [{ id, vol }]. */
-export const addMood = (name, items) => S.add({ type: 'mood', name, items, sort: S.list('mood').length })
+export const addMood = (name, items, wait) => S.add({ type: 'mood', name, items, ...(wait?.length && { wait }), sort: S.list('mood').length })
+
+/* Sounds from the library take a while to arrive. The scene is saved at once and lists in `wait` what is still missing:
+   { src, name, kind, vol, dur, credit }. That survives a reload, and whatever failed can be tried again. */
+/** `<mood> <src>` -> true while loading, or what went wrong. */
+export const loading = signal({})
+const mark = (k, v) => { const { [k]: _, ...o } = loading.value; loading.value = v ? { ...o, [k]: v } : o }
+export const waiting = (m) => (m.wait || []).map(w => ({ ...w, state: loading.value[m.id + ' ' + w.src] }))
+/** Save a scene from sounds that may still have to be loaded: [{ kind, x, vol }]. Returns its id at once. */
+export function newMood(name, sounds, play) {
+  const items = [], wait = []
+  for (const { kind, x, vol } of sounds) {
+    const nm = x.name.replace(/\|/g, '·'), lib = /^sz:/.test(x.src), have = lib && tracks(kind).find(d => d.credit?.url && d.credit.url === x.credit?.url)?.id
+    if (lib && !have) { if (!wait.some(w => w.src === x.src)) wait.push({ src: x.src, name: nm, kind, vol, dur: x.dur, credit: x.credit }) } else { const id = have || addTrack(kind, { ...x, name: nm, vol }); if (!items.some(i => i.id === id)) items.push({ id, vol }) }
+  }
+  const id = addMood(name, items, wait); loadMood(id, play); return id
+}
+/** Fetch what a scene is still waiting for, several at once. `play`: start it with the first layer, the others join in. */
+export async function loadMood(id, play) {
+  const game = S.game.value.id, here = () => S.game.value?.id === game && S.docs.get(id), key = (w) => id + ' ' + w.src
+  const todo = (S.docs.get(id).wait || []).filter(w => loading.value[key(w)] !== true).sort((a, b) => (b.kind === 'music') - (a.kind === 'music')), told = new Set()
+  let since = 0; const start = () => { since = Date.now(); act('mood', id) }
+  if (play && S.docs.get(id).items.some(i => kindOf(S.docs.get(i.id) || {}) !== 'sfx')) start()
+  todo.forEach(w => mark(key(w), true))
+  const one = async () => {
+    for (let w; (w = todo.shift());) {
+      if (!here()) { mark(key(w)); continue }
+      try {
+        const x = await fetchSound(w.kind, w), m = here(); mark(key(w)); if (!m?.wait?.some(y => y.src === w.src)) continue // left the table or taken out meanwhile
+        const tr = addTrack(w.kind, x), wait = m.wait.filter(y => y.src !== w.src)
+        S.up(id, { items: [...m.items.filter(i => i.id !== tr), { id: tr, vol: w.vol }], wait: wait.length ? wait : null })
+        if (w.kind === 'sfx') continue
+        if (play && !since) start(); else if (S.game.value.mood === id || Date.now() - since < 1500) act('play', tr, { solo: true })
+      } catch (e) { mark(key(w), here() ? e.message : ''); if (here() && !told.has(e.message)) { told.add(e.message); S.fail(e) } }
+    }
+  }
+  await Promise.all([one(), one(), one(), one()])
+}
 
 const hearing = signal(null) // preview, only for this person
 let pre

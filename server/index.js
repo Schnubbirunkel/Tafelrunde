@@ -294,7 +294,7 @@ api.post('/games/:id/ai/sound', auth, W((q) => {
   const { rm, text, lang } = aiGm(q), seen = new Set()
   // sounds already on the table first, then the GM's other audio files
   const mine = [...[...rm.docs.values()].filter(d => d.type === 'track' && !/^\/sounds\//.test(d.src || '')).map(d => ({ name: d.name, src: d.src, dur: d.dur, credit: d.credit })),
-    ...all("SELECT id,name,meta FROM assets WHERE user_id=? AND kind='audio' AND ready=1 ORDER BY created DESC", q.user.id).map(a => ({ name: a.name.replace(/\.\w+$/, ''), src: a.id, dur: JSON.parse(a.meta).dur }))].filter(x => x.src && !seen.has(x.src) && seen.add(x.src))
+    ...all("SELECT id,name,meta FROM assets WHERE user_id=? AND kind='audio' AND ready=1 ORDER BY created DESC", q.user.id).map(a => ({ name: a.name.replace(/\.\w+$/, ''), src: a.id, ...(({ dur, credit }) => ({ dur, credit }))(JSON.parse(a.meta)) }))].filter(x => x.src && !seen.has(x.src) && seen.add(x.src))
   return makeSoundscape({ text, lang, mine })
 }))
 /* sounds: Soundza, YouTube, bundled selection */
