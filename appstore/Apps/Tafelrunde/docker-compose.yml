@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New: redone 3D dice with 18 looks, one made for each game system. Numbers always stay inside their face."
-    de_DE: "Neu: überarbeitete 3D-Würfel mit 18 Aussehen, eines passend zu jedem Regelwerk. Die Zahlen bleiben immer in ihrer Fläche."
+    en_US: "Stopped sounds stay in the sound menu and can be started again with one click."
+    de_DE: "Gestoppte Klänge bleiben im Klang-Menü stehen und lassen sich mit einem Klick wieder starten."

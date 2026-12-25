@@ -413,7 +413,7 @@ class Room {
     if (o.a === 'play') {
       if (kindOf(d) === 'sfx') return this.cast({ t: 'sfx', src: d.src, vol: d.vol ?? 0.8 })
       if (o.solo && kindOf(d) === 'music') for (const x of this.tracks('music')) if (x.id !== d.id && x.play?.on) this.stopTrack(x)
-      this.playTrack(d.id, +o.pos || 0, { q: o.pos != null && d.play?.q })
+      this.playTrack(d.id, +o.pos || 0, { q: (o.pos != null && d.play?.q) || (o.solo && ((ls) => ls.length > 1 && ls.some(([x]) => x.id === d.id))(this.moodTracks(this.docs.get(this.data.mood), 'music'))) })
     } else if (o.a === 'pause') { this.disarm(d.id); this.put({ ...d, play: { on: false, q: d.play?.q, pos: d.play?.on ? ((d.play.pos || 0) + (Date.now() - d.play.at) / 1000) % (d.dur || 1e9) : d.play?.pos || 0 } }) }
     else if (o.a === 'stop') this.stopTrack(d)
   }

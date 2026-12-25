@@ -51,6 +51,7 @@ test('a mood starts its sounds together and queues its music', () => {
   assert.ok(on(m1) && !on(m2) && on(a1) && !on(a2) && !on(old)); assert.equal(rm.docs.get(m1).vol, 0.2); assert.equal(rm.docs.get(a1).play.at, at); assert.equal(rm.data.mood, mood)
   assert.ok(!loops(rm.docs.get(m1))); assert.ok(rm.timers.has(m1))
   rm.trackEnd(m1); assert.ok(!on(m1) && on(m2)); rm.trackEnd(m2); assert.ok(on(m1) && on(a1))
+  op('stop', m1); op('play', m1, { pos: 0, solo: true }); rm.trackEnd(m1); assert.ok(on(m2), 'stopped and started again, the scene goes on')
   op('stopAll'); assert.ok(!on(m1) && !on(a1)); assert.equal(rm.data.mood, null)
   assert.equal(rm.view(rm.docs.get(mood), { uid: 'p' }), null); assert.equal(kindOf({}), 'music'); end()
 })
