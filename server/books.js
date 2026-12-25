@@ -23,8 +23,12 @@ const cache = new Map() // the most recently searched books stay in memory
 export function saveText(id, pages) {
   const clean = pages.slice(0, 5000).map(p => tidy(String(p ?? '')).slice(0, 30000))
   fs.writeFileSync(assetPath(id) + '.x', JSON.stringify(clean)); cache.delete(id)
-  return { pages: clean.length, chars: clean.reduce((a, p) => a + p.length, 0) }
+  return info(clean)
 }
+/** Scans have next to no text; they count as not searchable (chars 0). */
+const info = (pages) => { const chars = pages.reduce((a, p) => a + p.length, 0); return { pages: pages.length, chars: chars < pages.length * 20 ? 0 : chars } }
+/** Pages and characters of a text that was read out before, else null. */
+export const textInfo = async (id) => { const x = await text(id); return x && info(x.pages) }
 /** Join words split at line ends, drop soft hyphens and line breaks. */
 export const tidy = (s) => s.normalize('NFKC').replace(/\u00ad\s*/g, '').replace(/(\p{L})-\s*\n\s*(\p{Ll})/gu, '$1$2').replace(/\s+/g, ' ').trim()
 

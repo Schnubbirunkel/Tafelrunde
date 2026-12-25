@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { lazy, Suspense } from 'preact/compat'
-import { signal } from '@preact/signals'
 import { t } from '../i18n.js'
 import * as S from '../store.js'
 import { api } from '../api.js'
 import { SYSTEMS, attr, systemOf } from '../../../shared/systems.js'
-import { Win, Ic, IBtn, Btn, Dialog, Empty, MenuBtn, MI, Perm, Select, Text, Field, ask, confirmDel, closeWin, pickFiles, pickImage, uploadFiles, uploads, assets, loadAssets } from '../ui.jsx'
+import { Win, Ic, IBtn, Btn, Dialog, MenuBtn, MI, Perm, Select, Text, Field, ask, confirmDel, closeWin, pickFiles, pickImage, uploadFiles, uploads, assets } from '../ui.jsx'
 import { sendChat } from './Chat.jsx'
 import { AskRules, askAi } from './Ai.jsx'
+import { LibraryDialog, FolderDialog, busy, readBook, offerBook } from '../Library.jsx'
 const Book = lazy(() => import('../sheet/Book.jsx'))
 
 /* ------------------------------------------------------------ reference */
@@ -46,29 +46,10 @@ function Entry({ e, sys }) {
 }
 
 /* ------------------------------------------------------------ rulebooks */
-const busy = signal({}) // book id -> share of pages read
-const running = new Set()
-async function makeIndex(id, file) {
-  if (running.has(id)) return; running.add(id)
-  try {
-    const { indexBook } = await import('../sheet/Book.jsx'), r = await indexBook(file, p => (busy.value = { ...busy.value, [id]: p }))
-    S.up(id, { pages: r.pages, chars: r.chars < r.pages * 20 ? 0 : r.chars })
-    if (r.chars < r.pages * 20) S.toast('Das Buch besteht nur aus Bildern. Es lässt sich lesen, aber nicht durchsuchen|This book only contains images. It can be read but not searched')
-  } catch (e) { console.error(e); S.toast('Der Text des Buchs lässt sich nicht auslesen|The text of this book cannot be read', 'bad') }
-  running.delete(id); const { [id]: _, ...rest } = busy.value; busy.value = rest
-}
+const makeIndex = async (id, file) => { const r = await readBook(file); if (r) S.up(id, { pages: r.pages, chars: r.chars }) }
 const addBooks = async (as) => { for (const a of as) { const id = S.add({ type: 'book', name: a.name.replace(/\.pdf$/i, '').replace(/_/g, ' '), file: a.id, view: [], owner: S.me.value.id }); await makeIndex(id, a.id) } }
+const addShared = (ls) => { for (const b of ls) S.add({ type: 'book', name: b.name, file: b.id, pages: b.pages, chars: b.chars, lib: true, view: [], owner: S.me.value.id }) }
 const openBook = (b, page, q) => S.emit('open', { type: 'book', id: b.id, page, q, at: Date.now() })
-
-function FolderDialog({ onClose }) {
-  const [ls, sl] = useState(null), [on, so] = useState([]), [wait, sw] = useState(false)
-  useEffect(() => { api('/bookfolder').then(sl, e => { S.fail(e); onClose() }) }, [])
-  const go = async () => { sw(true); const done = []; for (const path of on) try { done.push(await api('/bookfolder', 'POST', { path, game: S.game.value.id })) } catch (e) { S.fail(e) } loadAssets(); onClose(); addBooks(done) }
-  return <Dialog title="Aus dem Server-Ordner|From the server folder" onClose={onClose}><p class="hint">{t('Lege PDFs in den Ordner „regelwerke“ im Datenordner von Tafelrunde, unter ZimaOS: /DATA/AppData/tafelrunde/data/regelwerke|Put PDFs into the “regelwerke” folder inside Tafelrunde’s data folder, on ZimaOS: /DATA/AppData/tafelrunde/data/regelwerke')}</p>
-    {ls && !ls.length && <Empty i="FolderOpen">{t('Der Ordner ist noch leer.|The folder is still empty.')}</Empty>}
-    {ls?.map(f => <label class="chk" key={f.path}><input type="checkbox" checked={on.includes(f.path)} onChange={() => so(on.includes(f.path) ? on.filter(x => x !== f.path) : [...on, f.path])} /><span>{f.path}<small>{(f.size / 1048576).toFixed(0)} MB</small></span></label>)}
-    <div class="row end"><Btn onClick={onClose}>{t('Abbrechen|Cancel')}</Btn><Btn kind="pri" disabled={!on.length || wait} onClick={go}>{wait ? t('Wird übernommen …|Adding …') : t('Übernehmen|Add')}</Btn></div></Dialog>
-}
 
 export function RulesPanel() {
   const gm = S.isGm(), g = S.game.value, refs = Object.keys(REF), [q, sq] = useState(''), [sys, ss] = useState(g.system), [data, sd] = useState([]), [cat, sc] = useState(''), [hits, sh] = useState(null), [dlg, sg] = useState(false), [max, sm] = useState(60), top = useRef(), find = useRef()
@@ -85,20 +66,20 @@ export function RulesPanel() {
       {!ls.length && <p class="hint">{lq ? t('Kein Eintrag passt dazu.|No entry matches.') : !!cats.length && t('Tippe ein Thema an oder suche oben.|Pick a topic or search above.')}</p>}</section>
   return <div class="panel rules" ref={top}>
     <Field l="Regelwerk|System"><Select v={sys} on={ss} opts={opts} /></Field>
-    {gm && S.user.value.ai && <AskRules books={books} reading={books.some(b => busy.value[b.id] != null)} open={openBook} sys={sys} sysName={name} openRef={(k, n) => { ss(k); sq(n); setTimeout(() => find.current?.scrollIntoView({ block: 'start' }), 60) }} />}
+    {gm && S.user.value.ai && <AskRules books={books} reading={books.some(b => busy.value[b.file] != null)} open={openBook} sys={sys} sysName={name} openRef={(k, n) => { ss(k); sq(n); setTimeout(() => find.current?.scrollIntoView({ block: 'start' }), 60) }} />}
     <section ref={find}><h3>{t('Stichwort suchen|Search by keyword')}</h3><p class="hint">{books.some(b => b.chars > 0) ? t('Findet jede Stelle in deinen Regelbüchern und im Nachschlagewerk, in der alle Wörter vorkommen. Ohne KI.|Finds every passage in your books and the reference that contains all the words. Without AI.') : t('Durchsucht das eingebaute Nachschlagewerk{x}. Ohne KI.|Searches the built-in reference{x}. Without AI.', { x: vis.length ? t(', zum Beispiel nach „{n}“|, for example for “{n}”', { n: t(vis[0].n).split('/')[0] }) : '' })}</p>
       <input type="search" aria-label={t('Stichwort suchen|Search by keyword')} placeholder={t('Ein oder zwei Stichwörter|One or two keywords')} value={q} onInput={e => sq(e.currentTarget.value)} />
       {lq.length > 1 && <p class="hint" role="status">{hits || !books.length ? t('{n} Treffer im Nachschlagewerk|{n} hits in the reference', { n: ls.length }) + (hits ? t(', {n} in den Büchern|, {n} in the books', { n: hits.length }) : '') : t('Sucht …|Searching …')}</p>}
       {gm && S.user.value.ai === 'ready' && lq.length > 2 && (/\?$|\s\S+\s/.test(lq) || (!ls.length && !hits?.length)) && <Btn i="WandSparkles" kind="sm" onClick={() => { askAi(q, { free: !books.some(b => b.chars > 0), sys }); sq(''); top.current?.scrollIntoView({ block: 'start' }) }}>{t('Diese Frage der KI stellen|Ask the AI this question')}</Btn>}</section>
     {!!hits?.length && <section><h3>{t('In den Büchern|In the books')}</h3>{hits.slice(0, 25).map(h => { const b = S.get(h.book); return b && <button type="button" class="bhit" key={h.book + h.page} onClick={() => openBook(b, h.page, q.trim())}><b>{b.name}, {t('Seite {n}|page {n}', { n: h.page })}</b><small>{h.text}</small></button> })}</section>}
     {lq && ref}
-    {(gm || !!books.length) && <section><div class="row"><h3>{t('Deine Regelbücher (PDF)|Your rulebooks (PDF)')}</h3><i class="sp" />{gm && <MenuBtn i="Plus" title="Regelwerk hinzufügen|Add rulebook"><MI i="Upload" onClick={async () => addBooks(await uploadFiles(await pickFiles('application/pdf'), 'Regelwerke'))}>{t('PDFs hochladen|Upload PDFs')}</MI><MI i="Images" onClick={async () => { const id = await pickImage(['pdf']), a = id && (assets.value || []).find(x => x.id === id); if (a) addBooks([a]) }}>{t('Aus der Bibliothek|From the library')}</MI>{S.user.value.admin && <MI i="FolderOpen" onClick={() => sg(true)}>{t('Aus dem Server-Ordner|From the server folder')}</MI>}</MenuBtn>}</div>
+    {(gm || !!books.length) && <section><div class="row"><h3>{t('Deine Regelbücher (PDF)|Your rulebooks (PDF)')}</h3><i class="sp" />{gm && <MenuBtn i="Plus" title="Regelwerk hinzufügen|Add rulebook">{!S.user.value.guest && <MI i="LibraryBig" onClick={() => sg('lib')}>{t('Aus den gemeinsamen Regelwerken|From the shared rulebooks')}</MI>}<MI i="Upload" onClick={async () => addBooks(await uploadFiles(await pickFiles('application/pdf'), 'Regelwerke'))}>{t('PDFs hochladen|Upload PDFs')}</MI><MI i="Images" onClick={async () => { const id = await pickImage(['pdf']), a = id && (assets.value || []).find(x => x.id === id); if (a) addBooks([a]) }}>{t('Aus der Datei-Bibliothek|From the file library')}</MI>{S.user.value.admin && <MI i="FolderOpen" onClick={() => sg('folder')}>{t('Aus dem Server-Ordner|From the server folder')}</MI>}</MenuBtn>}</div>
       {uploads.value.map(u => <label class="upl" key={u.id}><span>{u.name}</span><progress value={u.p} /></label>)}
-      {!books.length && <p class="hint">{t('Noch keins geladen. Über das Plus holst du deine PDFs herein. Dann schlägt auch die KI darin nach. Sie bleiben auf deinem Server.|None yet. Add your PDFs with the plus. The AI then looks things up in them too. They stay on your server.')}</p>}
-      {books.map(b => <div class="li" key={b.id}><button type="button" class="lim" onClick={() => openBook(b)}><Ic n="BookMarked" s={20} /><span><b>{b.name}</b><small>{busy.value[b.id] != null ? t('Text wird gelesen: {n} %|Reading text: {n}%', { n: Math.round(busy.value[b.id] * 100) }) : b.pages ? t('{n} Seiten|{n} pages', { n: b.pages }) + (b.chars ? '' : t(', nur Bilder ohne lesbaren Text|, images without readable text')) : t('Noch nicht durchsuchbar|Not searchable yet')}</small></span></button>
-        {gm && <MenuBtn>{busy.value[b.id] == null && <MI i="ScanSearch" onClick={() => makeIndex(b.id, b.file)}>{b.pages ? t('Text neu einlesen|Read text again') : t('Durchsuchbar machen|Make searchable')}</MI>}<MI i="Pencil" onClick={async () => { const n = await ask({ title: 'Umbenennen|Rename', input: true, value: b.name }); if (n?.trim()) S.up(b.id, { name: n.trim() }) }}>{t('Umbenennen|Rename')}</MI><MI i={b.view?.includes('all') ? 'EyeOff' : 'Eye'} onClick={() => S.up(b.id, { view: b.view?.includes('all') ? [] : ['all'] })}>{b.view?.includes('all') ? t('Nicht mehr für alle|Stop sharing') : t('Für alle freigeben|Share with everyone')}</MI><MI i="Trash2" danger onClick={async () => (await confirmDel(t('„{n}“ verschwindet aus dieser Runde. Die Datei bleibt in deiner Bibliothek.|“{n}” is removed from this game. The file stays in your library.', { n: b.name }))) && S.del(b.id)}>{t('Aus der Runde entfernen|Remove from game')}</MI></MenuBtn>}</div>)}</section>}
+      {!books.length && <p class="hint">{t('Noch keins geladen. Über das Plus holst du eigene PDFs oder gemeinsame Regelwerke dieses Servers herein. Dann schlägt auch die KI darin nach. Sie bleiben auf deinem Server.|None yet. With the plus you add your own PDFs or this server’s shared rulebooks. The AI then looks things up in them too. They stay on your server.')}</p>}
+      {books.map(b => <div class="li" key={b.id}><button type="button" class="lim" onClick={() => openBook(b)}><Ic n="BookMarked" s={20} /><span><b>{b.name}</b><small>{busy.value[b.file] != null ? t('Text wird gelesen: {n} %|Reading text: {n}%', { n: Math.round(busy.value[b.file] * 100) }) : b.pages ? t('{n} Seiten|{n} pages', { n: b.pages }) + (b.chars ? '' : t(', nur Bilder ohne lesbaren Text|, images without readable text')) : t('Noch nicht durchsuchbar|Not searchable yet')}</small></span></button>
+        {gm && <MenuBtn>{busy.value[b.file] == null && (!b.lib || S.user.value.admin) && <MI i="ScanSearch" onClick={() => makeIndex(b.id, b.file)}>{b.pages ? t('Text neu einlesen|Read text again') : t('Durchsuchbar machen|Make searchable')}</MI>}<MI i="Pencil" onClick={async () => { const n = await ask({ title: 'Umbenennen|Rename', input: true, value: b.name }); if (n?.trim()) S.up(b.id, { name: n.trim() }) }}>{t('Umbenennen|Rename')}</MI><MI i={b.view?.includes('all') ? 'EyeOff' : 'Eye'} onClick={() => S.up(b.id, { view: b.view?.includes('all') ? [] : ['all'] })}>{b.view?.includes('all') ? t('Nicht mehr für alle|Stop sharing') : t('Für alle freigeben|Share with everyone')}</MI>{S.user.value.admin && !b.lib && <MI i="LibraryBig" onClick={async () => { if (await offerBook(b.file, b.name)) S.up(b.id, { lib: true }) }}>{t('Allen Spielleitungen anbieten|Offer to all GMs')}</MI>}<MI i="Trash2" danger onClick={async () => (await confirmDel(b.lib ? t('„{n}“ verschwindet aus dieser Runde. Bei den gemeinsamen Regelwerken bleibt es.|“{n}” is removed from this game. It stays with the shared rulebooks.', { n: b.name }) : t('„{n}“ verschwindet aus dieser Runde. Die Datei bleibt in deiner Bibliothek.|“{n}” is removed from this game. The file stays in your library.', { n: b.name }))) && S.del(b.id)}>{t('Aus der Runde entfernen|Remove from game')}</MI></MenuBtn>}</div>)}</section>}
     {!lq && ref}
-    {dlg && <FolderDialog onClose={() => sg(false)} />}
+    {dlg === 'folder' && <FolderDialog onClose={() => sg(false)} onDone={addBooks} />}{dlg === 'lib' && <LibraryDialog have={books.map(b => b.file)} onAdd={addShared} onClose={() => sg(false)} />}
   </div>
 }
 

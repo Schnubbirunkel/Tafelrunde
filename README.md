@@ -48,7 +48,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Tokens:** three bars linked to the sheet, 28 conditions, auras, light, elevation, over 60 built-in tokens
 - **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls; build your own dice as buttons, such as d66 with fixed tens and ones, pools or custom symbols. `/help` lists all commands
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
-- **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
+- **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. The server admin can offer books to all GMs. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
 - **AI helper (optional):** ask rules questions in plain language and get a short answer: from your own rulebooks with book and page if you uploaded them, otherwise from the built-in reference and the AI's general knowledge, marked as such; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret; describe a scene and get a suggested sound scene to preview, swap and save. GM only
 - **Music and sounds:** background music (YouTube, your MP3s), looping ambience and effects at the press of a button, all independent and at the same time; sound scenes bundle everything for a location and start with one click; 78 free sounds included, more from Freesound; playlists, in sync for everyone
 - **More:** handouts, initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
@@ -68,6 +68,8 @@ Database and uploads live in the volume `tafelrunde-data`. For a full backup, st
 ## Adding rulebooks
 
 Tafelrunde ships no rulebooks. Upload your own PDFs with the plus in the “Rulebooks” tab, or copy them to the `regelwerke` folder inside the data folder (ZimaOS: `/DATA/AppData/tafelrunde/data/regelwerke`) and pick them there, which only the server admin can do. Scanned books without a text layer can be read but not searched. Books stay on your server and are left out of a game's ZIP backup.
+
+**Add once, use in every game:** under “Server”, “Shared rulebooks”, the admin places PDFs by upload or from the server folder. Anyone with an account of their own can then add them to their games with the plus, without a copy or another upload. Only admins can add, rename or take out shared books. Games that already have a book keep it.
 
 ## Turning on the AI helper
 

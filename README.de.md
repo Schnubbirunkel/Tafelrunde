@@ -61,7 +61,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **Charakterbögen:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 und ein freier Bogen. Eigene Bögen als PDF oder Bild hochladen, PDF-Formularfelder direkt ausfüllen und ausgefüllt herunterladen. Baukasten für ganz eigene Bögen mit Formeln und Würfen.
 
-**Regelwerke:** Eigene Regelwerke als PDF laden, im Browser lesen und alle zusammen im Volltext durchsuchen. Spielende sehen ein Buch erst, wenn die Spielleitung es freigibt. Dazu ein Nachschlagewerk in eigenen Worten für alle sechs Systeme: Zauber, Waffen, Berufe, Gegner und Tabellen. Einträge lassen sich auf den Bogen übernehmen, in den Chat stellen oder als Gegner anlegen.
+**Regelwerke:** Eigene Regelwerke als PDF laden, im Browser lesen und alle zusammen im Volltext durchsuchen. Spielende sehen ein Buch erst, wenn die Spielleitung es freigibt. Wer den Server verwaltet, kann Bücher für alle Spielleitungen hinterlegen. Dazu ein Nachschlagewerk in eigenen Worten für alle sechs Systeme: Zauber, Waffen, Berufe, Gegner und Tabellen. Einträge lassen sich auf den Bogen übernehmen, in den Chat stellen oder als Gegner anlegen.
 
 **KI-Hilfe (freiwillig):** Regelfragen in normaler Sprache stellen und eine kurze Antwort bekommen: mit eigenem Regelbuch als PDF daraus, mit Buch und Seite zum Anklicken, sonst aus dem eingebauten Nachschlagewerk und dem Allgemeinwissen der KI, als solches gekennzeichnet. NSCs aus einem Satz entwerfen, mit Werten für das Regelsystem, Marotte, Ziel und Geheimnis. Eine Szene beschreiben („Tropfsteinhöhle, dunkle Musik, Wind“) und einen Vorschlag für die Klangszene bekommen, zum Reinhören, Tauschen und Speichern. Nur für die Spielleitung.
 
@@ -85,10 +85,15 @@ Aktualisieren: neuen Stand holen, dann `docker compose pull && docker compose up
 
 ## Regelwerke einspielen
 
-Tafelrunde liefert keine Regelbücher mit. Deine eigenen PDFs kommen auf einem von zwei Wegen in die Runde:
+Tafelrunde liefert keine Regelbücher mit. Deine eigenen PDFs kommen auf diesen Wegen in die Runde:
 
-- im Reiter „Regelwerke“ über das Plus hochladen, oder
+- im Reiter „Regelwerke“ über das Plus hochladen,
+- aus den gemeinsamen Regelwerken des Servers übernehmen (siehe unten), oder
 - in den Ordner `regelwerke` im Datenordner kopieren (ZimaOS: `/DATA/AppData/tafelrunde/data/regelwerke`) und dort über das Plus auswählen. Das kann nur, wer den Server verwaltet.
+
+**Einmal hinterlegen, in allen Runden nutzen:** Unter „Server“, „Gemeinsame Regelwerke“ legt die Verwaltung PDFs ab, als Upload oder aus dem Server-Ordner. Jede Person mit eigenem Konto kann sie dann über das Plus in ihre Runden holen, ohne Kopie und ohne erneutes Hochladen. Nur die Verwaltung kann Bücher dort ablegen, umbenennen oder herausnehmen. Runden, die ein Buch schon haben, behalten es auch danach.
+
+![Gemeinsame Regelwerke](docs/gemeinsame-regelwerke.png)
 
 Beim Hinzufügen liest der Browser den Text für die Suche aus. Eingescannte Bücher ohne Textebene lassen sich lesen, aber nicht durchsuchen. Die Bücher bleiben auf deinem Server und fehlen deshalb in der ZIP-Sicherung einer Runde.
 

@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Fixed: several sounds play at the same time, also in browsers with strict sound rules such as Safari. “Turn on sound” starts everything. Music can be mixed in with one button."
-    de_DE: "Behoben: Mehrere Klänge laufen gleichzeitig, auch in Browsern mit strengen Ton-Regeln wie Safari. „Ton einschalten“ startet alles. Musik lässt sich per Knopf dazumischen."
+    en_US: "Shared rulebooks: the admin places PDFs once under “Server”, all GMs can add them to their games."
+    de_DE: "Gemeinsame Regelwerke: Die Verwaltung legt PDFs einmal unter „Server“ ab, alle Spielleitungen können sie in ihre Runden holen."

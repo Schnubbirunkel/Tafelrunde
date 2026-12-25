@@ -15,6 +15,7 @@ import { REFS, findEntries } from './reference.js'
 import { aiState, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
 import { makeSoundscape } from './soundscape.js'
+import { inLibrary, listLibrary, addToLibrary, setText, renameBook, removeBook, handOver } from './library.js'
 import { delAsset, listFiles, cleanUp } from './storage.js'
 import { systemOf, SYSTEMS } from '../shared/systems.js'
 
@@ -224,11 +225,23 @@ api.post('/assets/:id/finish', auth, W((q) => {
 api.patch('/assets/:id', auth, W((q) => { const a = myAsset(q); run('UPDATE assets SET name=?, folder=? WHERE id=?', String(q.body.name ?? a.name).slice(0, 200), String(q.body.folder ?? a.folder).slice(0, 200), a.id) }))
 api.delete('/assets/:id', auth, W((q) => {
   const { id } = myAsset(q)
+  if (inLibrary(id)) { if (q.query.unused === '1') return { kept: true }; throw new Fail(409, 'Das ist ein gemeinsames Regelwerk. Nimm es erst dort heraus|This is a shared rulebook. Take it out there first') }
   if (q.query.unused === '1') { flushAll(); if (get('SELECT 1 FROM docs WHERE instr(data,?) LIMIT 1', id) || get('SELECT 1 FROM games WHERE instr(data,?) LIMIT 1', id)) return { kept: true } } // e.g. still shown by a copied scene
   delAsset(id)
 }))
 /* rulebooks: PDFs that only live on this server, with a text index for searching */
-api.put('/assets/:id/text', auth, W((q) => { const a = myAsset(q); if (a.kind !== 'pdf' || !Array.isArray(q.body.pages)) throw new Fail(400, 'Das ist kein PDF|This is not a PDF'); return saveText(a.id, q.body.pages) }))
+api.put('/assets/:id/text', auth, W((q) => {
+  const lib = inLibrary(q.params.id), a = lib && q.user.admin ? get('SELECT * FROM assets WHERE id=?', q.params.id) : myAsset(q)
+  if (lib && !q.user.admin) throw new Fail(403, 'Den Text gemeinsamer Regelwerke liest nur die Verwaltung ein|Only administrators read the text of shared rulebooks')
+  if (a.kind !== 'pdf' || !Array.isArray(q.body.pages)) throw new Fail(400, 'Das ist kein PDF|This is not a PDF')
+  const r = saveText(a.id, q.body.pages); if (lib) setText(a.id, r); return r
+}))
+/* shared library: the admin fills it, everyone who can host a game may use it */
+const libBook = (q) => { if (!inLibrary(q.params.id)) throw new Fail(404, 'Dieses Buch gehört nicht mehr zu den gemeinsamen Regelwerken|This book is no longer one of the shared rulebooks'); return q.params.id }
+api.get('/library', auth, W((q) => { canHost(q); return listLibrary(q.user.admin) }))
+api.post('/library', admin, W((q) => { q.params.id = String(q.body.asset || ''); const a = myAsset(q); if (a.kind !== 'pdf' || !a.ready) throw new Fail(400, 'Das ist kein PDF|This is not a PDF'); return addToLibrary(a, q.body.name) }))
+api.patch('/library/:id', admin, W((q) => { const n = String(q.body.name || '').trim().slice(0, 200); if (n) renameBook(libBook(q), n) }))
+api.delete('/library/:id', admin, W((q) => { removeBook(libBook(q)) }))
 api.get('/games/:id/books/search', auth, W((q) => {
   const rl = role(q.params.id, q.user.id), rm = rl && room(q.params.id); if (!rm) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists')
   const c = { uid: q.user.id, gm: rl === 'gm' }, books = [...rm.docs.values()].filter(d => d.type === 'book' && (!q.query.book || d.id === q.query.book) && rm.canView(c, d))
@@ -297,6 +310,7 @@ api.delete('/admin/users/:id', admin, W((q) => {
   if (q.params.id === q.user.id) throw new Fail(400, 'Dein eigenes Konto kannst du hier nicht löschen|You cannot delete your own account here')
   for (const g of all('SELECT id FROM games WHERE owner=?', q.params.id)) { const rm = rooms.get(g.id); if (rm) { rm.dirty.clear(); rm.gone.clear(); clearTimeout(rm.saveT); rm.cast({ t: 'kicked' }); rooms.delete(g.id) } }
   for (const rm of rooms.values()) for (const c of rm.clients) if (c.uid === q.params.id) c.ws.close()
+  handOver(q.params.id, q.user.id)
   for (const a of all('SELECT id FROM assets WHERE user_id=?', q.params.id)) delAsset(a.id)
   run('DELETE FROM users WHERE id=?', q.params.id)
 }))

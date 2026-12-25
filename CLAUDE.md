@@ -8,6 +8,7 @@
 - Sound search (`server/sounds.js`): `searchSounds(q, 'amb'|'sfx')` returns `{ own, online }`, `searchYoutube(q)` a list; every hit has `name, src, dur, credit` and can go straight into a track. Bundled names are `Deutsch|English`, so pick one. HTTP: `/api/sounds?kind=&q=`, `/api/youtube?q=`, `/api/sources`. Bundled files must be CC0 and listed in `server/sounds.json`.
 - Built-in reference: `shared/ref/<system>.json`, used by `panels/Rules.jsx` and, for AI rules questions, `server/reference.js`.
 - Uploads: `server/storage.js` finds files in use by searching all docs, games, chat and account settings for asset ids (`a_…`), so new doc types count automatically. An asset id stored anywhere else must be added to `usage()`.
+- Shared rulebooks (`server/library.js`, `client/src/Library.jsx`): the `library` table lists PDFs offered to all GMs. A game's `book` doc points to the same asset (`lib: true`), nothing is copied; only admins change the library or its text.
 - Map editor (`client/src/draw/`): a `map` doc (GM only) holds the drawing; `geom.js` computes rooms and walls, `paint.js` draws, `gen.js` rolls maps, `place.js` turns it into a scene. All symbols and textures are drawn in code, no foreign graphics.
 
 ## Releases (same scheme as Splitterwelten)

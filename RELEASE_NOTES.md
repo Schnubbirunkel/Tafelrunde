@@ -1,13 +1,16 @@
-Behoben: Mehrere Klänge laufen jetzt wirklich gleichzeitig.
+Neu: Regelwerke müssen nur noch einmal auf den Server und stehen dann allen Spielleitungen zur Verfügung.
 
-- **Ambience, Musik und Effekte aus MP3s, der Bibliothek und Freesound** laufen beliebig nebeneinander. In Browsern mit strengen Ton-Regeln wie Safari blieben eigene MP3s und Freesound-Klänge stumm, obwohl sie als laufend angezeigt wurden
-- **Der Knopf „Ton einschalten“** startet jetzt alles, was läuft, auch auf Handy und Tablet
-- **Musik dazumischen:** Läuft schon ein Stück, steht bei den anderen ein eigener Knopf dafür. Bisher war das im Menü versteckt
-- Hält YouTube ein Video an, steht das jetzt dabei. YouTube erlaubt auf einer Seite nur einen Player, der von selbst startet. Für mehrere Klänge nimm deshalb höchstens einen von YouTube
+![Gemeinsame Regelwerke](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/gemeinsame-regelwerke.png)
+
+- **Gemeinsame Regelwerke:** Unter „Server“ legt die Verwaltung PDFs ab, als Upload oder aus dem Server-Ordner. Ein Buch, das schon in einer Runde liegt, lässt sich dort über sein Menü allen anbieten
+- **In die Runde holen:** Jede Person mit eigenem Konto findet die Bücher im Reiter „Regelwerke“ über das Plus. Nichts wird kopiert oder erneut hochgeladen
+- Suche und KI-Regelfragen funktionieren damit wie mit eigenen Büchern
+- Mitspielende sehen ein Buch weiterhin erst, wenn die Spielleitung es in der Runde freigibt
+- „Speicher aufräumen“ bietet gemeinsame Regelwerke nicht als unbenutzt an
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** Fixed: several sounds now really play at the same time. In browsers with strict sound rules such as Safari, uploaded MP3s and Freesound sounds stayed silent although they were shown as playing. “Turn on sound” now starts everything, on phones and tablets too. Music can be mixed in with its own button. If YouTube pauses a video, the app says so. YouTube allows only one self-starting player per page, so use at most one YouTube sound at a time.
+**English:** Rulebooks now only have to be placed on the server once. Under “Server”, “Shared rulebooks”, the admin adds PDFs by upload or from the server folder, and anyone with an account of their own can add them to their games with the plus in the “Rulebooks” tab, without another copy. Search and AI rules questions work as with your own books, players still see a book only once the GM shares it, and “Clear out storage” does not offer shared books as unused.
