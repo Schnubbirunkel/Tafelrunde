@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New: place monsters on the map with 46 symbols or your own images, name, description and hit points. You decide whether players see their life.",
+  "release_note": "The AI looks things up in German and English rulebooks at once and answers in the language of your question, with the original term in brackets.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86524156,
-    "arm64": 86142601
+    "amd64": 86524526,
+    "arm64": 86142933
   }
 }

@@ -2,8 +2,8 @@
   "apps": [
     {
       "id": "io.github.schnubbirunkel.tafelrunde",
-      "tagline": "Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik",
-      "title": "Tafelrunde"
+      "title": "Tafelrunde",
+      "tagline": "Virtual Tabletop für Pen & Paper mit 3D-Würfeln, Licht und Musik"
     }
   ]
 }
