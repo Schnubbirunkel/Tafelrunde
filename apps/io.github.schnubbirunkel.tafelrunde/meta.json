@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New: dice sound like real dice, from real recordings, on a wooden table, game board or wooden floor.",
+  "release_note": "New dice sound: real, uncut recordings, two in turn.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.25.0",
+  "version": "1.25.1",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86944090,
-    "arm64": 86562518
+    "amd64": 86809041,
+    "arm64": 86427476
   }
 }
