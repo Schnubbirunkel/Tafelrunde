@@ -1,15 +1,12 @@
-Neu: Klang-Menü in der unteren Leiste.
+Behoben: Ruckeln in Menüs und in der Klangbibliothek.
 
-![Klang-Menü](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/klangmenue.png)
-
-- **Ein Klick auf das Notensymbol** neben den Würfeln öffnet ein kleines Menü nach oben
-- **Klangszenen** startest und stoppst du dort direkt
-- **Für alles, was läuft**, gibt es einen eigenen Lautstärkeregler und einen Stopp-Knopf
-- Darunter liegt die Lautstärke nur für dich. Die haben auch deine Mitspielenden
+- **Der Glas-Look bleibt**, kostet am Spieltisch aber kaum noch Rechenzeit. Bisher wurde der Hintergrund bei jeder Mausbewegung über einem Menü neu weichgezeichnet. Jetzt entsteht das Bild einmal, wenn die Karte ruht
+- Beim Verschieben der Karte bleiben die Menüs durchsichtig und schalten nicht mehr kurz auf fest um
+- Flackernde Lichter pausieren, solange ein großes Fenster wie die Klangbibliothek offen ist
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** New: a sound menu in the bar at the bottom. Click the note symbol next to the dice to start sound scenes, set the volume of everything that is playing, stop single sounds and change your own volume.
+**English:** Fixed: stuttering in menus and in the sound library. The glass look stays but hardly costs anything at the table now: the blurred background is made once when the map rests instead of again with every mouse movement. Flickering lights rest while a dialog is open.

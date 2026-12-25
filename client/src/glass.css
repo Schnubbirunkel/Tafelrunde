@@ -1,11 +1,15 @@
 /* The look: panes of frosted glass over the table.
    Rules that keep it fast and correct:
    - The blur sits on ::before, never on the pane: a pane with backdrop-filter would capture its position:fixed menus.
+   - At the table the panes show a small blurred picture of the resting map (html.frost, frost() in board.js and glass.js). The live filter is only
+     for places without a board and for maps with pictures from other websites: it blurs everything again whenever a row under the mouse lights up.
    - html.busy (glass.js) switches the blur off while the map, the dice or a window move.
    - Panes open with scale/translate; only ::before and the children fade. Opacity on the pane itself would hide the map from its blur.
    - Literal filter values: older Safari ignores var() in -webkit-backdrop-filter. */
 :root{--glow:255 190 61;--tint:17 38 46;--ga:.66;--edge:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.22);--drop:0 1px 2px rgba(0,0,0,.3),0 12px 34px rgba(0,0,0,.38);--sheen:linear-gradient(165deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 38%,rgba(255,255,255,0) 60%,rgba(255,255,255,.05));--spring:cubic-bezier(.3,1.45,.5,1);--soft:cubic-bezier(.2,.8,.3,1)}
 .busy,.noglass{--ga:.93}
+/* under an open dialog the other panes are dimmed anyway; large dialogs scroll and light up rows, and every such change would blur the whole area again */
+.modal{--ga:.93}
 option,optgroup{background:#18303a;color:var(--chalk)}
 
 /* panes */
@@ -15,7 +19,13 @@ option,optgroup{background:#18303a;color:var(--chalk)}
 :is(.scbar,.tb,.opt,.tray,.zoom,.hud,.side,.win,.dlg-in,.auth-f,.hero>header,.dsnap,.dhint,.top>.ib)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:var(--sheen),rgb(var(--tint)/var(--ga));box-shadow:var(--edge),var(--drop);-webkit-backdrop-filter:blur(20px) saturate(1.7) brightness(.56);backdrop-filter:blur(20px) saturate(1.7) brightness(.56)}
 .menu{background:var(--sheen),rgb(var(--tint)/var(--ga));border:0;border-radius:14px;padding:6px;box-shadow:var(--edge),0 18px 50px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(26px) saturate(1.7) brightness(.5);backdrop-filter:blur(26px) saturate(1.7) brightness(.5)}
 :is(.busy,.noglass) :is(.scbar,.tb,.opt,.tray,.zoom,.hud,.side,.win,.dlg-in,.auth-f,.hero>header,.dsnap,.dhint,.top>.ib)::before,:is(.busy,.noglass) .menu,.draw :is(.tb,.opt,.dsnap,.dhint)::before{-webkit-backdrop-filter:none;backdrop-filter:none}
-.win,.dlg-in,.menu,.side,.auth-f{--ga:.78}:is(.busy,.noglass) :is(.win,.dlg-in,.menu,.side,.auth-f){--ga:.95}
+.modal :is(.scbar,.tb,.opt,.tray,.zoom,.hud,.side,.win,.top>.ib)::before,.wide .dlg-in::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* .frost: the picture from the board instead of the live filter, for every pane over the table */
+.frost:not(.noglass){--ga:.66}
+.frost:not(.noglass) :is(.scbar,.tb,.opt,.tray,.zoom,.hud,.side,.win,.dlg-in,.top>.ib)::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--sheen),linear-gradient(rgb(var(--tint)/var(--ga)),rgb(var(--tint)/var(--ga))),var(--frost) left top/100vw 100dvh,#0c1a1f}
+:root.frost:not(.noglass) :is(.side,.zoom)::before{background-position:0 0,0 0,right top}:root.frost:not(.noglass) .zoom::before{background-position:0 0,0 0,right bottom}
+:root.frost:not(.noglass) .tray::before{background-position:0 0,0 0,center bottom}:root.frost:not(.noglass) :is(.win,.dlg-in,.hud)::before{background-position:0 0,0 0,center}
+.win,.dlg-in,.menu,.side,.auth-f{--ga:.78}.modal :is(.win,.side),.wide .dlg-in{--ga:.95}.frost:not(.noglass) :is(.win,.side){--ga:.78}.frost:not(.noglass) .dlg-in{--ga:.86}:is(.busy,.noglass) :is(.win,.dlg-in,.menu,.side,.auth-f){--ga:.95}
 .draw{--ga:.94}.dhint{border-radius:16px}.dsnap{border-radius:14px}.dname:not(:focus){box-shadow:none}
 @media(prefers-reduced-transparency:reduce){:root{--ga:.96}:is(.win,.dlg-in,.menu,.side,.auth-f){--ga:.98!important}}
 

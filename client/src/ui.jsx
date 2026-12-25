@@ -5,7 +5,7 @@ import * as S from './store.js'
 import { src, autoToken, TOKEN_ICONS } from './art.js'
 import { MONSTERS, monsterRef } from './monsters.js'
 import { api, upload } from './api.js'
-import { busy } from './glass.js'
+import { busy, modals } from './glass.js'
 
 const inner = (n) => (I[n] || I.Circle).map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')
 const icMemo = {}
@@ -46,7 +46,7 @@ export const Color = ({ v, on, none, title = 'Farbe|Color' }) => <span class="co
 
 export function Dialog({ title, onClose, children, wide }) {
   const r = useRef()
-  useEffect(() => { const el = r.current; el.showModal(); return () => el.open && el.close() }, [])
+  useEffect(() => { const el = r.current; el.showModal(); modals.value++; return () => { modals.value--; if (el.open) el.close() } }, [])
   return <dialog ref={r} class={`dlg ${wide ? 'wide' : ''}`} onCancel={e => { e.preventDefault(); onClose() }} onPointerDown={e => e.target === r.current && onClose()}><div class="dlg-in"><header><h2>{t(title)}</h2><IBtn i="X" title="Schließen|Close" onClick={onClose} /></header><div class="dlg-b">{children}</div></div></dialog>
 }
 /* one dialog at a time, usable from anywhere: await ask({...}) */

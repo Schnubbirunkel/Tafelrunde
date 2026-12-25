@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New sound menu in the bar at the bottom: start sound scenes and set the volume of everything that is playing."
-    de_DE: "Neues Klang-Menü in der unteren Leiste: Klangszenen starten und die Lautstärke von allem regeln, was gerade läuft."
+    en_US: "Fixed: stuttering in menus and in the sound library. The glass look stays."
+    de_DE: "Behoben: Ruckeln in Menüs und in der Klangbibliothek. Der Glas-Look bleibt."

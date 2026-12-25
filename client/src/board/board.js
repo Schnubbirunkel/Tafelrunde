@@ -3,7 +3,7 @@ import { signal } from '@preact/signals'
 import * as S from '../store.js'
 import { t, lang } from '../i18n.js'
 import { src, iconUri, statusOf } from '../art.js'
-import { busy, tooSlow } from '../glass.js'
+import { busy, frost, modals, tooSlow } from '../glass.js'
 import { isWheel, wheelZoom, pinchZoom } from './wheel.js'
 import { snap, snapPoint, pathCells, isHex, toAxial, fromAxial, R3, cross, inPoly, segDist, sightPoly, simplify, bbox } from '../geo.js'
 
@@ -92,12 +92,23 @@ export class Board {
       this.wasMoving = moving
       if (this.run > 3 && dt < 400) { this.heavy = dt > 45 ? this.heavy + 1 : Math.max(0, this.heavy - 1); if (this.heavy > 30) tooSlow() }
       if (moving || this.run > 3) { this.busyAt = ts; busy('board', true) } else if (ts - this.busyAt > 300) busy('board', false)
+      if (this.need) this.frostAt ||= ts
+      else if (this.frostAt && !moving && ts - this.movedAt > 180 && ts - (this.frosted || -1e9) > 900 && !S.dicing.peek()) { this.frosted = ts; this.frostAt = 0; this.frost() }
       if (this.animating(ts) || this.need) { this.need = false; if (this.camDirty) { this.camDirty = false; S.cam.value++ } this.render(ts); this.run++ } else this.run = 0
     }
     this.raf = requestAnimationFrame(loop)
   }
-  destroy() { cancelAnimationFrame(this.raf); this.off.forEach(f => f()); busy('board', false); board = null }
+  destroy() { cancelAnimationFrame(this.raf); this.off.forEach(f => f()); busy('board', false); frost(null); board = null }
   dirty(cam) { this.need = true; if (cam) { this.camDirty = true; this.movedAt = performance.now(); this.clamp(); this.saveCam() } }
+  /** A small blurred copy of the resting map for the glass panes. Shrinking, then enlarging again, is the blur. */
+  frost() {
+    if (this.noFrost || !this.w || document.documentElement.classList.contains('noglass')) return
+    const step = (src, k) => { const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(this.w / k)); c.height = Math.max(2, Math.round(this.h / k)); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; if (src === this.cv) { x.fillStyle = '#0f2027'; x.fillRect(0, 0, c.width, c.height) } x.drawImage(src, 0, 0, c.width, c.height); return c }
+    let c = this.cv; for (const k of [4, 12, 36, 20, 9]) c = step(c, k)
+    const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d')
+    if ('filter' in x) { x.filter = 'saturate(1.7) brightness(.56)'; x.drawImage(c, 0, 0) } else { x.drawImage(c, 0, 0); x.fillStyle = 'rgba(0,0,0,.44)'; x.fillRect(0, 0, o.width, o.height) }
+    try { frost(o.toDataURL('image/jpeg', 0.9)) } catch { this.noFrost = true; frost(null) } // a picture from another website locks the canvas: then the filter does it
+  }
   get moving() { return performance.now() - this.movedAt < MOVING }
   /** Slow graphics: draw fewer pixels while the map moves. The resting picture is always full quality. */
   pace(dt) { const min = this.dpr > 1 ? 1 / this.dpr : 0.75; this.slow = dt > 24 ? this.slow + Math.min(3, dt / 24) : Math.max(0, this.slow - 0.25); if (this.slow >= 6 && this.q > min) { this.q = Math.max(min, this.q * 0.75); this.slow = 0 } else if (this.slow >= 6) { this.slow = 0; tooSlow() } }
@@ -159,7 +170,7 @@ export class Board {
   onPing(d) { const c = S.members.value.find(m => m.id === d.u)?.color || '#ffbe3d'; this.pings.push({ x: d.x, y: d.y, c, at: performance.now() }); if (d.pull) this.focus(d.x, d.y); this.dirty() }
   animating(ts) {
     const s = this.scene; if (this.camAnim) this.camAnim(ts)
-    return !!(this.camAnim || this.pings.length || this.tween.size || this.lasers.size || this.remote.size || (s?.weather && s.weather !== 'none') || this.hasVideo || (this.hasFlicker && !S.dicing.peek() && !this.moving && !document.hidden && ts - (this.lastFl || 0) > this.flGap && (this.flickered = this.lastFl = ts)) || (this.cursors.size && ts - (this.lastCur || 0) > 100 && (this.lastCur = ts)) || (!S.dicing.peek() && S.combat()?.on && ts - (this.lastTurn || 0) > 50 && (this.lastTurn = ts)))
+    return !!(this.camAnim || this.pings.length || this.tween.size || this.lasers.size || this.remote.size || (s?.weather && s.weather !== 'none') || this.hasVideo || (this.hasFlicker && !modals.peek() && !S.dicing.peek() && !this.moving && !document.hidden && ts - (this.lastFl || 0) > this.flGap && (this.flickered = this.lastFl = ts)) || (this.cursors.size && ts - (this.lastCur || 0) > 100 && (this.lastCur = ts)) || (!modals.peek() && !S.dicing.peek() && S.combat()?.on && ts - (this.lastTurn || 0) > 50 && (this.lastTurn = ts)))
   }
 
   /* ----------------------------------------------------- walls & sight */
