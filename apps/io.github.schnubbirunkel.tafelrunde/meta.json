@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New frosted glass look for panels, windows and the start page. The playing field stays still, and the glass switches itself off on slow devices.",
+  "release_note": "New: place monsters on the map with 46 symbols or your own images, name, description and hit points. You decide whether players see their life.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86509210,
-    "arm64": 86127640
+    "amd64": 86524156,
+    "arm64": 86142601
   }
 }
