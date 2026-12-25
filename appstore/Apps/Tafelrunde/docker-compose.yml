@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Stopped sounds stay in the sound menu and can be started again with one click."
-    de_DE: "Gestoppte Klänge bleiben im Klang-Menü stehen und lassen sich mit einem Klick wieder starten."
+    en_US: "New: dice sound like real dice, from real recordings, on a wooden table, game board or wooden floor."
+    de_DE: "Neu: Würfel klingen wie echte Würfel, aus echten Aufnahmen, auf Holztisch, Spielbrett oder Holzdielen."

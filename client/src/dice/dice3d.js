@@ -113,6 +113,14 @@ export const canShow = (d) => d.s === 100 || !!spec(d)
 /** Soft round shadow on the table. Much cheaper than a real shadow map across the whole screen. */
 function blob() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, a] of [[0, 1], [0.45, 0.85], [0.7, 0.4], [0.88, 0.1], [1, 0]]) g.addColorStop(o, `rgba(0,0,0,${a})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv) }
 const STEPS = 66 // recorded physics steps shown per second
+/**
+ * Every sudden change of a die's movement is an impact you should hear, also the small ones while it rocks to a stop.
+ * Gravity alone changes the speed by 0.75 per step, and a die at rest is held by just that much.
+ */
+function impact(b, step, hits, hx) {
+  const [v, a] = b.was, k = Math.hypot(b.velocity.x - v.x, b.velocity.y - v.y, b.velocity.z - v.z + 0.75) + b.angularVelocity.vsub(a).length() * b.r * 0.35; v.copy(b.velocity); a.copy(b.angularVelocity)
+  if (k > 2.2 && step - b.last > 2 && hits.length < 160) { b.last = step; hits.push([step, { f: Math.min(1, k / 32), pan: b.position.x / hx, size: b.r, die: step - (b.met ?? -9) < 2 && b.position.z > 0 }]) }
+}
 
 export class DiceBox {
   constructor(host) {
@@ -146,10 +154,10 @@ export class DiceBox {
       const s = shape(spec(d)[0]), b = new C.Body({ mass: 1, linearDamping: 0.12, angularDamping: 0.12 }); s.shp.collisionFilterGroup = 1; s.shp.collisionFilterMask = 4; b.addShape(s.shp)
       const sp = new C.Sphere((s.inr + s.out) / 2); sp.collisionFilterGroup = 2; sp.collisionFilterMask = 2; b.addShape(sp)
       const row = Math.floor(i / 6); b.position.set(side * (hx - 1.5 - row * 2.2), ((i % 6) - Math.min(5, dice.length - 1) / 2) * 2.3 * Math.min(1, hy / 7) + R(-0.3, 0.3), 3 + row + R(0, 1.5)); b.quaternion.setFromEuler(R(0, 6), R(0, 6), R(0, 6)); b.velocity.set(-side * R(0.9, 1.5) * Math.min(22, hx * 1.7), R(-6, 6), R(-4, 2)); b.angularVelocity.set(R(-18, 18), R(-18, 18), R(-18, 18))
-      b.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 3 && hits.length < 60) hits.push([step, Math.min(1, v / 25)]) }); w.addBody(b); return b
+      b.addEventListener('collide', e => { if (e.body.mass) b.met = step }); b.r = s.out; b.last = -9; b.was = [b.velocity.clone(), b.angularVelocity.clone()]; w.addBody(b); return b
     })
     const frames = []; let still = 0
-    for (; step < 330 && still < 8; step++) { w.step(1 / 60); frames.push(bodies.map(b => [b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w])); still = step > 30 && bodies.every(b => b.velocity.lengthSquared() < 0.05 && b.angularVelocity.lengthSquared() < 0.08) ? still + 1 : 0; if (step > 200) bodies.forEach(b => { b.linearDamping = b.angularDamping = 0.5 }) }
+    for (; step < 330 && still < 8; step++) { w.step(1 / 60); bodies.forEach(b => impact(b, step, hits, hx)); frames.push(bodies.map(b => [b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w])); still = step > 30 && bodies.every(b => b.velocity.lengthSquared() < 0.05 && b.angularVelocity.lengthSquared() < 0.08) ? still + 1 : 0; if (step > 200) bodies.forEach(b => { b.linearDamping = b.angularDamping = 0.5 }) }
     const meshes = dice.map((d, i) => {
       const [kind, labels, idx] = spec(d), s = shape(kind), q = new THREE.Quaternion(...frames.at(-1)[i].slice(3)), top = (ls, v) => ls.reduce((m, x, n) => { const z = v(x).clone().applyQuaternion(q).z; return z > m[0] ? [z, n] : m }, [-9, 0])[1]
       // a colour set on the die itself has a meaning (tens and ones), so it dyes every look
@@ -166,7 +174,7 @@ export class DiceBox {
     this.slow = gap > 22 ? this.slow + Math.min(3, gap / 22) : Math.max(0, this.slow - 0.25); if (this.slow >= 6 && this.pr > 0.6) { this.pr = Math.max(0.6, this.pr * 0.7); this.slow = 0 }
     for (const g of [...this.groups]) {
       g.at += g.seen ? Math.min(gap, 120) : 0; g.seen = true // a hitch must not swallow part of the throw
-      const f = g.at / 1000 * STEPS, i = Math.min(g.frames.length - 1, Math.floor(f)), j = Math.min(g.frames.length - 1, i + 1), mix = Math.min(1, f - i); while (g.hits.length && g.hits[0][0] <= f) g.onHit?.(g.hits.shift()[1])
+      const f = g.at / 1000 * STEPS, i = Math.min(g.frames.length - 1, Math.floor(f)), j = Math.min(g.frames.length - 1, i + 1), mix = Math.min(1, f - i); while (g.hits.length && g.hits[0][0] <= f + 1.5) { const [at, hit] = g.hits.shift(); g.onHit?.(hit, Math.max(0, (at - f) / STEPS)) } // a bit ahead, so that sound does not depend on the frame rate
       g.meshes.forEach((m, k) => { const p = g.frames[i][k], q = g.frames[j][k]; m.position.set(p[0], p[1], p[2]).lerp(A.set(q[0], q[1], q[2]), mix); m.quaternion.set(p[3], p[4], p[5], p[6]).slerp(Q.set(q[3], q[4], q[5], q[6]), mix)
         const { sh, r } = m.userData, z = Math.max(0, m.position.z), w = r * (2.5 + z * 0.16); sh.position.set(m.position.x + z * 0.4, m.position.y + z * 0.3, 0.02); sh.scale.set(w, w, 1); sh.material.opacity = 0.5 / (1 + z * 0.16) * (g.a ?? 1) })
       if (i === g.frames.length - 1) { g.end ||= n; if (g.res && n - g.end > 80) { g.res(); g.res = null } const a = g.a = Math.min(1, 1 - (n - g.end - 1900) / 450); g.meshes.forEach(m => { m.material.opacity = m.userData.own * Math.max(0, a) }); if (a <= 0) { g.meshes.forEach(m => { const { sh } = m.userData; this.sc.remove(m, sh); sh.material.dispose(); m.geometry.dispose(); m.material.dispose() }); this.groups.splice(this.groups.indexOf(g), 1) } }

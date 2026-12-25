@@ -121,4 +121,4 @@ npm test
 
 Node 22.13 or newer. Server: Express, ws, Node's built-in SQLite. Client: Preact, Canvas, three.js, cannon-es, pdf.js. Icons: Lucide. Licence: MIT.
 
-The bundled sounds (`client/public/sounds`) come from [Freesound](https://freesound.org) and are CC0. Author and source of every file are in `server/sounds.json`.
+The bundled sounds (`client/public/sounds`) come from [Freesound](https://freesound.org) and are CC0. Author and source of every file are in `server/sounds.json`. The dice sounds (`client/public/dice`) are cut from CC0 recordings: [wooden table](https://freesound.org/s/560085/) by vartian, [game board](https://freesound.org/s/347807/) by andresix, [wooden floor](https://freesound.org/s/832754/) by Kollim.

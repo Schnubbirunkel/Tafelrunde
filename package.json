@@ -1,6 +1,6 @@
 {
   "name": "tafelrunde",
-  "version": "1.24.1",
+  "version": "1.25.0",
   "description": "Self-hosted virtual tabletop for pen & paper rounds",
   "type": "module",
   "private": true,

@@ -152,4 +152,4 @@ Neue Version: `version` in `package.json` erhöhen, `RELEASE_NOTES.md` und die `
 
 Node 22.13 oder neuer. Server: Express, ws, SQLite aus Node. Oberfläche: Preact, Canvas, three.js, cannon-es, pdf.js. Symbole: Lucide. Lizenz: MIT.
 
-Die mitgelieferten Geräusche (`client/public/sounds`) stammen von [Freesound](https://freesound.org) und stehen unter CC0. Urheber und Quelle jeder Datei stehen in `server/sounds.json`.
+Die mitgelieferten Geräusche (`client/public/sounds`) stammen von [Freesound](https://freesound.org) und stehen unter CC0. Urheber und Quelle jeder Datei stehen in `server/sounds.json`. Die Würfelgeräusche (`client/public/dice`) sind aus CC0-Aufnahmen geschnitten: [Holztisch](https://freesound.org/s/560085/) von vartian, [Spielbrett](https://freesound.org/s/347807/) von andresix, [Holzdielen](https://freesound.org/s/832754/) von Kollim.
