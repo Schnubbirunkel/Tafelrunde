@@ -30,6 +30,8 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 
 ![Handouts hochladen](docs/handouts.png)
 
+![Verlinkte Handouts](docs/handout-links.png)
+
 ![Startseite](docs/startseite.png)
 
 ## Starten
@@ -75,7 +77,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **Musik und Geräusche:** Hintergrundmusik (Soundza, YouTube, eigene MP3s), Ambience in Schleife und Effekte auf Knopfdruck laufen unabhängig voneinander und gleichzeitig. Klangszenen fassen alles für einen Ort zusammen und starten mit einem Klick. Mit einem kostenlosen Schlüssel durchsuchst du die große Bibliothek von Soundza auf Deutsch oder Englisch, 78 Geräusche sind schon dabei. Playlists, Überblendung, alle hören dasselbe, jeder regelt die eigene Lautstärke.
 
-**Außerdem:** Handouts (Text, hochgeladene Bilder und PDFs, per Knopf oder Hineinziehen), Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
+**Außerdem:** Handouts (Text, hochgeladene Bilder und PDFs, per Knopf oder Hineinziehen, Namen in Notizen werden zu Links), Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
 
 ## Einstellungen
 

@@ -19,6 +19,17 @@ export function demoSounds(gid, uid, en) {
   mood(2, en ? 'The hidden library' : 'Die verborgene Bibliothek', 'kamin', 'windheulen', 'buch', 'klopfen')
 }
 
+/** The two finds the note about the library speaks of. Their names appear in that note, so it links to them. */
+const CLUES = [
+  { name: ['Tagebuch des Küsters', 'The sexton’s diary'], in: ['das Tagebuch des Küsters', 'the sexton’s diary'],
+    text: ['*Ein schmales Heft, die letzten Seiten sind feucht und in fahriger Schrift beschrieben.*\n\n**12. September 1924**\nWieder Kratzen unter dem Altar. Dem Pfarrer habe ich gesagt, es seien Ratten.\n\n**3. Oktober 1924**\nIch habe ihnen Brot hinuntergebracht. Sie haben es nicht angerührt. Das frische Grab am Nordtor war am Morgen leer.\n\n**29. Oktober 1924**\nEin junger Mann hat nach den alten Räumen gefragt. Matthias heißt er. Ich hätte ihn fortschicken sollen.\n\n**5. November 1924**\nDie Lampen dürfen nicht ausgehen. Solange Licht brennt, bleiben sie hinter dem Zeichen.', '*A slim notebook. The last pages are damp and covered in a shaky hand.*\n\n**12 September 1924**\nScratching below the altar again. I told the priest it was rats.\n\n**3 October 1924**\nI took bread down to them. They did not touch it. By morning the fresh grave at the north gate was empty.\n\n**29 October 1924**\nA young man asked about the old rooms. Matthias is his name. I should have sent him away.\n\n**5 November 1924**\nThe lamps must not go out. As long as there is light, they stay behind the sign.'],
+    gm: ['Der Küster hat die Ghule jahrelang gedeckt. Wer das Tagebuch liest, weiß: Sie meiden helles Licht.', 'The sexton covered for the ghouls for years. Whoever reads the diary knows that they avoid bright light.'] },
+  { name: ['Zeichen auf dem Kapellenboden', 'The sign on the chapel floor'], in: ['das Zeichen auf dem Kapellenboden', 'the sign on the chapel floor'],
+    text: ['Ein Kreis aus dunklem Stein, darin ein fünfzackiger Stern mit einem offenen Auge in der Mitte. Eine der Linien ist zerkratzt, von unten her.\n\nIn dem Lederband ist dasselbe Zeichen abgebildet. Darunter steht: *„Was gräbt, soll nicht hindurch, solange der Kreis geschlossen ist.“*', 'A circle of dark stone, and in it a five-pointed star with an open eye at its centre. One of the lines has been scratched through, from below.\n\nThe leather volume shows the same sign. The words beneath it read: *“What digs shall not pass while the circle is closed.”*'],
+    gm: ['Das Schutzzeichen ist gebrochen. Wer die zerkratzte Linie mit Kreide oder Blut schließt, hält die Ghule für eine Nacht auf.', 'The warding sign is broken. Closing the scratched line with chalk or blood holds the ghouls back for one night.'] },
+]
+const clue = (c, l) => ({ type: 'handout', name: c.name[l], view: [], edit: [], text: c.text[l], gmNotes: c.gm[l] })
+
 export function seedDemo(gid, uid, en) {
   const L = (de, e) => (en ? e : de), G = map.size, put = (d) => { const x = { id: newId('d'), owner: uid, ...d }; putDoc(gid, x); return x }
   tx(() => {
@@ -37,6 +48,7 @@ export function seedDemo(gid, uid, en) {
     token(clara, 5, 14); token(emil, 5, 16, { rot: 90 }); token(ghoul, 26, 13, { name: L('Ghul 1', 'Ghoul 1') }); token(ghoul, 27, 15, { name: L('Ghul 2', 'Ghoul 2') }); token(ghoul, 8, 5, { name: L('Ghul 3', 'Ghoul 3'), hidden: true })
     const letter = put({ type: 'handout', name: L('Brief von Matthias', 'Letter from Matthias'), view: ['all'], edit: [], text: L('Köln, den 3. November 1924\n\nLiebe Clara,\n\nwenn dich dieser Brief erreicht, bin ich noch unten. Unter dem Altar von **St. Gereon** gibt es mehr Räume, als der Küster zugeben will. Nachts höre ich sie graben.\n\nKomm nicht allein. Bring Licht, viel Licht. *Sie mögen es nicht.*\n\nDein Matthias', 'Cologne, 3 November 1924\n\nDear Clara,\n\nif this letter reaches you, I am still down there. Below the altar of **St. Gereon** there are more rooms than the sexton will admit. At night I hear them digging.\n\nDo not come alone. Bring light, plenty of it. *They do not like it.*\n\nYours, Matthias') })
     const lib = put({ type: 'handout', name: L('Die verborgene Bibliothek', 'The hidden library'), view: [], edit: [], text: L('In den Regalen stehen Kirchenbücher, dazwischen ein Band in fleckigem Leder ohne Titel.\n\n- [Bibliotheksnutzung](/coc 55 # Bibliotheksnutzung): das Tagebuch des Küsters\n- [Okkultismus](/coc 20 # Okkultismus): das Zeichen auf dem Kapellenboden', 'Parish registers fill the shelves, and between them an untitled volume in stained leather.\n\n- [Library Use](/coc 55 # Library Use): the sexton’s diary\n- [Occult](/coc 20 # Occult): the sign on the chapel floor'), gmNotes: L('Matthias ist hier gewesen. Seine Brille liegt unter dem Tisch.', 'Matthias was here. His glasses lie under the table.') })
+    for (const c of CLUES) put(clue(c, en ? 1 : 0))
     item({ kind: 'pin', layer: 'gm', ...at(26.6, 6.6), name: L('Bibliothek', 'Library'), ref: lib.id, z: 9 }); item({ kind: 'pin', layer: 'token', ...at(3.4, 17), name: L('Brief', 'Letter'), ref: letter.id, icon: 'ScrollText', z: 9 })
     put({ type: 'table', name: L('Geräusche', 'Noises'), show: false, rows: L(['Scharren hinter der Wand', 'Ein Tropfen, dann [[1d6]] weitere', 'Leises Lachen, wie von einem Kind', 'Stein auf Stein', 'Atem, dicht am Ohr', 'Stille. Zu viel Stille.'], ['Scratching behind the wall', 'One drip, then [[1d6]] more', 'Soft laughter, like a child’s', 'Stone on stone', 'Breath, close to your ear', 'Silence. Too much silence.']).map((text, i) => ({ text, w: i === 5 ? 2 : 1 })) })
     const g = get('SELECT data FROM games WHERE id=?', gid); run('UPDATE games SET data=? WHERE id=?', JSON.stringify({ ...JSON.parse(g.data), system: 'coc7', activeScene: scene.id }), gid)
@@ -48,4 +60,14 @@ const OLD = ['/table Geräusche', '/table Noises', '/coc ?{Fertigkeitswert|50} #
 if (!kvGet('demoMacrosGone')) tx(() => {
   for (const r of all("SELECT id, data FROM docs WHERE type='macro'")) { const d = JSON.parse(r.data); if (OLD.includes(d.cmd) && NAMES.includes(d.name)) run('DELETE FROM docs WHERE id=?', r.id) }
   kvSet('demoMacrosGone', true)
+})
+
+/** Up to 1.18 the library note named two finds that did not exist. Add them once to existing demo games. */
+if (!kvGet('demoClues')) tx(() => {
+  for (const r of all("SELECT game_id, data FROM docs WHERE type='handout'")) {
+    const d = JSON.parse(r.data), l = ['Die verborgene Bibliothek', 'The hidden library'].indexOf(d.name); if (l < 0) continue
+    const have = all("SELECT data FROM docs WHERE type='handout' AND game_id=?", r.game_id).map(x => JSON.parse(x.data).name)
+    for (const c of CLUES) if (String(d.text).includes(c.in[l]) && !have.includes(c.name[l])) putDoc(r.game_id, { id: newId('d'), owner: d.owner, ...clue(c, l) })
+  }
+  kvSet('demoClues', true)
 })

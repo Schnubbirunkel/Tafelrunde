@@ -78,8 +78,8 @@ export function CharWin({ w }) {
       {typeof tb === 'number' && def.sections.filter(s => (s.tab || 0) === tb).map((s, i) => <Section key={i} ch={ch} def={def} s={s} ed={ed} />)}
       {tb === 'acts' && <Abilities ch={ch} ed={ed} up={up} />}
       {tb === 'pdf' && <SheetFile ch={ch} ed={ed} up={up} />}
-      {tb === 'bio' && <Rich v={ch.bio} on={x => up({ bio: x })} ed={ed} ph="Aussehen, Vorgeschichte, Ziele|Looks, background, goals" />}
-      {tb === 'bio' && gm && <section class="sec secret"><h3><Ic n="EyeOff" s={15} />{t('Nur für die Spielleitung|GM only')}</h3><Rich v={ch.gmNotes} on={x => up({ gmNotes: x })} ed ph="Geheimnisse, Pläne, Motive|Secrets, plans, motives" /></section>}
+      {tb === 'bio' && <Rich self={ch.id} v={ch.bio} on={x => up({ bio: x })} ed={ed} ph="Aussehen, Vorgeschichte, Ziele|Looks, background, goals" />}
+      {tb === 'bio' && gm && <section class="sec secret"><h3><Ic n="EyeOff" s={15} />{t('Nur für die Spielleitung|GM only')}</h3><Rich self={ch.id} v={ch.gmNotes} on={x => up({ gmNotes: x })} ed ph="Geheimnisse, Pläne, Motive|Secrets, plans, motives" /></section>}
       {tb === 'set' && <Settings ch={ch} up={up} gm={gm} def={def} />}
     </div>
   </Win>
@@ -96,10 +96,10 @@ function SheetFile({ ch, ed, up }) {
   if (!ch.sheetFile) return <Empty i="FileUp">{t('Lade deinen eigenen Charakterbogen als PDF oder Bild hoch. Formularfelder in PDFs lassen sich direkt hier ausfüllen.|Upload your own character sheet as PDF or image. PDF form fields can be filled in right here.')}<br />{ed && <Btn i="Upload" kind="pri" onClick={pick}>{t('Bogen hochladen|Upload sheet')}</Btn>}</Empty>
   return <Suspense fallback={<p class="hint">{t('Bogen wird geladen …|Loading sheet …')}</p>}><PdfSheet file={ch.sheetFile} values={ch.pdf || {}} name={ch.name} edit={ed} onValue={(k, v) => up({ ['pdf.' + k]: v === '' ? null : v })} onReplace={ed && pick} onRemove={ed && (async () => { if (await confirmDel('Der Bogen wird von der Figur entfernt. Die Datei bleibt in deiner Bibliothek.|The sheet is detached. The file stays in your library.')) up({ sheetFile: null }) })} /></Suspense>
 }
-export function Rich({ v, on, ed, ph }) {
+export function Rich({ v, on, ed, ph, self }) {
   const [e, se] = useState(false)
-  return e ? <div><Text area rows={12} v={v} on={on} autoFocus placeholder={t(ph)} /><div class="row"><span class="hint">{t('**fett**, *kursiv*, # Überschrift, - Liste, [[Name eines Handouts]], [Probe](/r 1d20)|**bold**, *italic*, # heading, - list, [[handout name]], [check](/r 1d20)')}</span><Btn i="Check" onClick={() => se(false)}>{t('Fertig|Done')}</Btn></div></div>
-    : <div class="rich">{v ? <Md text={v} /> : <p class="hint">{t(ph)}</p>}{ed && <Btn i="Pencil" kind="sm" onClick={() => se(true)}>{t('Bearbeiten|Edit')}</Btn>}</div>
+  return e ? <div><Text area rows={12} v={v} on={on} autoFocus placeholder={t(ph)} /><div class="row"><span class="hint">{t('**fett**, *kursiv*, # Überschrift, - Liste, [[Name eines Handouts]], [Probe](/r 1d20). Namen vorhandener Handouts und Figuren werden von selbst zu Links.|**bold**, *italic*, # heading, - list, [[handout name]], [check](/r 1d20). Names of existing handouts and characters become links by themselves.')}</span><Btn i="Check" onClick={() => se(false)}>{t('Fertig|Done')}</Btn></div></div>
+    : <div class="rich">{v ? <Md text={v} self={self} /> : <p class="hint">{t(ph)}</p>}{ed && <Btn i="Pencil" kind="sm" onClick={() => se(true)}>{t('Bearbeiten|Edit')}</Btn>}</div>
 }
 function Settings({ ch, up, gm, def }) {
   const tk = ch.token || {}, st = (p) => up({ token: { ...tk, ...p } })

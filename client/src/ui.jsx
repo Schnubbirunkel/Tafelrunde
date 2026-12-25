@@ -75,9 +75,9 @@ export function Menu({ x, y, onClose, children }) {
   return <div ref={r} class="menu" role="menu" style={{ left: x, top: y }} onClick={e => e.target.closest('button:not([data-keep])') && onClose()}>{children}</div>
 }
 export const MI = ({ i, children, danger, on, ...p }) => <button type="button" role="menuitem" class={danger ? 'danger' : ''} {...p}><Ic n={i} s={16} /><span>{children}</span>{on && <Ic n="Check" s={14} />}</button>
-export function MenuBtn({ i = 'EllipsisVertical', title = 'Mehr|More', children }) {
-  const [p, sp] = useState(null)
-  return <><IBtn i={i} title={title} onClick={e => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); sp(p ? null : [b.left, b.bottom + 4]) }} />{p && <Menu x={p[0]} y={p[1]} onClose={() => sp(null)}>{children}</Menu>}</>
+export function MenuBtn({ i = 'EllipsisVertical', title = 'Mehr|More', label, children }) {
+  const [p, sp] = useState(null), open = (e) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); sp(p ? null : [b.left, b.bottom + 4]) }
+  return <>{label ? <Btn i={i} kind="sm" title={t(title)} onClick={open}>{t(label)}</Btn> : <IBtn i={i} title={title} onClick={open} />}{p && <Menu x={p[0]} y={p[1]} onClose={() => sp(null)}>{children}</Menu>}</>
 }
 
 /** Who may see / edit something. */

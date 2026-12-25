@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New sound library from Soundza for music, ambience and effects (free key), with categories and German search. Freesound and the effect buttons on the table are gone."
-    de_DE: "Neue Klangbibliothek von Soundza für Musik, Ambience und Effekte (kostenloser Schlüssel), mit Kategorien und deutscher Suche. Freesound und die Effekt-Knöpfe auf dem Tisch sind raus."
+    en_US: "Names of handouts and characters in notes become links by themselves. Every handout has a Show button for everyone or a single player."
+    de_DE: "Namen von Handouts und Figuren werden in Notizen von selbst zu Links. Jedes Handout hat oben einen Knopf „Zeigen“, für alle oder eine bestimmte Person."
