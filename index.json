@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-12-25T03:10:29Z",
+  "updated_at": "2026-12-25T03:10:36Z",
   "app_count": 1,
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "apps": [
@@ -22,7 +22,7 @@
       "thumbnail": "/apps/io.github.schnubbirunkel.tafelrunde/assets/tisch-spielleitung.webp",
       "compose_url": "/apps/io.github.schnubbirunkel.tafelrunde/docker-compose.yml",
       "meta_url": "/apps/io.github.schnubbirunkel.tafelrunde/meta.json",
-      "content_hash": "4b972027",
+      "content_hash": "4cc97939",
       "version": "1.17.0"
     }
   ]
