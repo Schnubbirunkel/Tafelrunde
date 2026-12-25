@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Fixed: stuttering in menus and in the sound library. The glass look stays.",
+  "release_note": "The background behind the glass moves live again while you pan and zoom the map. Menus stay smooth.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.21.1",
+  "version": "1.21.2",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86704192,
-    "arm64": 86322606
+    "amd64": 86706494,
+    "arm64": 86324937
   }
 }
