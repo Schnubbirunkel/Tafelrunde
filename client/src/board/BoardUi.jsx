@@ -66,7 +66,7 @@ function ToolDock({ tools, tl }) {
   useEffect(() => { later(4000); return () => clearTimeout(tm.current) }, [])
   // where everything has to travel to, measured so that it fits every button size
   useLayoutEffect(() => {
-    const b = el.current, f = () => { const on = b.querySelector(':scope>.on'); if (!on) return; const y = on.offsetTop, st = b.style; for (const c of b.children) c.style.setProperty('--dy', y - c.offsetTop + 'px'); st.setProperty('--ct', y - 4 + 'px'); st.setProperty('--cb', b.offsetHeight - y - on.offsetHeight - 4 + 'px') }
+    const b = el.current, f = () => { const on = b.querySelector(':scope>.on'); if (!on) return; const y = on.offsetTop, st = b.style; for (const c of b.children) c.style.setProperty('--dy', y - c.offsetTop + 'px'); st.setProperty('--ct', y - 5 + 'px'); st.setProperty('--cb', b.offsetHeight - y - on.offsetHeight - 5 + 'px') }
     f(); const ro = new ResizeObserver(f); ro.observe(b); return () => ro.disconnect()
   }, [tl, tools.length])
   useEffect(() => { if (!open) return; const f = (e) => e.pointerType !== 'mouse' && !el.current.contains(e.target) && later(0); addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true) }, [open])

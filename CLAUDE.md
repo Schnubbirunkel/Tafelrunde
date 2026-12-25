@@ -9,6 +9,7 @@
 - Built-in reference: `shared/ref/<system>.json`, used by `panels/Rules.jsx` and, for AI rules questions, `server/reference.js`.
 - Uploads: `server/storage.js` finds files in use by searching all docs, games, chat and account settings for asset ids (`a_…`), so new doc types count automatically. An asset id stored anywhere else must be added to `usage()`.
 - Shared rulebooks (`server/library.js`, `client/src/Library.jsx`): the `library` table lists PDFs offered to all GMs. A game's `book` doc points to the same asset (`lib: true`), nothing is copied; only admins change the library or its text.
+- Look: `client/src/glass.css` sits on top of `styles.css`; its header lists the rules for blur, menus and fading. Anything large that changes every frame calls `busy(key, on)` from `glass.js`, which turns the blur off meanwhile. No decorative animation inside `.table` (the playing field stays still); the sidebar, windows and start page may move.
 - Map editor (`client/src/draw/`): a `map` doc (GM only) holds the drawing; `geom.js` computes rooms and walls, `paint.js` draws, `gen.js` rolls maps, `place.js` turns it into a scene. All symbols and textures are drawn in code, no foreign graphics.
 
 ## Releases (same scheme as Splitterwelten)

@@ -1,0 +1,15 @@
+import { signal, effect } from '@preact/signals'
+
+/* Frosted glass is cheap over a resting picture and expensive over one that changes every frame.
+   So whoever animates something large says so, and the panels turn solid until it rests (see glass.css). */
+const why = new Set(), root = document.documentElement
+export function busy(key, on) { if (why.has(key) === !!on) return; on ? why.add(key) : why.delete(key); root.classList.toggle('busy', why.size > 0) }
+
+const load = () => { try { return localStorage.getItem('glass') !== '0' } catch { return true } }
+/** Transparency on this device, switched in the settings. */
+export const glass = signal(load())
+export const setGlass = (v) => { glass.value = v; try { v ? localStorage.removeItem('glass') : localStorage.setItem('glass', '0') } catch {} }
+const weak = signal(false)
+/** The map still stutters at its lowest resolution: solid panels and a smaller canvas until the page is reloaded. */
+export const tooSlow = () => { weak.value = true }
+effect(() => { root.classList.toggle('noglass', !glass.value || weak.value) })

@@ -1,0 +1,111 @@
+/* The look: panes of frosted glass over the table.
+   Rules that keep it fast and correct:
+   - The blur sits on ::before, never on the pane: a pane with backdrop-filter would capture its position:fixed menus.
+   - html.busy (glass.js) switches the blur off while the map, the dice or a window move.
+   - Panes open with scale/translate; only ::before and the children fade. Opacity on the pane itself would hide the map from its blur.
+   - Literal filter values: older Safari ignores var() in -webkit-backdrop-filter. */
+:root{--glow:255 190 61;--tint:17 38 46;--ga:.66;--edge:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.22);--drop:0 1px 2px rgba(0,0,0,.3),0 12px 34px rgba(0,0,0,.38);--sheen:linear-gradient(165deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 38%,rgba(255,255,255,0) 60%,rgba(255,255,255,.05));--spring:cubic-bezier(.3,1.45,.5,1);--soft:cubic-bezier(.2,.8,.3,1)}
+.busy,.noglass{--ga:.93}
+option,optgroup{background:#18303a;color:var(--chalk)}
+
+/* panes */
+.scbar,.tb,.opt,.tray,.dlg-in{position:relative}
+.scbar,.tb,.opt,.tray,.zoom,.hud,.side,.win,.dlg-in,.auth-f,.hero>header,.dsnap,.dhint,.top>.ib{background:none;box-shadow:none;border:0;isolation:isolate}
+.top>.ib{position:relative}
+:is(.scbar,.tb,.opt,.tray,.zoom,.hud,.side,.win,.dlg-in,.auth-f,.hero>header,.dsnap,.dhint,.top>.ib)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:var(--sheen),rgb(var(--tint)/var(--ga));box-shadow:var(--edge),var(--drop);-webkit-backdrop-filter:blur(20px) saturate(1.7) brightness(.56);backdrop-filter:blur(20px) saturate(1.7) brightness(.56)}
+.menu{background:var(--sheen),rgb(var(--tint)/var(--ga));border:0;border-radius:14px;padding:6px;box-shadow:var(--edge),0 18px 50px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(26px) saturate(1.7) brightness(.5);backdrop-filter:blur(26px) saturate(1.7) brightness(.5)}
+:is(.busy,.noglass) :is(.scbar,.tb,.opt,.tray,.zoom,.hud,.side,.win,.dlg-in,.auth-f,.hero>header,.dsnap,.dhint,.top>.ib)::before,:is(.busy,.noglass) .menu,.draw :is(.tb,.opt,.dsnap,.dhint)::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+.win,.dlg-in,.menu,.side,.auth-f{--ga:.78}:is(.busy,.noglass) :is(.win,.dlg-in,.menu,.side,.auth-f){--ga:.95}
+.draw{--ga:.94}.dhint{border-radius:16px}.dsnap{border-radius:14px}.dname:not(:focus){box-shadow:none}
+@media(prefers-reduced-transparency:reduce){:root{--ga:.96}:is(.win,.dlg-in,.menu,.side,.auth-f){--ga:.98!important}}
+
+/* controls */
+.btn{border-color:transparent;border-radius:11px;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.25);transition:background-color .18s,box-shadow .18s,filter .18s,scale .22s var(--spring)}
+.btn:hover:not(:disabled){border-color:transparent;background-color:rgba(255,255,255,.09)}
+.btn.pri{color:#1c1503;border-color:transparent;background:linear-gradient(180deg,#ffd877,#ffb92f);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(140,80,0,.25),0 2px 5px rgba(0,0,0,.28),0 5px 18px rgb(var(--glow)/.22)}
+.btn.pri:hover:not(:disabled){background:linear-gradient(180deg,#ffe190,#ffc34b);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(140,80,0,.25),0 2px 5px rgba(0,0,0,.28),0 7px 26px rgb(var(--glow)/.42)}
+.btn.ghost{background:none;box-shadow:none}
+.btn.big{border-radius:14px}
+.btn:active:not(:disabled),.ib:active:not(:disabled),.chip:active,.igrid button:active,.mats button:active{scale:.94}
+.ib{border-radius:10px;transition:background-color .15s,color .15s,scale .22s var(--spring)}
+.ib.pri,.tb .ib.on{background:linear-gradient(180deg,#ffd877,#ffb92f);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 14px rgb(var(--glow)/.3)}
+input[type=text],input[type=password],input[type=search],input[type=url],select,textarea{border-radius:10px;box-shadow:inset 0 1px 3px rgba(0,0,0,.28);transition:border-color .15s,box-shadow .15s}
+input:is([type=text],[type=password],[type=search],[type=url]):focus,textarea:focus,select:focus-visible{outline:0;border-color:rgb(var(--glow)/.75);box-shadow:inset 0 1px 3px rgba(0,0,0,.28),0 0 0 3px rgb(var(--glow)/.2)}
+.chip{background:rgba(255,255,255,.06);transition:background-color .15s,scale .22s var(--spring)}.chip:hover:not(.on){background:rgba(255,255,255,.13)}
+.seg{position:relative;isolation:isolate;border-color:transparent;border-radius:12px;padding:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.32),inset 0 0 0 1px rgba(255,255,255,.05)}.seg button{border-radius:9px;transition:color .18s}
+.seg .on{background:rgba(255,255,255,.16)}.seg.pill .on{background:none}
+.segp{position:absolute;left:0;top:0;z-index:-1;border-radius:9px;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.13));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 5px rgba(0,0,0,.32);transition:transform .34s var(--soft),width .34s var(--soft),height .2s}
+.li,.track,.sndr,.refh,.bhit,.asset,.mood,.ktpl button,.thumb{transition:background-color .15s,box-shadow .15s,border-color .15s}
+.li{border-radius:11px}.roll,.card,.ref,.now,.edit,.deck,.stat,.asset,.mood,.aia,.krow,.bhit,.ents li,.ktpl button,.aislot,.npc dl div{border-radius:13px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.055),inset 0 1px 4px rgba(0,0,0,.18)}
+.ents .cur{box-shadow:inset 4px 0 var(--lamp),0 0 22px rgb(var(--glow)/.14)}.mood.on{box-shadow:0 0 22px rgb(var(--glow)/.18)}
+.asset{transition:translate .25s var(--spring),box-shadow .2s}.asset:hover{translate:0 -2px;box-shadow:0 0 0 1.5px rgba(255,255,255,.4),0 8px 20px rgba(0,0,0,.35)}
+.hpb i{transition:width .5s var(--soft)}
+.toast{border-radius:14px;background:rgba(238,244,240,.94);box-shadow:inset 0 1px 0 #fff,0 12px 34px rgba(0,0,0,.42);animation:toast .42s var(--spring) backwards}.toast.bad{background:#ffd9d2}
+
+.seg+.fgrid{margin-top:9px}
+
+/* the table: the map runs on behind the sidebar */
+.game{overflow:hidden}.table{overflow:visible}.board{right:auto;width:100vw}.noglass .board{width:100%}
+.board.over::after{right:calc(var(--side) + 8px)}
+.nosc,.noeyes{right:var(--side)}
+.top>.ib,.scbar{border-radius:14px}.scb{border-radius:10px}.top{gap:8px}
+.scpop{top:50px;background:var(--sheen),rgb(var(--tint)/.97);border:0;border-radius:18px;padding:12px;box-shadow:var(--edge),0 18px 50px rgba(0,0,0,.5);}
+.tb{border-radius:16px;padding:5px;gap:3px}.tb .ib{border-radius:12px}.opt{border-radius:16px;padding:6px 8px}.lay{padding:3px}.lay .seg{background:none;box-shadow:none}
+/* the tool strip closes up by shrinking its pane: a clip-path would cut off blur and shadow */
+.dock,.dock.shut{clip-path:none}.dock::before{transition:inset .34s cubic-bezier(.2,.85,.3,1)}.dock.shut{pointer-events:none}.dock.shut>.on{pointer-events:auto}.dock.shut::before{inset:var(--ct) 0 var(--cb);transition:inset .5s cubic-bezier(.5,0,.2,1)}
+.zoom{right:calc(var(--side,0px) + 10px);border-radius:14px;padding:4px}
+.tray{border-radius:22px;padding:7px 10px}
+.die{border-radius:12px}.die b{box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mbar .btn,.fxbar>.btn,.fxs .btn,.fxbar>.ib{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.04)),rgb(var(--tint)/.86)}
+.hud{border-radius:14px;padding:5px}
+.players .av{box-shadow:0 3px 12px rgba(0,0,0,.5)}
+.stgrid button,.menu button{border-radius:9px}.menu{animation:open .17s var(--soft) backwards;transform-origin:20px 0}
+
+/* The playing field stays still: nothing on or over the map moves for show (Sven's rule). Only the tool strip slides, as he asked. */
+.table :is(.menu,.toast),.table .segp{animation:none;transition:none}.table :is(.btn,.ib,.chip):active:not(:disabled){scale:none}
+
+/* sidebar */
+@media(min-width:901px){.side{position:relative}}
+.side{margin:10px 10px 10px 0;border-radius:22px;overflow:hidden}
+.stabs{background:rgba(4,14,18,.3);box-shadow:inset 1px 0 rgba(255,255,255,.06);position:relative;isolation:isolate;overflow-y:auto;scrollbar-width:none}
+.stabs button{border-radius:13px;flex:none;transition:color .18s,scale .22s var(--spring)}.stabs button:hover{background:rgba(255,255,255,.07)}.stabs button:active{scale:.9}.stabs .on{background:none!important}
+.stabp{position:absolute;left:6px;top:10px;width:42px;height:42px;z-index:-1;border-radius:13px;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 10px rgba(0,0,0,.3);translate:0 calc(var(--n)*45px);transition:translate .42s cubic-bezier(.3,1.25,.4,1)}
+.sbody{height:auto}.sbody>*{animation:fade .25s backwards}.sbody>:is(.panel,.chat){animation:slide .32s var(--soft) backwards}.sh{padding-top:17px}
+.log .msg:last-child{animation:msg .36s var(--soft) backwards}.log .msg:last-child .tot{animation:pop .45s var(--spring) backwards}
+.msg time{color:#a0b4b6}.cin{border-top-color:rgba(255,255,255,.08)}.cin .ib.pri{border-radius:13px}
+
+/* windows and dialogs */
+.win{border-radius:18px;animation:open .28s var(--soft) backwards}.win>header{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));box-shadow:inset 0 -1px rgba(255,255,255,.07);padding-block:7px}
+.win::before,.win>*,.dlg-in::before,.dlg-in>*{animation:fade .22s backwards}
+.grip{background:none}.grip::after{content:"";position:absolute;right:5px;bottom:5px;width:9px;height:9px;border:solid rgba(255,255,255,.35);border-width:0 2px 2px 0;border-radius:0 0 7px}
+.dlg-in{border-radius:22px;animation:open .3s var(--soft) backwards}
+dialog::backdrop{background:rgba(4,12,15,.55);animation:fade .25s backwards}
+.kit>.row.end{background:#1b343e;border-radius:0 0 22px 22px}
+.tabs{gap:3px;border-bottom-color:rgba(255,255,255,.09);padding-bottom:8px}.tabs button{border-bottom:0;margin:0;border-radius:10px;transition:background-color .18s,color .18s}.tabs button:hover{background:rgba(255,255,255,.07)}.tabs .on,.tabs .on:hover{background:rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 4px rgba(0,0,0,.25)}
+.imgf{border-radius:16px;transition:box-shadow .2s,scale .25s var(--spring)}.imgf:hover{scale:1.03}
+
+/* map editor: solid panes, its canvas moves all the time */
+.draw>header,.dside{background:var(--sheen),#152c35}.dside>.tabs{padding:6px}.dside>.tabs button{padding:7px 4px 5px}
+
+/* start pages */
+.lobby{background:none;isolation:isolate}
+.lobby::before,.loading::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(38% 42% at 24% 72%,rgba(41,128,130,.42),transparent),radial-gradient(34% 40% at 78% 80%,rgba(112,82,190,.32),transparent),radial-gradient(30% 34% at 62% 44%,rgba(214,132,48,.16),transparent),var(--deep)}
+.lobby::before{animation:drift 26s ease-in-out infinite alternate}
+.loading{position:relative;isolation:isolate}.loading>img{animation:float 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 12px 22px rgba(0,0,0,.5))}
+.hero>header{margin:14px clamp(10px,3vw,42px) 0;padding:9px 10px 9px 14px;border-radius:20px}
+.lobby>.hero{margin:0;border-radius:0;cursor:auto}.hero .crypt,.hero::after{-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
+.hero::after{background:linear-gradient(90deg,rgba(9,21,26,.88),rgba(9,21,26,.5) 30%,transparent 54%)}
+.hero-t h2{text-shadow:0 4px 30px rgba(0,0,0,.45)}
+.tables{gap:22px}.tables :is(a,article>button:not(.ib)){height:100%;padding:18px 14px 16px;border-radius:26px;background:var(--sheen),rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 0 0 1px rgba(255,255,255,.07),0 10px 30px rgba(0,0,0,.22);transition:translate .4s var(--soft),box-shadow .4s,background-color .3s}
+.tables :is(a,article>button:not(.ib)):is(:hover,:focus-visible){translate:0 -6px;background-color:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12),0 24px 50px rgba(0,0,0,.4)}
+.tables article>.ib{top:12px;right:12px}
+.auth-f{border-radius:26px;animation-fill-mode:backwards}.note{background:rgba(255,255,255,.07);border-radius:13px}
+.ib.crypt-b{border-radius:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);background-clip:padding-box;border:2px solid transparent}
+
+@keyframes open{from{scale:.94;translate:0 6px}}@keyframes fade{from{opacity:0}}@keyframes slide{from{opacity:0;translate:14px 0}}@keyframes pop{from{opacity:0;scale:.4}}@keyframes msg{from{opacity:0;translate:0 14px}}@keyframes toast{from{opacity:0;translate:0 24px;scale:.9}}
+@keyframes drift{to{transform:translate(5%,-6%) scale(1.12)}}@keyframes float{to{transform:translateY(-8px)}}
+
+@media(max-width:900px){.zoom{right:calc(var(--side,0px) + 6px)}.side{margin:0;border-radius:18px 0 0 18px}.side-on .side{border-radius:0}.side{--ga:.99!important}.fxbar{justify-self:start;max-width:calc(100% - 52px)}.side::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.stabp{left:3px;width:38px;height:40px;translate:0 calc(var(--n)*43px)}.tray{padding:5px 6px;border-radius:18px}}
+@media(max-width:759px){.win{border-radius:0;--ga:.95!important}.win::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.hero>header{border-radius:18px}.hero::after{background:linear-gradient(0deg,rgba(9,21,26,.9) 12%,rgba(9,21,26,.72) 38%,transparent 64%)}}

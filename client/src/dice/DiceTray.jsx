@@ -5,6 +5,7 @@ import { Ic, IBtn, Btn, Seg } from '../ui.jsx'
 import { rolling, sendChat } from '../panels/Chat.jsx'
 import { KitButtons } from './DiceKit.jsx'
 import { knock } from '../audio.js'
+import { busy } from '../glass.js'
 
 const SHAPE = { 4: 'M12 3 22 20H2z', 6: 'M4 4h16v16H4z', 8: 'M12 2l9 10-9 10-9-10z', 10: 'M12 2l10 8-3 7-7 5-7-5-3-7z', 12: 'M12 2l9.500 7-3.600 11H6.100L2.500 9z', 20: 'M12 1.500l9 5.200v10.600l-9 5.200-9-5.200V6.700z', '%': 'M12 2a10 10 0 100 20 10 10 0 000-20z' }
 const Die = ({ d }) => <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d={SHAPE[d]} fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" /><text x="12" y={d === 4 ? 17.5 : 15.6} text-anchor="middle" font-size={d === '%' ? 9 : 8.5} font-weight="700" fill="currentColor">{d === '%' ? '%' : d}</text></svg>
@@ -27,7 +28,7 @@ export function DiceStage() {
   const host = useRef()
   useEffect(() => {
     let box, dead, load
-    const ready = async () => { load ||= import('./dice3d.js'); const M = await load; if (!dead && !box) { box = new M.DiceBox(host.current); box.onBusy = b => (S.dicing.value = b) } return M }
+    const ready = async () => { load ||= import('./dice3d.js'); const M = await load; if (!dead && !box) { box = new M.DiceBox(host.current); box.onBusy = b => { S.dicing.value = b; busy('dice', b) } } return M }
     // load and compile while nothing else happens, not in the middle of the first throw
     const idle = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { if (!dead && S.user.value?.settings?.dice3d !== false) ready().catch(() => { load = null }) }), 1500)
     const off = S.on('chat', async m => {

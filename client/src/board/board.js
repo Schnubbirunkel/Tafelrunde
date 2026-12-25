@@ -3,6 +3,7 @@ import { signal } from '@preact/signals'
 import * as S from '../store.js'
 import { t, lang } from '../i18n.js'
 import { src, iconUri, statusOf } from '../art.js'
+import { busy, tooSlow } from '../glass.js'
 import { isWheel, wheelZoom, pinchZoom } from './wheel.js'
 import { snap, snapPoint, pathCells, isHex, toAxial, fromAxial, R3, cross, inPoly, segDist, sightPoly, simplify, bbox } from '../geo.js'
 
@@ -62,7 +63,7 @@ export class Board {
     this.cv = cv; this.ctx = cv.getContext('2d'); this.cam = { x: 0, y: 0, z: 1 }
     this.live = new Map(); this.tween = new Map(); this.pings = []; this.lasers = new Map(); this.cursors = new Map(); this.rulers = new Map(); this.remote = new Map(); this.particles = []
     for (const k of ['T', 'Lb', 'Ls', 'Vb', 'Vs', 'Dk', 'Fg', 'Co']) this[k] = mk()
-    this.E = mk(); this.expRev = 0; this.sprites = new Map(); this.tplCells = new Map(); this.movedAt = -1e9; this.q = 1; this.slow = 0; this.flGap = 80; this.polyCache = new Map(); this.ptrs = new Map(); this.need = true
+    this.E = mk(); this.expRev = 0; this.sprites = new Map(); this.tplCells = new Map(); this.movedAt = -1e9; this.q = 1; this.slow = 0; this.flGap = 80; this.polyCache = new Map(); this.ptrs = new Map(); this.need = true; this.run = 0; this.busyAt = -1e9; this.heavy = 0
     const on = (el, n, f, o) => { el.addEventListener(n, f, o); this.off.push(() => el.removeEventListener(n, f, o)) }
     this.off = []
     on(cv, 'pointerdown', e => this.down(e)); on(cv, 'pointermove', e => this.move(e)); on(cv, 'pointerup', e => this.up(e)); on(cv, 'pointercancel', e => this.up(e, true))
@@ -71,7 +72,7 @@ export class Board {
     for (const n of ['gesturestart', 'gesturechange', 'gestureend']) on(cv.parentElement, n, e => { e.preventDefault(); if (this.ptrs.size) return; if (n === 'gesturechange') { const b = cv.getBoundingClientRect(); this.camAnim = null; this.zoomAt(e.clientX - b.left, e.clientY - b.top, e.scale / (this.gs || 1)) } this.gs = e.scale })
     on(cv, 'dblclick', e => this.dbl(e)); on(cv, 'contextmenu', e => e.preventDefault())
     on(window, 'keydown', e => this.key(e)); on(window, 'keyup', e => { if (e.code === 'Space') { this.space = false; this.cursor() } })
-    const ro = new ResizeObserver(() => this.resize()); ro.observe(cv.parentElement); this.off.push(() => ro.disconnect())
+    const ro = new ResizeObserver(() => this.resize()); ro.observe(cv.parentElement); ro.observe(cv.parentElement.parentElement); this.off.push(() => ro.disconnect())
     for (const [n, f] of Object.entries({
       scene: d => this.enter(d.explored), move: d => this.onMove(d), ping: d => this.onPing(d), cur: d => { this.cursors.set(d.u, { x: d.x, y: d.y, at: performance.now() }); this.dirty() }, ruler: d => { d.r ? this.rulers.set(d.u, d.r) : this.rulers.delete(d.u); this.dirty() },
       laser: d => { const l = this.lasers.get(d.u) || []; const n = performance.now(); d.p.forEach(p => l.push([...p, n])); this.lasers.set(d.u, l); this.dirty() }, drag: d => { for (const [id, x, y] of d.i) this.remote.set(id, { x, y, at: performance.now() }); this.dirty() },
@@ -88,15 +89,17 @@ export class Board {
       if (this.flickered) { this.flickered = 0; this.flGap = Math.max(80, Math.min(1500, (this.flGap + dt * 6) / 2)) } // flickering light may use a share of the time, never all of it
       if (this.wasMoving && !moving) this.need = true // one last frame in full quality
       this.wasMoving = moving
-      if (this.animating(ts) || this.need) { this.need = false; if (this.camDirty) { this.camDirty = false; S.cam.value++ } this.render(ts) }
+      if (this.run > 3 && dt < 400) { this.heavy = dt > 45 ? this.heavy + 1 : Math.max(0, this.heavy - 1); if (this.heavy > 30) tooSlow() }
+      if (moving || this.run > 3) { this.busyAt = ts; busy('board', true) } else if (ts - this.busyAt > 300) busy('board', false)
+      if (this.animating(ts) || this.need) { this.need = false; if (this.camDirty) { this.camDirty = false; S.cam.value++ } this.render(ts); this.run++ } else this.run = 0
     }
     this.raf = requestAnimationFrame(loop)
   }
-  destroy() { cancelAnimationFrame(this.raf); this.off.forEach(f => f()); board = null }
+  destroy() { cancelAnimationFrame(this.raf); this.off.forEach(f => f()); busy('board', false); board = null }
   dirty(cam) { this.need = true; if (cam) { this.camDirty = true; this.movedAt = performance.now(); this.clamp(); this.saveCam() } }
   get moving() { return performance.now() - this.movedAt < MOVING }
   /** Slow graphics: draw fewer pixels while the map moves. The resting picture is always full quality. */
-  pace(dt) { const min = this.dpr > 1 ? 1 / this.dpr : 0.75; this.slow = dt > 24 ? this.slow + Math.min(3, dt / 24) : Math.max(0, this.slow - 0.25); if (this.slow >= 6 && this.q > min) { this.q = Math.max(min, this.q * 0.75); this.slow = 0 } }
+  pace(dt) { const min = this.dpr > 1 ? 1 / this.dpr : 0.75; this.slow = dt > 24 ? this.slow + Math.min(3, dt / 24) : Math.max(0, this.slow - 0.25); if (this.slow >= 6 && this.q > min) { this.q = Math.max(min, this.q * 0.75); this.slow = 0 } else if (this.slow >= 6) { this.slow = 0; tooSlow() } }
   /** The middle of the view stays on the map, so a swipe cannot lose it. */
   clamp() { const s = this.scene; if (s) { this.cam.x = Math.max(0, Math.min(s.w, this.cam.x)); this.cam.y = Math.max(0, Math.min(s.h, this.cam.y)) } }
   wheel(e) {
@@ -111,7 +114,10 @@ export class Board {
   }
   saveCam() { clearTimeout(this.camT); this.camT = setTimeout(() => { try { sessionStorage.setItem('cam' + S.sceneId.value, JSON.stringify(this.cam)) } catch {} }, 300) }
   resize() {
-    const p = this.cv.parentElement, d = Math.min(2, devicePixelRatio || 1); this.w = p.clientWidth; this.h = p.clientHeight; this.dpr = d
+    const p = this.cv.parentElement, d = Math.min(2, devicePixelRatio || 1); const w = p.clientWidth, cx = p.parentElement.clientWidth / 2
+    // the map runs on behind the sidebar; its middle is the middle of what stays free, and opening the sidebar moves nothing
+    if (w === this.w && cx !== this.cx) this.cam.x += (cx - this.cx) / this.cam.z
+    const same = w === this.w && p.clientHeight === this.h && d === this.dpr; this.w = w; this.h = p.clientHeight; this.cx = cx; this.dpr = d; p.style.setProperty('--side', w - cx * 2 + 'px'); if (same) return this.dirty(true)
     this.cv.style.width = this.w + 'px'; this.cv.style.height = this.h + 'px'; this.scale = 0
     this.dirty(true)
   }
@@ -126,18 +132,18 @@ export class Board {
   get scene() { return S.get(S.sceneId.peek()) }
   get grid() { return { type: 'square', size: 70, ox: 0, oy: 0, color: '#000000', alpha: 0.35, ...(this.scene?.grid || {}) } }
   items() { if (this.itRev !== S.rev.item.peek() || this.itScene !== S.sceneId.peek()) { this.itRev = S.rev.item.peek(); this.itScene = S.sceneId.peek(); this.its = [...S.docs.values()].filter(d => d.type === 'item' && d.sceneId === this.itScene).sort((a, b) => (a.z || 0) - (b.z || 0)); this.wallRev = (this.wallRev || 0) + 1; this.segs = null } return this.its }
-  fit() { const s = this.scene; if (!s) return; this.cam = { x: s.w / 2, y: s.h / 2, z: Math.max(0.05, Math.min(1.5, Math.min(this.w / s.w, this.h / s.h) * 0.94)) }; this.dirty(true) }
+  fit() { const s = this.scene; if (!s) return; this.cam = { x: s.w / 2, y: s.h / 2, z: Math.max(0.05, Math.min(1.5, Math.min(this.cx * 2 / s.w, this.h / s.h) * 0.94)) }; this.dirty(true) }
   focus(x, y) { this.zt = null; const a = { ...this.cam }, t0 = performance.now(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) { this.cam.x = x; this.cam.y = y; return this.dirty(true) } this.camAnim = (ts) => { const k = Math.min(1, (ts - t0) / 350), e = 1 - (1 - k) ** 3; this.cam.x = a.x + (x - a.x) * e; this.cam.y = a.y + (y - a.y) * e; this.dirty(true); if (k >= 1) this.camAnim = null }; this.dirty() }
-  toWorld(x, y) { return [(x - this.w / 2) / this.cam.z + this.cam.x, (y - this.h / 2) / this.cam.z + this.cam.y] }
-  toScreen(x, y) { return [(x - this.cam.x) * this.cam.z + this.w / 2, (y - this.cam.y) * this.cam.z + this.h / 2] }
-  zoomAt(sx, sy, f) { const [wx, wy] = this.toWorld(sx, sy); this.cam.z = Math.max(0.05, Math.min(6, this.cam.z * f)); this.cam.x = wx - (sx - this.w / 2) / this.cam.z; this.cam.y = wy - (sy - this.h / 2) / this.cam.z; this.dirty(true) }
+  toWorld(x, y) { return [(x - this.cx) / this.cam.z + this.cam.x, (y - this.h / 2) / this.cam.z + this.cam.y] }
+  toScreen(x, y) { return [(x - this.cam.x) * this.cam.z + this.cx, (y - this.cam.y) * this.cam.z + this.h / 2] }
+  zoomAt(sx, sy, f) { const [wx, wy] = this.toWorld(sx, sy); this.cam.z = Math.max(0.05, Math.min(6, this.cam.z * f)); this.cam.x = wx - (sx - this.cx) / this.cam.z; this.cam.y = wy - (sy - this.h / 2) / this.cam.z; this.dirty(true) }
   /** Glide to a zoom step. Further steps add up while it runs. */
   zoomTo(x, y, f) {
     const from = this.camAnim && this.zt ? this.zt : this.cam.z, to = this.zt = Math.max(0.05, Math.min(6, from * f)); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return this.zoomAt(x, y, to / this.cam.z)
     let last = performance.now(); const go = this.camAnim = () => { const n = performance.now(), r = to / this.cam.z, k = 1 - Math.exp(-(n - last) / 55), end = Math.abs(Math.log(r)) < 0.004; last = n; this.zoomAt(x, y, end ? r : r ** k); if (end && this.camAnim === go) this.camAnim = this.zt = null }
     this.dirty()
   }
-  zoom(f) { this.zoomTo(this.w / 2, this.h / 2, f) }
+  zoom(f) { this.zoomTo(this.cx, this.h / 2, f) }
   unit(cells) { const u = this.scene?.unit || { n: 1.5, l: 'm' }, v = cells * u.n; return `${(Math.round(v * 10) / 10).toLocaleString(lang.peek())} ${u.l}` }
   dist(p) { return pathCells(this.grid, p, this.scene?.diag) }
 
@@ -188,7 +194,7 @@ export class Board {
   fogged(x, y) { const f = this.scene.fog; let h = f.base !== 'open'; for (const s of f.shapes || []) if (this.inFog(s, x, y)) h = s.m === 'hide'; return h }
   inFog(s, x, y) { if (s.s === 'rect') return x >= s.p[0][0] && x <= s.p[1][0] && y >= s.p[0][1] && y <= s.p[1][1]; if (s.s === 'ellipse') { const [a, b] = s.p, rx = (b[0] - a[0]) / 2 || 1, ry = (b[1] - a[1]) / 2 || 1; return ((x - a[0] - rx) / rx) ** 2 + ((y - a[1] - ry) / ry) ** 2 <= 1 } if (s.s === 'poly') return inPoly(x, y, s.p); return s.p.some((p, i) => segDist(x, y, ...p, ...(s.p[i + 1] || p)) <= s.w / 2) }
 
-  world(ctx, k = 1) { ctx.setTransform(k * this.cam.z, 0, 0, k * this.cam.z, k * (this.w / 2 - this.cam.x * this.cam.z), k * (this.h / 2 - this.cam.y * this.cam.z)) }
+  world(ctx, k = 1) { ctx.setTransform(k * this.cam.z, 0, 0, k * this.cam.z, k * (this.cx - this.cam.x * this.cam.z), k * (this.h / 2 - this.cam.y * this.cam.z)) }
   lightPath(ctx, l, r) { ctx.beginPath(); if (l.ang < 360) { const a = (l.rot - 90) * D2R, h = l.ang * D2R / 2; ctx.moveTo(l.x, l.y); ctx.arc(l.x, l.y, r, a - h, a + h); ctx.closePath() } else ctx.arc(l.x, l.y, r, 0, TAU) }
   /** Paint everything lit into ctx, hard-edged. */
   paintLights(ctx) { for (const l of this.lights()) if (l.d > 0) { ctx.save(); pathOf(ctx, this.poly(l.x, l.y, l.d)); ctx.clip(); ctx.fillStyle = '#fff'; this.lightPath(ctx, l, l.d); ctx.fill(); ctx.restore() } }
@@ -252,7 +258,7 @@ export class Board {
     const c = this.ctx, d = this.dpr * (this.moving ? this.q : 1), s = this.scene; this.px = d
     if (d !== this.scale) { this.scale = d; for (const x of [this.cv, this.T[0]]) { x.width = Math.round(this.w * d); x.height = Math.round(this.h * d) } }
     this.smooth = this.moving ? 'low' : 'high'
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#0c1a1f'; c.fillRect(0, 0, this.cv.width, this.cv.height)
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = this.back(); c.fillRect(0, 0, this.cv.width, this.cv.height)
     if (!s) return
     const gm = S.isGm(), its = this.items(), lim = this.limited, lit = !!s.light?.on, wx = s.weather && s.weather !== 'none'; this.hasVideo = false; this.hasFlicker = lit && !s.light.day && its.some(i => i.light?.flicker)
     if (lit) this.vision(ts); else if (noEyes.value) noEyes.value = false
@@ -284,6 +290,8 @@ export class Board {
     if (gm && !S.preview.peek()) for (const i of L('gm')) { c.globalAlpha = 0.6; this.draw(c, i, ts); c.globalAlpha = 1 }
     this.drawWalls(c, gm); this.overlay(c, ts)
   }
+  /** What lies around the map: a faint glow instead of one flat colour. */
+  back() { const { width: w, height: h } = this.cv, k = w + 'x' + h; if (this.backKey !== k) { this.backKey = k; const g = this.backG = this.ctx.createRadialGradient(w * 0.42, h * 0.45, 0, w * 0.42, h * 0.45, Math.hypot(w, h) * 0.62); g.addColorStop(0, '#1b3d47'); g.addColorStop(0.55, '#10242b'); g.addColorStop(1, '#0a161b') } return this.backG }
   drawColor(c) { if (!this.tinted) return; const s = this.scene; c.save(); c.imageSmoothingQuality = 'low'; c.globalCompositeOperation = 'overlay'; c.drawImage(this.Co[0], 0, 0, s.w, s.h); c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.4; c.drawImage(this.Co[0], 0, 0, s.w, s.h); c.restore() }
   fogPath(x, s) { x.beginPath(); if (s.s === 'rect') x.rect(s.p[0][0], s.p[0][1], s.p[1][0] - s.p[0][0], s.p[1][1] - s.p[0][1]); else if (s.s === 'ellipse') { const [a, b] = s.p; x.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, TAU) } else { s.p.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); if (s.s === 'poly') x.closePath(); else if (s.p.length === 1) x.lineTo(s.p[0][0] + 0.1, s.p[0][1]) } }
   drawFog(c, dim) {

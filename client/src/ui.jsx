@@ -4,6 +4,7 @@ import { t } from './i18n.js'
 import * as S from './store.js'
 import { src, autoToken, TOKEN_ICONS } from './art.js'
 import { api, upload } from './api.js'
+import { busy } from './glass.js'
 
 const inner = (n) => (I[n] || I.Circle).map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')
 const icMemo = {}
@@ -14,7 +15,15 @@ export const Btn = ({ i, children, kind = '', ...p }) => <button type="button" c
 export const Avatar = ({ img, name, color, s = 32 }) => <span class="av" style={{ width: s, height: s, borderColor: color }}><img src={src(img, true) || src(autoToken(name, color || '#5b7f8a'))} alt="" loading="lazy" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = src(autoToken(name, color || '#5b7f8a')) }} /></span>
 export const Field = ({ l, hint, children, class: c = '' }) => <label class={`field ${c}`}><span class="fl">{t(l)}</span>{children}{hint && <span class="hint">{t(hint)}</span>}</label>
 export const Check = ({ l, hint, v, on, dis }) => <label class="chk"><input type="checkbox" checked={!!v} disabled={dis} onChange={e => on(e.currentTarget.checked)} /><span>{t(l)}{hint && <small>{t(hint)}</small>}</span></label>
-export const Seg = ({ v, on, opts, label }) => <div class="seg" role="group" aria-label={t(label)}>{opts.map(([k, l, ic]) => <button type="button" key={k} class={v === k ? 'on' : ''} aria-pressed={v === k} title={t(l)} onClick={() => on(k)}>{ic ? <Ic n={ic} s={17} /> : t(l)}</button>)}</div>
+/** Segmented control. A pill glides to the chosen button. */
+export function Seg({ v, on, opts, label }) {
+  const r = useRef(), [p, sp] = useState(null)
+  useLayoutEffect(() => {
+    const e = r.current, f = () => { const b = e.querySelector('button.on'); sp(o => { const n = b?.offsetWidth ? [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight] : null; return String(o) === String(n) ? o : n }) }
+    f(); const ro = new ResizeObserver(f); ro.observe(e); return () => ro.disconnect()
+  }, [v, opts.map(o => o[1]).join()])
+  return <div ref={r} class={`seg ${p ? 'pill' : ''}`} role="group" aria-label={t(label)}>{p && <i class="segp" style={{ transform: `translate(${p[0]}px,${p[1]}px)`, width: p[2], height: p[3] }} />}{opts.map(([k, l, ic]) => <button type="button" key={k} class={v === k ? 'on' : ''} aria-pressed={v === k} title={t(l)} onClick={() => on(k)}>{ic ? <Ic n={ic} s={17} /> : t(l)}</button>)}</div>
+}
 export const Select = ({ v, on, opts, ...p }) => <select value={v ?? ''} onChange={e => on(e.currentTarget.value)} {...p}>{opts.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
 export const Empty = ({ i, children }) => <div class="empty"><Ic n={i} s={26} /><p>{children}</p></div>
 
@@ -61,7 +70,7 @@ export const Toasts = () => <div class="toasts" role="status">{S.toasts.value.ma
 /** Context menu at S.menu-like position, kept inside the window. */
 export function Menu({ x, y, onClose, children }) {
   const r = useRef()
-  useLayoutEffect(() => { const e = r.current, b = e.getBoundingClientRect(); e.style.left = Math.max(6, Math.min(x, innerWidth - b.width - 6)) + 'px'; e.style.top = Math.max(6, Math.min(y, innerHeight - b.height - 6)) + 'px'; const f = (ev) => { if (!e.contains(ev.target)) onClose() }, k = (ev) => ev.key === 'Escape' && onClose(); setTimeout(() => addEventListener('pointerdown', f)); addEventListener('keydown', k); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) } }, [x, y])
+  useLayoutEffect(() => { const e = r.current, w = e.offsetWidth, h = e.offsetHeight; e.style.left = Math.max(6, Math.min(x, innerWidth - w - 6)) + 'px'; e.style.top = Math.max(6, Math.min(y, innerHeight - h - 6)) + 'px'; const f = (ev) => { if (!e.contains(ev.target)) onClose() }, k = (ev) => ev.key === 'Escape' && onClose(); setTimeout(() => addEventListener('pointerdown', f)); addEventListener('keydown', k); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) } }, [x, y])
   return <div ref={r} class="menu" role="menu" style={{ left: x, top: y }} onClick={e => e.target.closest('button:not([data-keep])') && onClose()}>{children}</div>
 }
 export const MI = ({ i, children, danger, on, ...p }) => <button type="button" role="menuitem" class={danger ? 'danger' : ''} {...p}><Ic n={i} s={16} /><span>{children}</span>{on && <Ic n="Check" s={14} />}</button>
@@ -125,10 +134,10 @@ export const closeWin = (key) => (S.windows.value = S.windows.value.filter(x => 
 export function Win({ w, title, icon, tools, children }) {
   const el = useRef(), set = (p) => (S.windows.value = S.windows.value.map(x => (x.key === w.key ? { ...x, ...p } : x)))
   const drag = (e, kind) => {
-    if (e.target.closest('button') || innerWidth < 760) return; e.preventDefault(); const sx = e.clientX, sy = e.clientY, o = { ...w }, tg = e.currentTarget; tg.setPointerCapture(e.pointerId)
+    if (e.target.closest('button') || innerWidth < 760) return; e.preventDefault(); const sx = e.clientX, sy = e.clientY, o = { ...w }, tg = e.currentTarget; tg.setPointerCapture(e.pointerId); busy('win', true)
     const mv = (ev) => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (kind) { el.current.style.width = Math.max(320, o.w + dx) + 'px'; el.current.style.height = Math.max(200, o.h + dy) + 'px' } else { el.current.style.left = Math.max(-o.w + 90, Math.min(innerWidth - 60, o.x + dx)) + 'px'; el.current.style.top = Math.max(0, Math.min(innerHeight - 40, o.y + dy)) + 'px' } }
-    const upf = () => { tg.removeEventListener('pointermove', mv); const b = el.current; set({ x: parseFloat(b.style.left), y: parseFloat(b.style.top), w: parseFloat(b.style.width), h: parseFloat(b.style.height) || o.h }) }
-    tg.addEventListener('pointermove', mv); tg.addEventListener('pointerup', upf, { once: true })
+    const upf = () => { busy('win', false); tg.removeEventListener('pointermove', mv); const b = el.current; set({ x: parseFloat(b.style.left), y: parseFloat(b.style.top), w: parseFloat(b.style.width), h: parseFloat(b.style.height) || o.h }) }
+    tg.addEventListener('pointermove', mv); tg.addEventListener('lostpointercapture', upf, { once: true })
   }
   return <section ref={el} class={`win ${w.min ? 'min' : ''}`} style={{ left: w.x, top: w.y, width: w.w, height: w.min ? 'auto' : w.h, zIndex: w.z }} aria-label={title} onPointerDownCapture={() => w.z < zTop && set({ z: ++zTop })}>
     <header onPointerDown={e => drag(e)} onDblClick={e => !e.target.closest('button') && set({ min: !w.min })}><Ic n={icon} s={17} /><h2>{title}</h2>{tools}<IBtn i={w.min ? 'ChevronDown' : 'Minus'} title={w.min ? 'Aufklappen|Expand' : 'Einklappen|Collapse'} onClick={() => set({ min: !w.min })} /><IBtn i="X" title="Schließen|Close" onClick={() => closeWin(w.key)} /></header>

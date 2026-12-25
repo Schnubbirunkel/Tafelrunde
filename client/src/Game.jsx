@@ -49,7 +49,7 @@ export function Game({ id, leave }) {
       {!S.online.value && <div class="offl" role="alert"><Ic n="WifiOff" />{t('Verbindung weg, ich verbinde neu …|Connection lost, reconnecting …')}</div>}
       {S.preview.value && <button type="button" class="btn pv" onClick={() => (S.preview.value = false)}><Ic n="ScanEye" s={16} />{t('Ansicht der Spielenden beenden|Leave player view')}</button>}
     </main>
-    <aside class="side"><nav class="stabs" aria-label={t('Bereiche|Sections')}>{tabs.map(([k, i, l]) => <button type="button" key={k} class={tb === k && so ? 'on' : ''} title={t(l)} aria-label={t(l)} aria-current={tb === k} onClick={() => pick(k)}><Ic n={i} s={20} />{k === 'chat' && S.unread.value > 0 && !(tb === 'chat' && so) && <b class="cnt">{Math.min(99, S.unread.value)}</b>}</button>)}</nav>
+    <aside class="side"><nav class="stabs" aria-label={t('Bereiche|Sections')}>{so && <i class="stabp" style={{ '--n': Math.max(0, tabs.findIndex(x => x[0] === tb)) }} />}{tabs.map(([k, i, l]) => <button type="button" key={k} class={tb === k && so ? 'on' : ''} title={t(l)} aria-label={t(l)} aria-current={tb === k} onClick={() => pick(k)}><Ic n={i} s={20} />{k === 'chat' && S.unread.value > 0 && !(tb === 'chat' && so) && <b class="cnt">{Math.min(99, S.unread.value)}</b>}</button>)}</nav>
       {so && <div class="sbody"><h2 class="sh">{t((tabs.find(x => x[0] === tb) || tabs[0])[2])}</h2><Guard key={tb}><P /></Guard></div>}</aside>
     {S.windows.value.map(w => { const C = WINS[w.type]; return C && <Guard key={w.key} w={w}><C w={w} /></Guard> })}
     {drawing.value && S.isGm() && S.get(drawing.value) && <Guard key={drawing.value}><MapEditor id={drawing.value} /></Guard>}

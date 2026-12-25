@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New: upload images and PDFs directly as handouts, by button or by dropping them onto the list, an open handout or the map."
-    de_DE: "Neu: Bilder und PDFs direkt als Handouts hochladen, per Knopf oder durch Hineinziehen in die Liste, ein offenes Handout oder auf die Karte."
+    en_US: "New frosted glass look for panels, windows and the start page. The playing field stays still, and the glass switches itself off on slow devices."
+    de_DE: "Neuer Glas-Look für Leisten, Fenster und Startseite. Das Spielfeld bleibt ruhig, und auf langsamen Geräten schaltet sich das Glas selbst ab."
