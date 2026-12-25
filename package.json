@@ -1,6 +1,6 @@
 {
   "name": "tafelrunde",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "description": "Self-hosted virtual tabletop for pen & paper rounds",
   "type": "module",
   "private": true,
@@ -15,6 +15,7 @@
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "express": "^5.3.0",
     "fflate": "^0.8.4",
     "ws": "^8.23.4"

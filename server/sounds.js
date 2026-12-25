@@ -1,13 +1,15 @@
-// Where sounds come from: the bundled CC0 selection, Freesound and YouTube.
+// Where sounds come from: Soundza, YouTube and, without any key, the bundled CC0 selection.
 // The keys belong to the server; browsers only learn whether there is one.
 import fs from 'node:fs'
-import { kvGet, kvSet } from './db.js'
+import { all, assetPath, get, kvGet, kvSet, newId, run } from './db.js'
+import { convertAside } from './soundfile.js'
+import { toEnglish } from './soundwords.js'
 
 export const bundled = JSON.parse(fs.readFileSync(new URL('./sounds.json', import.meta.url))).map(s => ({ ...s, src: `/sounds/${s.id}.mp3`, credit: { text: `${s.by}, CC0`, url: `https://freesound.org/s/${s.fs}/` } }))
-const ENV = { youtube: 'YOUTUBE_API_KEY', freesound: 'FREESOUND_API_KEY' }
+const ENV = { youtube: 'YOUTUBE_API_KEY', soundza: 'SOUNDZA_API_KEY' }
 const key = (k) => process.env[ENV[k]] || kvGet('keys', {})[k] || ''
 export class SourceError extends Error {}
-const NAMES = { youtube: 'YouTube', freesound: 'Freesound' }
+const NAMES = { youtube: 'YouTube', soundza: 'Soundza' }
 
 const cache = new Map()
 async function ask(who, url, headers) {
@@ -25,9 +27,9 @@ async function ask(who, url, headers) {
   if (cache.size > 500) cache.delete(cache.keys().next().value)
   cache.set(url, { at: Date.now(), v }); return v
 }
-const YT = 'https://www.googleapis.com/youtube/v3/', FS = 'https://freesound.org/apiv2/search/?'
+const YT = 'https://www.googleapis.com/youtube/v3/', SZ = 'https://api.soundza.com/v1/sounds/'
 const ytAsk = (path, p, k = key('youtube')) => ask('youtube', YT + path + '?' + new URLSearchParams(p), { 'x-goog-api-key': k })
-const fsAsk = (p, k = key('freesound')) => ask('freesound', FS + new URLSearchParams(p), { authorization: 'Token ' + k })
+const szAsk = (path, k = key('soundza')) => ask('soundza', SZ + path, { authorization: 'Bearer ' + k })
 
 /** Which online sources have a key, and whether it can be changed in the interface. */
 export const sources = () => Object.fromEntries(Object.keys(ENV).map(k => [k, process.env[ENV[k]] ? 'env' : key(k) ? 'set' : '']))
@@ -35,22 +37,54 @@ export const sources = () => Object.fromEntries(Object.keys(ENV).map(k => [k, pr
 export async function setKey(who, v) {
   if (!ENV[who]) return
   v = String(v || '').trim(); cache.clear()
-  if (v) await (who === 'youtube' ? ytAsk('videos', { part: 'id', id: 'jNQXAC9IVRw' }, v) : fsAsk({ query: 'rain', page_size: 1, fields: 'id' }, v))
-  cache.clear(); kvSet('keys', { ...kvGet('keys', {}), [who]: v })
+  if (v) await (who === 'youtube' ? ytAsk('videos', { part: 'id', id: 'jNQXAC9IVRw' }, v) : szAsk('search?q=rain&per_page=1', v))
+  cache.clear(); const { freesound, ...k } = kvGet('keys', {}); kvSet('keys', { ...k, [who]: v }) // Freesound was dropped in 1.19.0
 }
 
-const LIC = (u) => { const m = /creativecommons\.org\/(licenses|publicdomain)\/([\w-]+)\/([\d.]+)/.exec(u || ''); return !m ? 'Freesound' : m[1] === 'publicdomain' ? 'CC0' : `CC ${m[2].toUpperCase()} ${m[3]}` }
-export const fromFreesound = (s, kind) => ({ id: 'fs' + s.id, kind, name: s.name.replace(/\.(wav|mp3|aiff?|flac|ogg|m4a)$/i, ''), dur: s.duration, src: s.previews?.['preview-hq-mp3'], credit: { text: `${s.username}, ${LIC(s.license)}`, url: `https://freesound.org/s/${s.id}/` } })
+const http = (u) => (/^https:\/\//.test(u || '') ? u : undefined)
+/** A hit is only a pointer: `src` is `sz:<id>` until it is put on a table (importSound), `hear` is the preview. */
+export const fromSoundza = (s, kind) => ({ id: 'sz' + s.id, kind, name: String(s.title || '').replace(/\s*\|\s*/g, ' · '), dur: +s.duration || 0, src: 'sz:' + s.id, hear: http(s.preview_files?.[0]?.link), info: String(s.description || '').slice(0, 300), credit: { text: 'Soundza', url: http(s.url) } })
 
-/** Search sounds of one kind (amb or sfx). Bundled ones match in German and English, Freesound expects English. */
-export async function searchSounds(q, kind) {
-  const ws = q.toLowerCase().split(/\s+/).filter(Boolean)
-  const own = bundled.filter(s => s.kind === kind && ws.every(w => [s.name, s.group, s.tags].join(' ').toLowerCase().includes(w)))
-  if (!ws.length || !key('freesound')) return { own, online: [] }
+const FIND = { music: { type: 'music', min_duration: 20 }, amb: { type: 'ambience', min_duration: 8 }, sfx: { type: 'sound_effect', max_duration: 30 } }
+/** Search sounds of one kind (music, amb or sfx), in German or English. With a key only Soundza answers; the bundled ones are for servers without one and for `own`. */
+export async function searchSounds(q, kind, { page = 1, own: only = false } = {}) {
+  const ws = q.toLowerCase().split(/\s+/).filter(Boolean), has = !!key('soundza')
+  const own = has && !only ? [] : bundled.filter(s => s.kind === kind && ws.every(w => [s.name, s.group, s.tags].join(' ').toLowerCase().includes(w)))
+  if (!ws.length || !has || only) return { own, online: [] }
+  const en = toEnglish(q)
   try {
-    const r = await fsAsk({ query: q, filter: kind === 'sfx' ? 'duration:[0.1 TO 20]' : 'duration:[15 TO 900]', fields: 'id,name,username,license,duration,previews', page_size: 40 })
-    return { own, online: (r.results || []).map(s => fromFreesound(s, kind)).filter(s => /^https:\/\/cdn\.freesound\.org\//.test(s.src || '')) }
-  } catch (e) { if (!(e instanceof SourceError)) throw e; return { own, online: [], error: e.message } }
+    const r = await szAsk('search?' + new URLSearchParams({ q: en, ...FIND[kind], per_page: 30, page }))
+    return { own, online: (r.sounds || []).filter(s => /^\w{8,40}$/.test(s.id)).map(s => fromSoundza(s, kind)), en, more: !!r.next_page }
+  } catch (e) { if (!(e instanceof SourceError)) throw e; return { own, online: [], en, error: e.message } }
+}
+
+const LIMIT = 150 * 1048576, busy = new Map()
+/** Download a Soundza sound once per user and keep it as a file of theirs. Their rules want exactly this: download when it is added, play it from here. */
+export function importSound(id, kind, user, game, room = () => {}) {
+  const k = [id, kind, user].join(); if (!busy.has(k)) busy.set(k, fetchSound(id, kind, user, game, room).finally(() => busy.delete(k))); return busy.get(k)
+}
+async function fetchSound(id, kind, user, game, room) {
+  if (!/^\w{8,40}$/.test(id)) throw new SourceError('Diesen Klang gibt es nicht|This sound does not exist')
+  const out = (a) => { const m = JSON.parse(a.meta); return { src: a.id, name: m.name, dur: m.dur, credit: m.credit, seam: m.seam } }
+  const tag = `${kind}:${id}`, have = all("SELECT * FROM assets WHERE user_id=? AND kind='audio' AND ready=1 AND instr(meta,?)", user, `"sz":"${tag}"`)[0]; if (have) return out(have)
+  if (!key('soundza')) throw new SourceError('Dafür braucht der Server einen Soundza-Schlüssel|The server needs a Soundza key for this')
+  const s = await szAsk(id), no = () => new SourceError('Der Klang ließ sich nicht von Soundza laden|The sound could not be loaded from Soundza')
+  let buf
+  try {
+    const r = await fetch(SZ + id + '/file', { headers: { authorization: 'Bearer ' + key('soundza') }, signal: AbortSignal.timeout(90000) })
+    if (r.status === 429) throw new SourceError('Das Download-Limit bei Soundza ist erreicht (250 pro Stunde, 500 pro Woche)|The Soundza download limit is reached (250 an hour, 500 a week)')
+    if (!r.ok || +r.headers.get('content-length') > LIMIT) throw no()
+    buf = Buffer.from(await r.arrayBuffer())
+  } catch (e) { throw e instanceof SourceError ? e : no() }
+  // even loudness: effects by their loudest moment, ambience over its whole length, but never into clipping
+  const l = s.delivered || {}, now = kind === 'sfx' ? l.momentary_max_lufs : l.basis === 'integrated' ? l.lufs : l.momentary_max_lufs, peak = Number.isFinite(l.true_peak_db) ? l.true_peak_db : 0
+  const gain = Number.isFinite(now) ? Math.max(-20, Math.min({ sfx: -14, amb: -24, music: -20 }[kind] - now, -1.5 - peak, 24)) : Math.min(0, -1.5 - peak)
+  const c = await convertAside(buf, { gain, loop: s.loop_seamless && kind !== 'sfx' ? 'ready' : kind === 'amb' ? 'make' : undefined }).catch(e => { console.warn('[soundza]', e.message); return null })
+  const ext = c?.ext || String(s.file_extension || '').toLowerCase(), mime = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4' }[ext]; if (!mime) throw no()
+  const data = c?.data || buf, h = fromSoundza(s, kind), a = newId('a'); room(data.length)
+  await fs.promises.writeFile(assetPath(a), data)
+  run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,1,?)', a, user, game, `${h.name}.${ext}`.slice(0, 200), 'audio', mime, data.length, 'Soundza', JSON.stringify({ dur: c?.dur || h.dur || undefined, sz: tag, name: h.name, credit: h.credit, seam: c?.tail || undefined }), Date.now())
+  return out(get('SELECT * FROM assets WHERE id=?', a))
 }
 
 const UN = { quot: '"', amp: '&', lt: '<', gt: '>', '#39': "'" }

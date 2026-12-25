@@ -11,7 +11,7 @@ import { attr, systemOf, SYSTEMS } from '../../../shared/systems.js'
 import { systemOpts, barsOf } from '../sheet/Sheet.jsx'
 import { board, placeToken } from '../board/board.js'
 import { sendChat } from './Chat.jsx'
-import { act, addTrack, addMood, hear, Hear, Credit } from './SoundPick.jsx'
+import { act, fetchSound, addTrack, addMood, hear, Hear, Credit } from './SoundPick.jsx'
 import { fmt } from '../audio.js'
 import { ytId } from '../../../shared/audio.js'
 
@@ -123,9 +123,12 @@ export function MoodAi({ onClose, onEdit }) {
     sb(false)
   }
   const set = (k, x) => { quiet(); plan.value = { ...p, slots: p.slots.map(s => (s.key === k ? { ...s, ...x } : s)) } }, full = p?.slots.filter(s => s.options.length) || []
-  const save = (play) => {
-    quiet(); const items = []
-    for (const s of full) { const o = s.options[s.at], id = addTrack(s.kind, { ...o, name: o.name.replace(/\|/g, '·') }); if (!items.some(i => i.id === id)) items.push({ id, vol: s.vol }) }
+  const save = async (play) => {
+    quiet(); sb(true); const items = [], got = []
+    // sounds from the library are fetched first, so a failure leaves nothing half done
+    try { for (const s of full) got.push(await fetchSound(s.kind, s.options[s.at])) } catch (e) { S.fail(e); return sb(false) }
+    sb(false)
+    for (const [i, s] of full.entries()) { const o = got[i], id = addTrack(s.kind, { ...o, name: o.name.replace(/\|/g, '·') }); if (!items.some(i => i.id === id)) items.push({ id, vol: s.vol }) }
     const id = addMood(p.name.trim() || t('Klangszene|Sound scene'), items); if (play) act('mood', id)
     S.toast(play ? 'Klangszene gespeichert und gestartet|Sound scene saved and started' : 'Klangszene gespeichert|Sound scene saved'); plan.value = null; scene.value = ''
     if (play) onClose(); else onEdit(id)
@@ -137,7 +140,7 @@ export function MoodAi({ onClose, onEdit }) {
     {p && <div class={`npc ${busy ? 'old' : ''}`}><Field l="Name|Name"><input type="text" maxLength={60} value={p.name} onInput={e => (plan.value = { ...p, name: e.currentTarget.value })} /></Field>
       <p class="hint">{t('Die KI wählt nur nach Titeln. Hör kurz rein und tausche, was nicht passt. Das hörst nur du.|The AI only goes by titles. Have a quick listen and swap what does not fit. Only you hear this.')}</p>
       {Object.entries(KIND).map(([k, [ic, l]]) => { const ls = p.slots.filter(s => s.kind === k); return !!ls.length && <section class="moods" key={k}><h3><Ic n={ic} /> {t(l)}</h3>{ls.map(s => { const o = s.options[s.at], yt = o && ytId(o.src); return <div class="aislot" key={s.key}><b>{s.label}</b>
-        {o ? <><div class="row">{yt ? <IBtn i={tube === yt ? 'Square' : 'Headphones'} title="Nur für mich anhören|Preview for me only" on={tube === yt} onClick={() => { hear(null); st(tube === yt ? '' : yt) }} /> : <span onClick={() => st('')}><Hear s={o.src} /></span>}
+        {o ? <><div class="row">{yt ? <IBtn i={tube === yt ? 'Square' : 'Headphones'} title="Nur für mich anhören|Preview for me only" on={tube === yt} onClick={() => { hear(null); st(tube === yt ? '' : yt) }} /> : <span onClick={() => st('')}><Hear s={o.hear || o.src} /></span>}
           <Select v={s.at} on={i => set(s.key, { at: +i })} aria-label={t('Klang für {n}|Sound for {n}', { n: s.label })} opts={s.options.map((x, i) => [i, x.name.replace(/\|/g, '·')])} />
           {s.options.length > 1 && <IBtn i="RefreshCw" title="Nächster Treffer|Next hit" onClick={() => set(s.key, { at: (s.at + 1) % s.options.length })} />}
           <input type="range" min="0" max="1" step="0.01" value={s.vol} aria-label={t('Lautstärke in dieser Szene|Volume in this scene')} title={t('Lautstärke in dieser Szene|Volume in this scene')} onChange={e => (plan.value = { ...p, slots: p.slots.map(x => (x.key === s.key ? { ...x, vol: +e.currentTarget.value } : x)) })} />
@@ -145,7 +148,7 @@ export function MoodAi({ onClose, onEdit }) {
           {yt && tube === yt && <iframe src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1`} title={o.name} allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" />}</>
           : <p class="hint">{t('Dazu wurde nichts gefunden. Nach dem Speichern kannst du selbst etwas ergänzen.|Nothing was found for this. You can add something yourself after saving.')}</p>}</div> })}</section> })}
       {p.errors.map(e => <p class="err" key={e}>{t(e)}</p>)}
-      {(p.missing.youtube || p.missing.freesound) && <p class="hint">{p.missing.youtube && t('Ohne YouTube-Schlüssel kommt Musik nur aus deinen eigenen Dateien. |Without a YouTube key, music only comes from your own files. ')}{p.missing.freesound && t('Ohne Freesound-Schlüssel gibt es nur die mitgelieferten Geräusche. |Without a Freesound key there are only the bundled sounds. ')}{t('Schlüssel trägt man auf der Startseite unter „Server“ ein.|Keys are entered under “Server” on the start page.')}</p>}
+      {(p.missing.youtube || p.missing.soundza) && <p class="hint">{p.missing.soundza && t('Ohne Soundza-Schlüssel gibt es nur die mitgelieferten Geräusche. |Without a Soundza key there are only the bundled sounds. ')}{p.missing.youtube && t('Ohne YouTube-Schlüssel fehlt YouTube bei der Musik. |Without a YouTube key, music from YouTube is missing. ')}{t('Schlüssel trägt man auf der Startseite unter „Server“ ein.|Keys are entered under “Server” on the start page.')}</p>}
       <div class="row end"><Btn i="Save" disabled={busy || !full.length} onClick={() => save(false)}>{t('Speichern und bearbeiten|Save and edit')}</Btn><Btn i="Play" kind="pri" disabled={busy || !full.length} onClick={() => save(true)}>{t('Speichern und für alle starten|Save and start for everyone')}</Btn></div></div>}
   </Dialog>
 }

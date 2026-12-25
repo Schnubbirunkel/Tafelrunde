@@ -60,7 +60,10 @@ class Loop {
     this.again()
     fetch(src(d.src)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer() }).then(b => c.decodeAudioData(b)).then(b => {
       if (this.dead) return
-      const n = (this.n = c.createBufferSource()); n.buffer = b; n.loop = true; n.connect(g); n.start(0, position(this.d) % b.duration)
+      const n = (this.n = c.createBufferSource()); n.buffer = b; n.loop = true; n.connect(g)
+      // Files from the library repeat their beginning at the end (server/soundfile.js): looping inside skips the silence MP3 adds at both ends
+      const skip = this.d.seam ? 0.1 : 0, len = skip ? this.d.dur : b.duration; if (skip) { n.loopStart = skip; n.loopEnd = Math.min(b.duration, skip + len) }
+      n.start(0, skip + (position(this.d) % len))
     }).catch(() => !this.dead && err(d.id))
   }
   again() { const c = ctx(); if (c.state === 'running') return; c.resume().then(() => block(this, false), () => {}); setTimeout(() => { if (!this.dead && c.state !== 'running') block(this) }, 400) }
@@ -68,7 +71,7 @@ class Loop {
   sync() {}
   stop() { this.dead = true; block(this, false); try { this.n?.stop() } catch {} this.gain.disconnect() }
 }
-const gapless = (d) => kindOf(d) === 'amb' && loops(d) && d.dur > 0 && d.dur <= 150 && /^(a_|\/sounds\/)/.test(d.src) && ctx()
+const gapless = (d) => (kindOf(d) === 'amb' || d.seam) && loops(d) && d.dur > 0 && d.dur <= 150 && /^(a_|\/sounds\/)/.test(d.src) && ctx()
 const make = (d) => (ytId(d.src) ? new Yt(d) : gapless(d) ? new Loop(d) : new El(d))
 const err = (id) => (errors.value = { ...errors.value, [id]: true })
 const halt = (id, on) => { if (!!halted.value[id] !== on) { const h = { ...halted.value }; if (on) h[id] = true; else delete h[id]; halted.value = h } }

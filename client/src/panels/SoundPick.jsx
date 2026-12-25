@@ -14,8 +14,10 @@ export const canPlay = () => S.isGm() || S.game.value.playersAudio
 export const tracks = (kind) => S.list('track').filter(d => kindOf(d) === kind).sort(S.cmp)
 /** Put a sound on the table and return its id. A sound that is already there is not added twice. */
 export function addTrack(kind, x) {
-  const have = tracks(kind); return have.find(d => d.src === x.src)?.id || S.add({ type: 'track', kind, vol: kind === 'amb' ? 0.5 : 0.7, loop: kind !== 'sfx', list: '', sort: have.length ? have.at(-1).sort + 1 || have.length : 0, play: { on: false }, name: x.name, src: x.src, dur: x.dur || undefined, credit: x.credit })
+  const have = tracks(kind); return have.find(d => d.src === x.src)?.id || S.add({ type: 'track', kind, vol: kind === 'amb' ? 0.5 : 0.7, loop: kind !== 'sfx', list: '', sort: have.length ? have.at(-1).sort + 1 || have.length : 0, play: { on: false }, name: x.name, src: x.src, dur: x.dur || undefined, credit: x.credit, seam: x.seam })
 }
+/** Hits from the library are only pointers; this makes the server fetch the file. Everything else passes through. */
+export const fetchSound = async (kind, x) => (/^sz:/.test(x.src) ? { ...x, ...(await api('/sounds/import', 'POST', { id: x.src.slice(3), kind, game: S.game.value.id })), hear: undefined } : x)
 /** A prepared scene from tracks that are already on the table: [{ id, vol }]. */
 export const addMood = (name, items) => S.add({ type: 'mood', name, items, sort: S.list('mood').length })
 
@@ -32,7 +34,7 @@ export const Credit = ({ c }) => (c?.url && /^https?:/.test(c.url) ? <a href={c.
 
 const HELP = {
   youtube: ['YouTube', 'https://console.cloud.google.com/apis/library/youtube.googleapis.com', 'In der Google Cloud ein Projekt anlegen, „YouTube Data API v3“ aktivieren und unter „Anmeldedaten“ einen API-Schlüssel erstellen. Kostenlos sind 100 Suchen am Tag.|Create a project in Google Cloud, enable “YouTube Data API v3” and create an API key under “Credentials”. 100 searches a day are free.'],
-  freesound: ['Freesound', 'https://freesound.org/apiv2/apply/', 'Kostenloses Konto bei Freesound anlegen und dort einen API-Schlüssel beantragen. Er gilt sofort und ist für nichtkommerzielle Nutzung frei.|Create a free Freesound account and request an API key there. It works at once and is free for non-commercial use.'],
+  soundza: ['Soundza', 'https://soundza.com/developers/keys', 'Kostenloses Konto bei Soundza anlegen, Schlüssel erstellen und hier einfügen. Damit sucht der Server Musik, Ambience und Effekte. Frei sind 250 neue Klänge pro Stunde und 500 pro Woche, geladene bleiben auf deinem Server.|Create a free Soundza account, create a key and paste it here. The server then searches music, ambience and effects. 250 new sounds an hour and 500 a week are free; loaded ones stay on your server.'],
 }
 /** Server-wide API key; only administrators see it. */
 export function KeyForm({ who, state, onDone }) {
@@ -45,22 +47,40 @@ export function KeyForm({ who, state, onDone }) {
 /** Shown where a key is missing. */
 const NoKey = ({ who, onDone, children }) => (S.user.value?.admin ? <KeyForm who={who} onDone={onDone} /> : <p class="hint">{children}</p>)
 
-const useLast = (f, deps, ms) => useEffect(() => { let off; const i = setTimeout(() => f(() => off), ms); return () => { off = true; clearTimeout(i) } }, deps)
-const Row = ({ x, kind, on, have }) => { const id = have.find(d => d.src === x.src)?.id, name = t(x.name), yt = ytId(x.src); return <div class="sndr" key={x.id}>{yt ? <img src={`https://i.ytimg.com/vi/${yt}/default.jpg`} alt="" width="60" height="45" loading="lazy" /> : <Hear s={x.src} />}<span><b title={name}>{name}</b><small>{fmt(x.dur)} · <Credit c={x.credit} /></small></span>{kind === 'sfx' ? null : <IBtn i="Play" title="Hinzufügen und für alle abspielen|Add and play for everyone" onClick={() => { hear(null); act('play', on({ ...x, name }), { solo: true }) }} />}<IBtn i={id ? 'Check' : 'Plus'} title={id ? 'Schon dabei|Already added' : 'Hinzufügen|Add'} on={!!id} onClick={() => on({ ...x, name })} /></div> }
+function Row({ x, kind, on, have }) {
+  const [busy, sb] = useState(false), lib = /^sz:/.test(x.src), id = have.find(d => d.src === x.src || (lib && d.credit?.url && d.credit.url === x.credit?.url))?.id, name = t(x.name), yt = ytId(x.src)
+  const add = async (play) => { if (busy) return; let to = id; if (!to) { sb(true); try { to = on({ ...(await fetchSound(kind, x)), name }) } catch (e) { S.fail(e) } sb(false) } else on({ ...S.docs.get(id) }); if (play && to) { hear(null); act('play', to, { solo: true }) } }
+  return <div class={`sndr ${busy ? 'busy' : ''}`}>{yt ? <img src={`https://i.ytimg.com/vi/${yt}/default.jpg`} alt="" width="60" height="45" loading="lazy" /> : (x.hear || !lib) && <Hear s={x.hear || x.src} />}<span><b title={x.info ? `${name}: ${x.info}` : name}>{name}</b><small>{busy ? t('Wird geladen …|Loading …') : <>{fmt(Math.max(1, x.dur))} · <Credit c={x.credit} /></>}</small></span>{kind !== 'sfx' && <IBtn i="Play" title="Hinzufügen und für alle abspielen|Add and play for everyone" onClick={() => add(true)} />}<IBtn i={id ? 'Check' : 'Plus'} title={id ? 'Schon dabei|Already added' : 'Hinzufügen|Add'} on={!!id} onClick={() => add()} /></div>
+}
 
+const CATS = {
+  music: [['Fantasy|Fantasy', 'fantasy orchestral'], ['Taverne|Tavern', 'medieval tavern'], ['Kampf|Combat', 'epic battle'], ['Spannung|Suspense', 'dark suspense'], ['Horror|Horror', 'horror underscore'], ['Düster|Dark', 'dark ambient'], ['Ruhig|Calm', 'calm peaceful'], ['Geheimnis|Mystery', 'mystery magical'], ['Traurig|Sad', 'sad emotional piano'], ['Science-Fiction|Science fiction', 'sci-fi synth'], ['1920er|1920s', '1920s jazz']],
+  amb: [['Wetter|Weather', 'rain storm'], ['Natur|Nature', 'forest'], ['Wasser|Water', 'ocean river'], ['Höhle|Cave', 'cave'], ['Verlies|Dungeon', 'dungeon'], ['Feuer|Fire', 'fire crackling'], ['Menschen|People', 'crowd chatter'], ['Stadt|City', 'city street'], ['Grusel|Horror', 'horror'], ['Nacht|Night', 'night'], ['Technik|Tech', 'machine hum'], ['Raumschiff|Spaceship', 'spaceship']],
+  sfx: [['Schwerter|Swords', 'sword'], ['Treffer|Hits', 'punch hit'], ['Schüsse|Guns', 'gunshot'], ['Explosionen|Explosions', 'explosion'], ['Magie|Magic', 'magic spell'], ['Monster|Monsters', 'monster'], ['Tiere|Animals', 'animal'], ['Grusel|Horror', 'horror'], ['Stimmen|Voices', 'scream'], ['Türen|Doors', 'door'], ['Schritte|Footsteps', 'footsteps'], ['Gegenstände|Objects', 'coins chest'], ['Wetter|Weather', 'thunder'], ['Technik|Tech', 'sci-fi computer']],
+}
+const lastCat = {}
 function Library({ kind, on, onClose }) {
-  const [q, sq] = useState(''), [r, sr] = useState(null), [busy, sb] = useState(false), [key, sk] = useState(null), [n, sn] = useState(0), have = tracks(kind)
-  const keys = () => api('/sources').then(x => { sk(x.freesound); sn(i => i + 1) }).catch(S.fail)
+  const [q, sq] = useState(''), [cat, sc] = useState(lastCat[kind] ?? 0), [r, sr] = useState(null), [busy, sb] = useState(false), [key, sk] = useState(null), have = tracks(kind), run = useRef(0)
+  const keys = () => api('/sources').then(x => sk(x.soundza)).catch(S.fail), own = cat === 'own' && !q.trim(), text = q.trim() || CATS[kind][cat]?.[1] || ''
   useEffect(() => { keys(); return () => hear(null) }, [])
-  useLast(async (off) => { sb(true); try { const x = await api(`/sounds?kind=${kind}&q=${encodeURIComponent(q.trim())}`); if (!off()) sr(x) } catch (e) { S.fail(e) } if (!off()) sb(false) }, [q, n, kind], q ? 450 : 0)
-  const groups = new Map(); r?.own.forEach(x => { const g = t(x.group); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x) })
-  return <Dialog wide title={kind === 'sfx' ? 'Effekte aus der Bibliothek|Effects from the library' : 'Ambience aus der Bibliothek|Ambience from the library'} onClose={onClose}>
-    <input type="search" autoFocus placeholder={t(key ? 'Suchen, bei Freesound am besten auf Englisch: rain, cave, door …|Search: rain, cave, door …' : 'Suchen, z. B. Regen, Höhle, Tür|Search, e.g. rain, cave, door')} value={q} onInput={e => sq(e.currentTarget.value)} />
+  const load = async (page) => {
+    const n = ++run.current; sb(true); if (page === 1) sr(null)
+    try { const x = await api('/sounds?' + new URLSearchParams({ kind, page, q: key && !own ? text : q.trim(), ...(own ? { own: 1 } : {}) })); if (n === run.current) sr(o => ({ ...x, page, online: page > 1 && o ? [...o.online, ...x.online.filter(y => !o.online.some(z => z.id === y.id))] : x.online })) } catch (e) { S.fail(e) }
+    if (n === run.current) sb(false)
+  }
+  useEffect(() => { if (key === null) return; const i = setTimeout(() => load(1), q ? 450 : 0); return () => { clearTimeout(i); run.current++ } }, [q, cat, key, kind])
+  const pick = (c) => { hear(null); sq(''); sc(lastCat[kind] = c) }, groups = new Map(); r?.own.forEach(x => { const g = t(x.group); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x) })
+  return <Dialog wide title={{ music: 'Musik aus der Bibliothek|Music from the library', amb: 'Ambience aus der Bibliothek|Ambience from the library', sfx: 'Effekte aus der Bibliothek|Effects from the library' }[kind]} onClose={onClose}>
+    {key === false && <><p>{t('Mit einem kostenlosen Schlüssel von Soundza durchsuchst du hier eine große Bibliothek mit Musik, Ambience und Effekten.|With a free key from Soundza you can search a large library of music, ambience and effects here.')}</p><NoKey who="soundza" onDone={keys}>{t('Den Schlüssel trägt ein, wer den Server verwaltet.|The server administrator can add the key.')}</NoKey></>}
+    {(key || (key === false && kind !== 'music')) && <input type="search" autoFocus aria-label={t('Suchen|Search')} placeholder={t({ music: 'Suchen, z. B. düster, Mittelalter, Schlacht|Search, e.g. dark, medieval, battle', amb: 'Suchen, z. B. Regen, Höhle, Taverne|Search, e.g. rain, cave, tavern', sfx: 'Suchen, z. B. Schwert, Tür, Schrei|Search, e.g. sword, door, scream' }[kind])} value={q} onInput={e => sq(e.currentTarget.value)} />}
+    {key && <div class="chips">{CATS[kind].map(([l], i) => <button type="button" key={l} class={`btn sm ${!q.trim() && cat === i ? 'on' : ''}`} aria-pressed={!q.trim() && cat === i} onClick={() => pick(i)}>{t(l)}</button>)}{kind !== 'music' && <button type="button" class={`btn sm ${own ? 'on' : ''}`} aria-pressed={own} onClick={() => pick('own')}>{t('Mitgelieferte|Bundled')}</button>}</div>}
     {[...groups].map(([g, ls]) => <section key={g}><h3>{g}</h3><div class="snds">{ls.map(x => <Row key={x.id} x={x} kind={kind} on={on} have={have} />)}</div></section>)}
-    {!!r?.online.length && <section><h3>Freesound</h3><div class="snds">{r.online.map(x => <Row key={x.id} x={x} kind={kind} on={on} have={have} />)}</div></section>}
+    {!!r?.online.length && <div class="snds">{r.online.map(x => <Row key={x.id} x={x} kind={kind} on={on} have={have} />)}</div>}
+    {r?.more && !busy && <div class="row"><Btn i="Plus" onClick={() => load(r.page + 1)}>{t('Mehr anzeigen|Show more')}</Btn></div>}
     {busy && <p class="hint">{t('Suche läuft …|Searching …')}</p>}{r?.error && <p class="err">{t(r.error)}</p>}
-    {!busy && r && !r.own.length && !r.online.length && !r.error && <Empty i="SearchX">{key ? t('Nichts gefunden. Versuch es mit einem englischen Wort.|Nothing found.') : t('In der mitgelieferten Auswahl ist nichts dabei.|Nothing in the bundled selection.')}</Empty>}
-    {key === false && <div class="more"><p>{t('Das ist die mitgelieferte Auswahl. Mit einem Freesound-Schlüssel durchsuchst du hier zusätzlich über 600.000 Geräusche.|This is the bundled selection. With a Freesound key you can also search over 600,000 sounds here.')}</p><NoKey who="freesound" onDone={keys}>{t('Den Schlüssel trägt ein, wer den Server verwaltet.|The server administrator can add the key.')}</NoKey></div>}
+    {!busy && r && !r.own.length && !r.online.length && !r.error && (key || kind !== 'music') && <Empty i="SearchX">{key ? t('Nichts gefunden. Versuch es mit einem anderen Wort.|Nothing found. Try another word.') : t('In der mitgelieferten Auswahl ist nichts dabei.|Nothing in the bundled selection.')}</Empty>}
+    {key && !own && <p class="by"><a href="https://soundza.com" target="_blank" rel="noopener noreferrer">Powered by soundza</a></p>}
+    {kind !== 'music' && <p class="by">{t('Noch mehr Aufnahmen hat das |There are more recordings in the ')}<a href="https://sound-effects.bbcrewind.co.uk/" target="_blank" rel="noopener noreferrer">{t('Klangarchiv der BBC|BBC sound archive')}</a>{t('. Für private Runden kannst du sie dort herunterladen und hier hochladen.|. For private games you can download them there and upload them here.')}</p>}
   </Dialog>
 }
 
@@ -89,20 +109,11 @@ export function AddSounds({ kind, onAdd }) {
   const up = async () => { for (const a of await uploadFiles(await pickFiles('audio/*,.mp3,.ogg,.opus,.wav,.flac,.m4a'), t({ music: 'Musik|Music', amb: 'Ambience|Ambience', sfx: 'Effekte|Effects' }[kind]))) on({ name: a.name.replace(/\.\w+$/, ''), src: a.id, dur: a.meta.dur }) }
   const link = async () => { const u = (await ask({ title: 'Webadresse|Web address', text: 'Direkter Link zu einer Audiodatei oder ein Webradio-Stream|Direct link to an audio file or a radio stream', input: true, ph: 'https://…', ok: 'Hinzufügen|Add' }))?.trim(); if (!u) return; if (!/^https?:\/\/./.test(u)) return S.toast('Das ist keine gültige Adresse|This is not a valid address', 'bad'); const y = kind !== 'sfx' && ytId(u); let n = u; try { n = decodeURIComponent(u.split(/[?#]/)[0].split('/').filter(Boolean).pop()).replace(/\.\w+$/, '').replace(/[_-]+/g, ' ') } catch {} on({ name: y ? 'YouTube ' + y : n, src: y ? 'yt:' + y : u }) }
   const p = { kind, on, onClose: () => sd(null) }
-  return <><div class="addb">{kind !== 'music' && <Btn i="LibraryBig" onClick={() => sd('lib')}>{t('Bibliothek|Library')}</Btn>}{kind !== 'sfx' && <Btn i="CirclePlay" onClick={() => sd('yt')}>YouTube</Btn>}<Btn i="Upload" onClick={up}>{t('MP3 hochladen|Upload MP3')}</Btn><IBtn i="FolderOpen" title="Aus eigenen Dateien|From your files" onClick={() => sd('mine')} /><IBtn i="Link" title="Webadresse oder Webradio|Web address or radio" onClick={link} /></div>
+  return <><div class="addb"><Btn i="LibraryBig" onClick={() => sd('lib')}>{t('Bibliothek|Library')}</Btn>{kind !== 'sfx' && <Btn i="CirclePlay" onClick={() => sd('yt')}>YouTube</Btn>}<Btn i="Upload" onClick={up}>{t('MP3 hochladen|Upload MP3')}</Btn><IBtn i="FolderOpen" title="Aus eigenen Dateien|From your files" onClick={() => sd('mine')} /><IBtn i="Link" title="Webadresse oder Webradio|Web address or radio" onClick={link} /></div>
     {uploads.value.map(u => <progress key={u.id} value={u.p} aria-label={u.name} />)}
     {dlg === 'lib' && <Library {...p} />}{dlg === 'yt' && <Youtube {...p} />}{dlg === 'mine' && <Mine {...p} />}</>
 }
 
-const fxOpen = signal(localStorage.getItem('fxbar') !== '0')
-/** Quick buttons for effects on the table; those of the running mood come first. */
-export function FxBar() {
-  if (!canPlay()) return null
-  const all = tracks('sfx'); if (!all.length) return null
-  const m = S.docs.get(S.game.value.mood), first = new Set((m?.items || []).map(i => i.id)), ls = [...all.filter(d => first.has(d.id)), ...all.filter(d => !first.has(d.id))], o = fxOpen.value
-  return <div class={`fxbar ${o ? 'open' : ''}`}><button type="button" class="btn sm" aria-expanded={o} title={t('Effekte ein- oder ausblenden|Show or hide effects')} onClick={() => { fxOpen.value = !o; localStorage.setItem('fxbar', o ? '0' : '1') }}><Ic n="Zap" s={15} />{t('Effekte|Effects')}<Ic n={o ? 'ChevronDown' : 'ChevronUp'} s={14} /></button>
-    {o && <><IBtn i="Square" s={14} title="Effekte stoppen|Stop effects" onClick={() => act('sfxStop')} /><div class="fxs">{ls.map(d => <Fx key={d.id} d={d} hot={first.has(d.id)} />)}</div></>}</div>
-}
 export function Fx({ d, hot }) {
   const [n, sn] = useState(0), tm = useRef(); useEffect(() => () => clearTimeout(tm.current), [])
   return <button type="button" class={`btn sm fx ${n ? 'go' : ''} ${hot ? 'hot' : ''}`} title={d.name} onClick={() => { act('play', d.id); sn(1); clearTimeout(tm.current); tm.current = setTimeout(() => sn(0), 350) }}>{d.name}</button>

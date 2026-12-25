@@ -3,11 +3,13 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { convert, readWav, TAIL } from '../server/soundfile.js'
+import { toEnglish } from '../server/soundwords.js'
 import { kindOf, loops, ytId, upgradeTrack } from '../shared/audio.js'
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-audio-'))
 const { createGame, run, newId } = await import('../server/db.js')
 const { room } = await import('../server/room.js')
-const { bundled, searchSounds, isoDur, searchYoutube, fromFreesound } = await import('../server/sounds.js')
+const { bundled, searchSounds, isoDur, searchYoutube, fromSoundza, importSound } = await import('../server/sounds.js')
 
 test('old tracks: refused addresses go, own files stay', () => {
   assert.equal(upgradeTrack({ src: 'https://sounds.tabletopaudio.com/1_x.mp3', by: 'tta' }), null)
@@ -25,7 +27,8 @@ test('every bundled sound has a file, a source and two names', () => {
 test('search finds bundled sounds in both languages and needs a key online', async () => {
   assert.ok((await searchSounds('regen', 'amb')).own.some(s => s.id === 'regen')); assert.ok((await searchSounds('cave', 'amb')).own.some(s => s.id === 'hoehle')); assert.equal((await searchSounds('regen', 'sfx')).own.length, 0)
   await assert.rejects(searchYoutube('x'), /API/)
-  assert.equal(fromFreesound({ id: 1, name: 'a.wav', username: 'u', license: 'http://creativecommons.org/licenses/by-nc/4.0/', previews: {} }, 'amb').credit.text, 'u, CC BY-NC 4.0')
+  assert.deepEqual(fromSoundza({ id: 'abc12345', title: 'A | B', duration: 2, url: 'https://soundza.com/sound/a', preview_files: [{ link: 'javascript:x' }] }, 'sfx').credit, { text: 'Soundza', url: 'https://soundza.com/sound/a' })
+  await assert.rejects(importSound('../../etc', 'sfx', 'u_x'), /Klang/); await assert.rejects(importSound('abc12345', 'sfx', 'u_x'), /Soundza/)
 })
 run('INSERT INTO users VALUES(?,?,?,?,?,?,?)', 'u_x', 'x', null, 0, 0, '{}', 0)
 const table = () => {
@@ -50,4 +53,25 @@ test('a mood starts its sounds together and queues its music', () => {
   rm.trackEnd(m1); assert.ok(!on(m1) && on(m2)); rm.trackEnd(m2); assert.ok(on(m1) && on(a1))
   op('stopAll'); assert.ok(!on(m1) && !on(a1)); assert.equal(rm.data.mood, null)
   assert.equal(rm.view(rm.docs.get(mood), { uid: 'p' }), null); assert.equal(kindOf({}), 'music'); end()
+})
+test('German search words become English, English ones stay', () => {
+  for (const [a, b] of [['Knarrende Tür', 'creaking door'], ['Kellertür', 'basement door'], ['sword clash', 'sword clash'], ['Schwert', 'sword'], ['Regen im Wald', 'rain forest'], ['rain on the roof', 'rain on the roof'], ['', '']]) assert.equal(toEnglish(a), b)
+})
+const wav = (rate, secs, bits = 24, amp = 0.1) => { const n = Math.round(rate * secs), w = bits / 8, b = Buffer.alloc(44 + n * 2 * w); b.write('RIFF'); b.writeUInt32LE(b.length - 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2 * w, 28); b.writeUInt16LE(2 * w, 32); b.writeUInt16LE(bits, 34); b.write('data', 36); b.writeUInt32LE(n * 2 * w, 40); for (let i = 0; i < n * 2; i++) b.writeIntLE(Math.round(Math.sin(((i >> 1) / rate) * 2 * Math.PI * 440) * amp * (2 ** (bits - 1) - 1)), 44 + i * w, w); return b }
+test('studio files become small MP3s; loops carry their beginning at the end', () => {
+  const b = wav(96000, 10), r = readWav(b); assert.equal(r.ch.length, 2); assert.equal(r.ch[0].length, 960000); assert.ok(Math.abs(Math.max(...r.ch[0].subarray(0, 9000)) - 0.1) < 0.001)
+  const x = convert(b, { gain: 6, loop: 'make' }); assert.equal(x.ext, 'mp3'); assert.ok(x.tail && Math.abs(x.dur - 8) < 0.01); assert.ok(x.data.length < b.length / 10 && Math.abs(x.data.length / 24000 - x.dur - TAIL) < 0.2)
+  assert.equal(convert(wav(44100, 1, 16)).tail, false); assert.equal(convert(Buffer.from('ID3 not a wav file, but something else entirely')), null)
+})
+test('a library sound is fetched once, kept as a file and played from here', async () => {
+  const { kvSet, get, assetPath } = await import('../server/db.js'), real = globalThis.fetch, seen = []
+  kvSet('keys', { soundza: 'k' })
+  globalThis.fetch = async (u, o) => { seen.push(u); assert.equal(o.headers.authorization, 'Bearer k'); return /\/file$/.test(u) ? new Response(wav(44100, 3)) : /search/.test(u) ? Response.json({ sounds: [{ id: 'abc12345', title: 'Door', duration: 3 }, { id: '../x' }], next_page: 'x' }) : Response.json({ id: 'abc12345', title: 'Door', duration: 3, url: 'https://soundza.com/sound/door', file_extension: 'wav', loop_seamless: true, delivered: { basis: 'integrated', lufs: -40, momentary_max_lufs: -38, true_peak_db: -20 } }) }
+  try {
+    const f = await searchSounds('Tür', 'sfx'); assert.match(seen[0], /q=door&type=sound_effect/); assert.deepEqual([f.own.length, f.online.map(x => x.src), f.more], [0, ['sz:abc12345'], true]); assert.ok((await searchSounds('', 'amb', { own: true })).own.length > 20)
+    const [a, b] = await Promise.all([importSound('abc12345', 'amb', 'u_x', null), importSound('abc12345', 'amb', 'u_x', null)]); assert.equal(a.src, b.src); assert.match(a.src, /^a_/); assert.ok(a.seam && a.dur === 3)
+    const n = seen.length; assert.equal((await importSound('abc12345', 'amb', 'u_x', null)).src, a.src); assert.equal(seen.length, n)
+    assert.equal(fs.statSync(assetPath(a.src)).size, get('SELECT size FROM assets WHERE id=?', a.src).size)
+    await assert.rejects(importSound('abc12345', 'sfx', 'u_x', null, () => { throw new Error('voll') }), /voll/)
+  } finally { globalThis.fetch = real; kvSet('keys', {}) }
 })

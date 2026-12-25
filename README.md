@@ -57,7 +57,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls
 - **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. The server admin can offer books to all GMs. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
 - **AI helper (optional):** ask rules questions in plain language and get a short answer: from your own rulebooks with book and page if you uploaded them, otherwise from the built-in reference and the AI's general knowledge, marked as such; German and English books can be mixed, the answer comes in the language of the question; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret; describe a scene and get a suggested sound scene to preview, swap and save. GM only
-- **Music and sounds:** background music (YouTube, your MP3s), looping ambience and effects at the press of a button, all independent and at the same time; sound scenes bundle everything for a location and start with one click; 78 free sounds included, more from Freesound; playlists, in sync for everyone
+- **Music and sounds:** background music (Soundza, YouTube, your MP3s), looping ambience and effects at the press of a button, all independent and at the same time; sound scenes bundle everything for a location and start with one click; a large library from Soundza with a free key, searchable in German and English, plus 78 bundled sounds; playlists, in sync for everyone
 - **More:** handouts (text, uploaded images and PDFs, by button or drag and drop), initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
 
 ## Settings
@@ -67,7 +67,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 | `REGISTRATION` | `invite` | `open`: anyone, `invite`: invite link only, `closed`: only you create accounts |
 | `MAX_UPLOAD_MB` | `500` | largest file |
 | `QUOTA_MB` | `0` | storage per account, 0 is unlimited |
-| `YOUTUBE_API_KEY`, `FREESOUND_API_KEY` | empty | keys for searching music and sounds; can also be set in the interface under “Server” |
+| `SOUNDZA_API_KEY`, `YOUTUBE_API_KEY` | empty | keys for searching music and sounds; can also be set in the interface under “Server” |
 | `PORT`, `DATA_DIR` | `8080`, `/data` | inside the container |
 
 Database and uploads live in the volume `tafelrunde-data`. For a full backup, stop the container and copy the volume.
@@ -92,7 +92,7 @@ Open “Server” on the start page and fill in “AI helper for the GM”:
 - The key is stored in the database in the data folder and is never sent to a browser. It is not encrypted there, so treat backups of the data folder accordingly.
 - The service receives your input, the game's name and system and the book titles, plus at most eight matching passages for rules questions and the titles of your audio files for sound scenes. Whole books, chat and characters stay on the server.
 - The page number is the page of the PDF, as in the search. An answer can be wrong even with a source; when in doubt, the book decides.
-- Sound scenes are built from your own files, the bundled sounds and, with their keys, YouTube and Freesound. The AI only knows titles and hears nothing. Each suggestion uses one of the 100 free YouTube searches a day.
+- Sound scenes are built from your own files, and, with their keys, Soundza and YouTube; without a Soundza key from the bundled sounds. The AI only knows titles and hears nothing. Each suggestion uses one of the 100 free YouTube searches a day.
 - The environment variable `OPENAI_BASE_URL` changes the default base URL. You do not need it.
 
 ## Clearing out storage
@@ -103,7 +103,7 @@ Server administrators find “Clear out storage” under “Server” on the sta
 
 - The running version is shown at the bottom of the start page, under “Server” and at the end of the settings inside a game.
 - Hidden tokens, the GM layer, secret doors and GM notes are never sent to players. Things that are merely in the dark or under fog are hidden by the browser and could be found with developer tools. Mark surprises as hidden.
-- YouTube links work without a key, only searching needs a YouTube API key (100 searches a day are free). YouTube and Freesound play directly from there in each browser; bundled sounds and your own files come from your server.
+- YouTube links work without a key, only searching needs a YouTube API key (100 searches a day are free). YouTube plays directly from there in each browser. Sounds from [Soundza](https://soundza.com) are downloaded once when you add them (free: 250 an hour, 500 a week) and then come from your server, like bundled sounds and your own files.
 - Tafelrunde is not affiliated with the publishers of the game systems mentioned. Sheets and reference contain stat names, numbers, arithmetic and short descriptions in our own words, no text from the books.
 
 ## Development

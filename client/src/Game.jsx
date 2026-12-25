@@ -7,7 +7,6 @@ import { BoardView, SceneBar, Toolbar } from './board/BoardUi.jsx'
 import { ChatPanel, sendChat } from './panels/Chat.jsx'
 import { CharsPanel, JournalPanel, HandoutWin, ImgWin } from './panels/Journal.jsx'
 import { AudioPanel, LocalVol } from './panels/Audio.jsx'
-import { FxBar } from './panels/SoundPick.jsx'
 import { AssetsPanel, CombatPanel, KitPanel, SettingsPanel, TableWin, DeckWin, KeysWin, BuilderWin } from './panels/More.jsx'
 import { RulesPanel, BookWin } from './panels/Rules.jsx'
 import { MapsPanel } from './panels/Maps.jsx'
@@ -44,7 +43,7 @@ export function Game({ id, leave }) {
   return <div class={`game ${so ? 'side-on' : ''}`}>
     <main class="table"><BoardView /><DiceStage /><header class="top"><IBtn i="ArrowLeft" title="Zu deinen Runden|Back to your games" onClick={leave} /><SceneBar /></header><Toolbar />
       <div class="players">{S.members.value.filter(m => m.online).map(m => <span class="pl" key={m.id} title={m.name + (m.role === 'gm' ? t(' (Spielleitung)| (GM)') : '')}><Avatar name={m.name} color={m.color} s={34} /><small>{m.name}</small></span>)}<div id="yt" /></div>
-      <footer class="bottom">{!!macros.length && <div class="mbar">{macros.map(m => <button type="button" class="btn sm" key={m.id} title={m.cmd} style={m.color ? { borderColor: m.color, color: m.color } : null} onClick={() => sendChat(m.cmd)}>{m.name}</button>)}</div>}<FxBar /><DiceTray /></footer>
+      <footer class="bottom">{!!macros.length && <div class="mbar">{macros.map(m => <button type="button" class="btn sm" key={m.id} title={m.cmd} style={m.color ? { borderColor: m.color, color: m.color } : null} onClick={() => sendChat(m.cmd)}>{m.name}</button>)}</div>}<DiceTray /></footer>
       {needClick.value && <button type="button" class="btn pri snd" onClick={unlock}><Ic n="Volume2" /> {t('Es läuft etwas. Ton einschalten|Sound is playing. Turn it on')}</button>}
       {!S.online.value && <div class="offl" role="alert"><Ic n="WifiOff" />{t('Verbindung weg, ich verbinde neu …|Connection lost, reconnecting …')}</div>}
       {S.preview.value && <button type="button" class="btn pv" onClick={() => (S.preview.value = false)}><Ic n="ScanEye" s={16} />{t('Ansicht der Spielenden beenden|Leave player view')}</button>}

@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws'
 import { zip, unzipSync, strToU8, strFromU8 } from 'fflate'
 import { db, get, all, run, tx, kvGet, kvSet, newId, ID_RE, inviteCode, hashPass, checkPass, newSession, sessionUser, dropSession, role, createGame, putDoc, assetPath, DATA } from './db.js'
 import { room, rooms, flushAll } from './room.js'
-import { searchSounds, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
+import { searchSounds, importSound, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
 import { upgradeTrack } from '../shared/audio.js'
 import { seedDemo, demoSounds } from './demo.js'
 import { searchBooks, findPages, saveText, folderBooks, bookPath, textInfo } from './books.js'
@@ -200,11 +200,12 @@ api.get('/assets', auth, W((q) => {
   const g = String(q.query.game || ''), gm = g && role(g, q.user.id) === 'gm'
   return all("SELECT *, (user_id=?) mine FROM assets WHERE ready=1 AND kind!='zip' AND (user_id=? OR (?=1 AND game_id=?)) ORDER BY created DESC", q.user.id, q.user.id, gm ? 1 : 0, g).map(assetOut)
 }))
+const space = (q, size) => { if (QUOTA && !q.user.admin && (get('SELECT sum(size) s FROM assets WHERE user_id=?', q.user.id).s || 0) + size > QUOTA) throw new Fail(413, 'Dein Speicherplatz ist voll. Lösche alte Dateien|Your storage is full. Delete old files') }
 api.post('/assets', auth, W((q) => {
   const { name, size, folder, game } = q.body, ext = String(name).split('.').pop().toLowerCase(), mime = EXT[ext]
   if (!mime) throw new Fail(400, `Dieses Dateiformat geht nicht: .${ext}|Unsupported file type: .${ext}`)
   if (!(size > 0) || size > MAX_UPLOAD) throw new Fail(413, `Die Datei ist zu groß (höchstens ${MAX_UPLOAD / 1048576} MB)|The file is too large (max ${MAX_UPLOAD / 1048576} MB)`)
-  if (QUOTA && !q.user.admin && (get('SELECT sum(size) s FROM assets WHERE user_id=?', q.user.id).s || 0) + size > QUOTA) throw new Fail(413, 'Dein Speicherplatz ist voll. Lösche alte Dateien|Your storage is full. Delete old files')
+  space(q, size)
   const id = newId('a')
   run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?,?,0,?)', id, q.user.id, game && role(game, q.user.id) ? game : null, String(name).slice(0, 200), MIME[mime], mime, Math.floor(size), String(folder || '').slice(0, 200), '{}', Date.now())
   fs.writeFileSync(assetPath(id), ''); return { id }
@@ -296,10 +297,15 @@ api.post('/games/:id/ai/sound', auth, W((q) => {
     ...all("SELECT id,name,meta FROM assets WHERE user_id=? AND kind='audio' AND ready=1 ORDER BY created DESC", q.user.id).map(a => ({ name: a.name.replace(/\.\w+$/, ''), src: a.id, dur: JSON.parse(a.meta).dur }))].filter(x => x.src && !seen.has(x.src) && seen.add(x.src))
   return makeSoundscape({ text, lang, mine })
 }))
-/* sounds: bundled selection, Freesound, YouTube */
+/* sounds: Soundza, YouTube, bundled selection */
 const online = (f) => W(async (q) => { try { return await f(q) } catch (e) { throw e instanceof SourceError ? new Fail(502, e.message) : e } })
-api.get('/sources', auth, W(() => { const s = sources(); return { youtube: !!s.youtube, freesound: !!s.freesound } }))
-api.get('/sounds', auth, online((q) => searchSounds(String(q.query.q || '').slice(0, 100), q.query.kind === 'sfx' ? 'sfx' : 'amb')))
+const soundKind = (k) => (['music', 'sfx'].includes(k) ? k : 'amb')
+api.get('/sources', auth, W(() => { const s = sources(); return { youtube: !!s.youtube, soundza: !!s.soundza } }))
+api.get('/sounds', auth, online((q) => searchSounds(String(q.query.q || '').slice(0, 100), soundKind(q.query.kind), { page: Math.max(1, Math.min(10, +q.query.page || 1)), own: q.query.own === '1' })))
+api.post('/sounds/import', auth, online((q) => {
+  canHost(q); const { id, kind, game } = q.body
+  return importSound(String(id || ''), soundKind(kind), q.user.id, game && role(game, q.user.id) ? game : null, (size) => space(q, size))
+}))
 api.get('/youtube', auth, online((q) => { canHost(q); return searchYoutube(String(q.query.q || '').trim().slice(0, 100)) }))
 api.get('/youtube/:id', auth, online((q) => { if (!/^[\w-]{11}$/.test(q.params.id)) throw new Fail(404, 'Video nicht gefunden|Video not found'); return youtubeInfo(q.params.id) }))
 api.put('/admin/keys/:who', admin, online(async (q) => { await setKey(q.params.who, q.body.key); return sources() }))

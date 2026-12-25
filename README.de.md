@@ -73,7 +73,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **KI-Hilfe (freiwillig):** Regelfragen in normaler Sprache stellen und eine kurze Antwort bekommen: mit eigenem Regelbuch als PDF daraus, mit Buch und Seite zum Anklicken, sonst aus dem eingebauten Nachschlagewerk und dem Allgemeinwissen der KI, als solches gekennzeichnet. Deutsche und englische Bücher lassen sich mischen, die Antwort kommt in der Sprache der Frage. NSCs aus einem Satz entwerfen, mit Werten für das Regelsystem, Marotte, Ziel und Geheimnis. Eine Szene beschreiben („Tropfsteinhöhle, dunkle Musik, Wind“) und einen Vorschlag für die Klangszene bekommen, zum Reinhören, Tauschen und Speichern. Nur für die Spielleitung.
 
-**Musik und Geräusche:** Hintergrundmusik (YouTube, eigene MP3s), Ambience in Schleife und Effekte auf Knopfdruck laufen unabhängig voneinander und gleichzeitig. Klangszenen fassen alles für einen Ort zusammen und starten mit einem Klick. 78 freie Geräusche sind dabei, weitere kommen auf Wunsch von Freesound. Playlists, Überblendung, alle hören dasselbe, jeder regelt die eigene Lautstärke.
+**Musik und Geräusche:** Hintergrundmusik (Soundza, YouTube, eigene MP3s), Ambience in Schleife und Effekte auf Knopfdruck laufen unabhängig voneinander und gleichzeitig. Klangszenen fassen alles für einen Ort zusammen und starten mit einem Klick. Mit einem kostenlosen Schlüssel durchsuchst du die große Bibliothek von Soundza auf Deutsch oder Englisch, 78 Geräusche sind schon dabei. Playlists, Überblendung, alle hören dasselbe, jeder regelt die eigene Lautstärke.
 
 **Außerdem:** Handouts (Text, hochgeladene Bilder und PDFs, per Knopf oder Hineinziehen), Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
 
@@ -84,7 +84,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 | `REGISTRATION` | `invite` | `open`: alle, `invite`: nur mit Einladungslink, `closed`: nur du legst Konten an |
 | `MAX_UPLOAD_MB` | `500` | größte Datei |
 | `QUOTA_MB` | `0` | Speicher je Konto, 0 ist unbegrenzt |
-| `YOUTUBE_API_KEY`, `FREESOUND_API_KEY` | leer | Schlüssel für die Suche nach Musik und Geräuschen, geht auch in der Oberfläche unter „Server“ |
+| `SOUNDZA_API_KEY`, `YOUTUBE_API_KEY` | leer | Schlüssel für die Suche nach Musik und Geräuschen, geht auch in der Oberfläche unter „Server“ |
 | `PORT`, `DATA_DIR` | `8080`, `/data` | im Container |
 
 Alles liegt im Volume `tafelrunde-data`: Datenbank und Uploads. Für eine vollständige Sicherung den Container stoppen und das Volume kopieren. Einzelne Runden sicherst du in der Oberfläche als ZIP.
@@ -121,7 +121,7 @@ Auf der Startseite „Server“ öffnen und unter „KI-Hilfe für die Spielleit
 - Der Key liegt in der Datenbank im Datenordner und wird nie an einen Browser geschickt. Er ist dort nicht verschlüsselt, behandle Sicherungen des Datenordners entsprechend.
 - An den Dienst gehen deine Eingabe, Name und System der Runde und die Buchtitel, bei Regelfragen dazu höchstens acht passende Textstellen aus deinen Büchern, bei Klangszenen die Titel deiner Audiodateien. Ganze Bücher, Chat und Figuren bleiben auf dem Server.
 - Die Seitenzahl ist die Seite im PDF, wie in der Suche. Auch mit Quellenangabe kann eine Antwort falsch sein, im Zweifel gilt das Buch.
-- Klangszenen entstehen aus deinen eigenen Dateien, den mitgelieferten Geräuschen und, mit den Schlüsseln dafür, aus YouTube und Freesound. Die KI kennt nur die Titel und hört nichts. Je Vorschlag geht eine der 100 kostenlosen YouTube-Suchen am Tag drauf.
+- Klangszenen entstehen aus deinen eigenen Dateien, und, mit den Schlüsseln dafür, aus Soundza und YouTube, ohne Soundza-Schlüssel aus den mitgelieferten Geräuschen. Die KI kennt nur die Titel und hört nichts. Je Vorschlag geht eine der 100 kostenlosen YouTube-Suchen am Tag drauf.
 - Die Umgebungsvariable `OPENAI_BASE_URL` ändert die voreingestellte Base-URL. Nötig ist sie nicht.
 
 ## Speicher aufräumen
@@ -132,7 +132,7 @@ Wer den Server verwaltet, findet auf der Startseite unter „Server“ den Knopf
 
 - Die laufende Version steht unten auf der Startseite, unter „Server“ und in der Runde ganz unten in den Einstellungen.
 - Verborgene Figuren, die SL-Ebene, Geheimtüren und SL-Notizen schickt der Server nicht an Spielende. Was nur im Dunkeln oder unter Nebel liegt, blendet der Browser aus. Wer die Entwicklerwerkzeuge bemüht, könnte es dort finden. Überraschungen deshalb auf „verborgen“ stellen.
-- YouTube-Links funktionieren ohne Schlüssel, nur die Suche braucht einen YouTube-API-Schlüssel (kostenlos 100 Suchen am Tag). YouTube und Freesound spielt jeder Browser direkt von dort ab, die mitgelieferten Geräusche und eigene Dateien kommen von deinem Server.
+- YouTube-Links funktionieren ohne Schlüssel, nur die Suche braucht einen YouTube-API-Schlüssel (kostenlos 100 Suchen am Tag). YouTube spielt jeder Browser direkt von dort ab. Klänge von [Soundza](https://soundza.com) lädt der Server beim Hinzufügen einmal herunter (kostenlos 250 pro Stunde, 500 pro Woche), danach kommen sie wie die mitgelieferten Geräusche und eigene Dateien von deinem Server.
 - Tafelrunde steht in keiner Verbindung zu den Verlagen der genannten Regelwerke. Bögen und Nachschlagewerk enthalten Wertenamen, Zahlen, Rechenwege und Kurzbeschreibungen in eigenen Worten, keine Texte aus den Büchern.
 
 ## Entwickeln
