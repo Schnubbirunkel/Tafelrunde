@@ -17,7 +17,7 @@ import { aiState, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
 import { makeSoundscape } from './soundscape.js'
 import { inLibrary, listLibrary, addToLibrary, setText, setSystem, renameBook, removeBook, handOver, syncBooks, syncAll } from './library.js'
-import { delAsset, listFiles, cleanUp } from './storage.js'
+import { delAsset, listFiles, cleanUp, fixedBooks } from './storage.js'
 import { systemOf, SYSTEMS } from '../shared/systems.js'
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version
@@ -312,10 +312,14 @@ api.get('/youtube/:id', auth, online((q) => { if (!/^[\w-]{11}$/.test(q.params.i
 api.put('/admin/keys/:who', admin, online(async (q) => { await setKey(q.params.who, q.body.key); return sources() }))
 
 /* ----------------------------------------------------------------- admin */
-api.get('/admin', admin, W(() => ({
-  registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, keys: sources(),
-  users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created'),
-})))
+api.get('/admin', admin, W(() => {
+  const books = [...fixedBooks().values()], sum = (ls) => ls.reduce((n, x) => n + x.size, 0)
+  return {
+    registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, keys: sources(),
+    bookBytes: sum(books),
+    users: all('SELECT u.id,u.name,u.guest,u.admin,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created').map(u => ({ ...u, bytes: u.bytes - sum(books.filter(b => b.user === u.id)) })), // without the fixed rulebooks
+  }
+}))
 api.patch('/admin', admin, W((q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration) }))
 api.get('/admin/files', admin, W(() => listFiles()))
 api.post('/admin/files/delete', admin, W((q) => {

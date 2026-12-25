@@ -24,6 +24,13 @@ export function usage() {
 }
 const isUsed = (u) => !!u && (u.games.size > 0 || u.chats.size > 0 || u.user || u.library)
 
+/** Rulebooks that belong to the server and are never offered for clearing out: the shared library and the rulebook PDFs of administrators. */
+export function fixedBooks() {
+  flushAll()
+  return new Map(all(`SELECT a.id, a.user_id user, a.size FROM assets a JOIN users u ON u.id=a.user_id WHERE a.id IN (SELECT id FROM library)
+    OR (u.admin=1 AND a.kind='pdf' AND a.ready=1 AND (a.folder='Regelwerke' OR a.id IN (SELECT json_extract(data,'$.file') FROM docs WHERE type='book')))`).map(a => [a.id, a]))
+}
+
 /** Files on the disk that no entry knows any more. A day of grace for uploads and copies in progress. */
 function strays() {
   const out = []
@@ -36,23 +43,24 @@ function strays() {
 
 /** Every upload on the server for the admin page. Uploads still running are left out. */
 export function listFiles() {
-  const use = usage(), games = new Map(all('SELECT id,name,updated FROM games').map(g => [g.id, { name: g.name, updated: g.updated }])), lost = strays()
+  const use = usage(), fixed = fixedBooks(), games = new Map(all('SELECT id,name,updated FROM games').map(g => [g.id, { name: g.name, updated: g.updated }])), lost = strays()
   const names = (ids) => [...ids].map(id => games.get(id)).filter(Boolean)
   return {
+    fixed: { n: fixed.size, size: [...fixed.keys()].reduce((n, id) => n + onDisk(id), 0) },
     strays: { n: lost.length, size: lost.reduce((n, x) => n + x.size, 0) },
-    files: all('SELECT id,user_id,name,kind,ready,meta,created FROM assets WHERE ready=1 OR created<?', Date.now() - DAY).map(a => {
+    files: all('SELECT id,user_id,name,kind,ready,meta,created FROM assets WHERE ready=1 OR created<?', Date.now() - DAY).filter(a => !fixed.has(a.id)).map(a => {
       const u = use.get(a.id)
-      return { id: a.id, user: a.user_id, name: a.name, kind: a.kind, broken: !a.ready, thumb: !!JSON.parse(a.meta).thumb, created: a.created, size: onDisk(a.id), games: names(u?.games || []), chats: names([...(u?.chats || [])].filter(g => !u.games.has(g))), library: !!u?.library, used: isUsed(u) }
+      return { id: a.id, user: a.user_id, name: a.name, kind: a.kind, broken: !a.ready, thumb: !!JSON.parse(a.meta).thumb, created: a.created, size: onDisk(a.id), games: names(u?.games || []), chats: names([...(u?.chats || [])].filter(g => !u.games.has(g))), used: isUsed(u) }
     }).sort((a, b) => b.size - a.size),
   }
 }
 
-/** Delete files. Those in use stay unless `used` lists them, which means the admin has seen and accepted it. */
+/** Delete files. Those in use stay unless `used` lists them, which means the admin has seen and accepted it. Fixed rulebooks always stay. */
 export function cleanUp({ ids = [], used = [], strays: rest }) {
-  const use = usage(), out = { n: 0, size: 0, kept: 0 }
+  const use = usage(), fixed = fixedBooks(), out = { n: 0, size: 0, kept: 0 }
   for (const id of new Set(ids)) {
     const a = get('SELECT ready,created FROM assets WHERE id=?', id); if (!a) continue
-    if ((!a.ready && a.created > Date.now() - DAY) || (!used.includes(id) && isUsed(use.get(id)))) { out.kept++; continue }
+    if (fixed.has(id) || (!a.ready && a.created > Date.now() - DAY) || (!used.includes(id) && isUsed(use.get(id)))) { out.kept++; continue }
     out.size += onDisk(id); delAsset(id); out.n++
   }
   if (rest) for (const x of strays()) { fs.rmSync(x.p, { force: true }); out.n++; out.size += x.size }

@@ -12,7 +12,7 @@ const sum = (ls) => ls.reduce((n, x) => n + x.size, 0), day = (d) => new Date(d)
 const ICON = { audio: 'Music', pdf: 'FileText', video: 'Film', zip: 'FileArchive' }, PAGE = 200
 const state = (f) => (!f.used ? 'free' : f.chats.length && !f.games.length ? 'chat' : 'used')
 const names = (gs) => gs.slice(0, 3).map(g => t('{n} (zuletzt gespielt am {d})|{n} (last played {d})', { n: g.name, d: day(g.updated) })).join(', ') + (gs.length > 3 ? t(' und {n} weitere| and {n} more', { n: gs.length - 3 }) : '')
-const where = (f) => (f.broken ? t('Abgebrochener Upload|Aborted upload') : f.library ? t('Bei den gemeinsamen Regelwerken|One of the shared rulebooks') + (f.games.length ? ', ' + t('In Benutzung: |In use: ') + names(f.games) : '') : f.games.length ? t('In Benutzung: |In use: ') + names(f.games) : f.chats.length ? t('Nur noch im Chat: |Only in the chat: ') + names(f.chats) : f.used ? t('In den Einstellungen eines Kontos|In an account’s settings') : t('Nirgends benutzt|Not used anywhere'))
+const where = (f) => (f.broken ? t('Abgebrochener Upload|Aborted upload') : f.games.length ? t('In Benutzung: |In use: ') + names(f.games) : f.chats.length ? t('Nur noch im Chat: |Only in the chat: ') + names(f.chats) : f.used ? t('In den Einstellungen eines Kontos|In an account’s settings') : t('Nirgends benutzt|Not used anywhere'))
 
 export function StorageDialog({ users, user = '', onClose, onChange }) {
   const [d, sd] = useState(null), [who, sw] = useState(user), [st, ss] = useState('free'), [age, sa] = useState('0'), [sort, so] = useState('size'), [sel, sl] = useState(new Set()), [max, sm] = useState(PAGE), [busy, sb] = useState(false)
@@ -31,13 +31,13 @@ export function StorageDialog({ users, user = '', onClose, onChange }) {
     } catch (e) { S.fail(e) } sb(false)
   }
   const go = () => {
-    const used = on.filter(f => f.used), gs = [...new Set(used.flatMap(f => [...f.games, ...f.chats, ...(f.library ? [{ name: t('Gemeinsame Regelwerke|Shared rulebooks') }] : [])]).map(g => g.name))]
+    const used = on.filter(f => f.used), gs = [...new Set(used.flatMap(f => [...f.games, ...f.chats]).map(g => g.name))]
     del({ ids: on.map(f => f.id), used: used.map(f => f.id) }, (on.length === 1 ? t('„{n}“, {b}.|“{n}”, {b}.', { n: on[0].name, b: bytes(sum(on)) }) : t('{n} Dateien, zusammen {b}.|{n} files, {b} in total.', { n: on.length, b: bytes(sum(on)) }))
       + (used.length ? ' ' + t('Achtung, noch in Benutzung ({n}) und danach weg in: {g}.|Careful, still in use ({n}) and gone afterwards in: {g}.', { n: used.length, g: gs.slice(0, 5).join(', ') + (gs.length > 5 ? ' …' : '') || t('Einstellungen eines Kontos|an account’s settings') }) : '') + ' ' + t('Das lässt sich nicht rückgängig machen.|This cannot be undone.'))
   }
   return <Dialog wide title="Speicher aufräumen|Clear out storage" onClose={onClose}>
     <p>{t('Unbenutzt: {a}. In Benutzung: {b}. Nur noch im Chat: {c}.|Unused: {a}. In use: {b}. Only in the chat: {c}.', { a: bytes(sum(of('free'))), b: bytes(sum(of('used'))), c: bytes(sum(of('chat'))) })}</p>
-    <p class="hint">{t('Unbenutzt heißt: Die Datei kommt in keiner Runde, keinem Chat, keinem Konto und nicht bei den gemeinsamen Regelwerken vor. Es kann trotzdem etwas dabei sein, das jemand für später hochgeladen hat.|Unused means the file does not appear in any game, chat, account or among the shared rulebooks. It may still be something a person uploaded for later.')}</p>
+    <p class="hint">{t('Unbenutzt heißt: Die Datei kommt in keiner Runde, keinem Chat und keinem Konto vor. Es kann trotzdem etwas dabei sein, das jemand für später hochgeladen hat.|Unused means the file does not appear in any game, chat or account. It may still be something a person uploaded for later.')}{d.fixed.n > 0 && ' ' + t('Nicht dabei sind die Regelwerke ({b}), sie bleiben fest auf dem Server.|Rulebooks ({b}) are left out, they stay on the server.', { b: bytes(d.fixed.size) })}</p>
     <div class="row wrap stf"><Seg label="Verwendung|Usage" v={st} on={ss} opts={[['free', 'Unbenutzt|Unused'], ['chat', 'Nur im Chat|Only in chat'], ['used', 'In Benutzung|In use'], ['all', 'Alle|All']]} />
       <Select v={who} on={sw} aria-label={t('Konto|Account')} opts={[['', 'Alle Konten|All accounts'], ...users.map(u => [u.id, u.name])]} />
       <Select v={age} on={sa} aria-label={t('Alter|Age')} opts={[['0', 'Jedes Alter|Any age'], ['30', 'Älter als 30 Tage|Older than 30 days'], ['90', 'Älter als 90 Tage|Older than 90 days'], ['365', 'Älter als 1 Jahr|Older than 1 year']]} />

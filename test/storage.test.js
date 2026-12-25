@@ -34,3 +34,14 @@ test('running uploads stay, abandoned ones and stray files can go', () => {
   assert.deepEqual(cleanUp({ ids: [now, dead, '../tafelrunde.db'], strays: true }), { n: 2, size: 112, kept: 1 })
   assert.ok(there(now) && !there(dead) && !fs.existsSync(assetPath(stray)) && fs.existsSync(assetPath(fresh)))
 })
+test('shared rulebooks and those of administrators are never offered or deleted', async () => {
+  const { addToLibrary } = await import('../server/library.js')
+  run("INSERT INTO users VALUES('u_2','Lea',NULL,0,0,'{}',0)")
+  const [shared, folder, used, other, lea, leaShared] = ['a.pdf', 'b.pdf', 'c.pdf', 'bogen.pdf', 'lea.pdf', 'lea2.pdf'].map(n => file(n, { kind: 'pdf' }))
+  run("UPDATE assets SET folder='Regelwerke' WHERE id IN (?,?)", folder, lea); run("UPDATE assets SET user_id='u_2' WHERE id IN (?,?)", lea, leaShared); doc({ type: 'book', file: used })
+  for (const id of [shared, leaShared]) await addToLibrary(get('SELECT * FROM assets WHERE id=?', id))
+  const l = listFiles(), ids = l.files.map(x => x.id)
+  // test 1 left a book of the admin in the game, but as an image
+  assert.deepEqual([shared, folder, used, other, lea, leaShared].map(id => ids.includes(id)), [false, false, false, true, true, false]); assert.deepEqual(l.fixed, { n: 4, size: 440 })
+  const all = [shared, folder, used, leaShared]; assert.deepEqual(cleanUp({ ids: all, used: all }), { n: 0, size: 0, kept: 4 }); assert.ok(all.every(there))
+})

@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Fixed: long sounds from the library failed with error 502. Clearer messages when a sound cannot be loaded."
-    de_DE: "Behoben: Lange Klänge aus der Bibliothek scheiterten mit Fehler 502. Klarere Meldungen, wenn ein Klang nicht lädt."
+    en_US: "Rulebooks are no longer offered for deletion when clearing out storage."
+    de_DE: "Regelwerke tauchen beim Aufräumen des Speichers nicht mehr als löschbare Dateien auf."

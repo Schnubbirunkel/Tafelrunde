@@ -128,7 +128,7 @@ Auf der Startseite „Server“ öffnen und unter „KI-Hilfe für die Spielleit
 
 ## Speicher aufräumen
 
-Wer den Server verwaltet, findet auf der Startseite unter „Server“ den Knopf „Speicher aufräumen“. Dort stehen alle hochgeladenen Dateien mit Größe, Konto, Datum und der Runde, in der sie vorkommen, filterbar nach Verwendung, Konto und Alter. Gelöscht wird nur, was du auswählst und bestätigst.
+Wer den Server verwaltet, findet auf der Startseite unter „Server“ den Knopf „Speicher aufräumen“. Dort stehen alle hochgeladenen Dateien mit Größe, Konto, Datum und der Runde, in der sie vorkommen, filterbar nach Verwendung, Konto und Alter. Gelöscht wird nur, was du auswählst und bestätigst. Gemeinsame Regelwerke und die Regelbücher der Verwaltung tauchen dort nicht auf, sie bleiben fest auf dem Server.
 
 ## Gut zu wissen
 

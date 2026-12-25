@@ -99,7 +99,7 @@ Open “Server” on the start page and fill in “AI helper for the GM”:
 
 ## Clearing out storage
 
-Server administrators find “Clear out storage” under “Server” on the start page. It lists all uploads with size, account, date and the game they appear in, and filters by usage, account and age. Only what you select and confirm is deleted.
+Server administrators find “Clear out storage” under “Server” on the start page. It lists all uploads with size, account, date and the game they appear in, and filters by usage, account and age. Only what you select and confirm is deleted. Shared rulebooks and the rulebooks of administrators are not listed, they stay on the server.
 
 ## Good to know
 
