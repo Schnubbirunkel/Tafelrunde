@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Fixed about 30 bugs: server crashes, lost explored areas, jumping values on slow connections and more.",
+  "release_note": "AI sound scenes save instantly and load in the background, better suggestions, effect buttons in the sound menu, YouTube without its picture.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.21.3",
+  "version": "1.22.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86708188,
-    "arm64": 86326592
+    "amd64": 86708909,
+    "arm64": 86327336
   }
 }
