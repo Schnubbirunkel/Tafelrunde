@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { t } from '../i18n.js'
 import * as S from '../store.js'
-import { Win, Ic, IBtn, Btn, Avatar, Text, Field, Perm, MenuBtn, MI, Menu, Empty, ImgField, confirmDel, closeWin, pickImage, pickFiles, uploadFiles, ask, Select } from '../ui.jsx'
+import { Win, Ic, IBtn, Btn, Avatar, Text, Field, Perm, MenuBtn, MI, Menu, Empty, ImgField, confirmDel, closeWin, pickImage, pickFiles, uploadFiles, uploads, assets, ask, Select } from '../ui.jsx'
 import { Rich, systemOpts, defOf, barsOf, CharWin } from '../sheet/Sheet.jsx'
 import { Suspense, lazy } from 'preact/compat'
 import { src } from '../art.js'
@@ -30,11 +30,30 @@ export function CharsPanel() {
   </div>
 }
 
+const HAND = 'image/*,application/pdf', isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name), slot = (a) => (a.kind === 'pdf' ? 'file' : 'img')
+const onlyHand = (files) => files.filter(f => f.type.startsWith('image/') || isPdf(f) || void S.toast(`${f.name}: ${t('Als Handout gehen nur Bilder und PDFs|Only images and PDFs work as handouts')}`, 'bad'))
+/** One handout per picture or PDF. Returns the new handouts' ids. */
+export async function uploadHandouts(files) {
+  const ids = []; for (const f of onlyHand(files)) for (const a of await uploadFiles([f])) ids.push(S.add({ type: 'handout', name: a.name.replace(/\.\w+$/, '').replace(/_/g, ' ').trim() || t('Neues Handout|New handout'), text: '', view: [], edit: [], owner: S.me.value.id, [slot(a)]: a.id }))
+  if (ids.length === 1) S.emit('open', { type: 'handout', id: ids[0] })
+  else if (ids.length) S.toast(S.isGm() ? t('{n} Handouts angelegt. Noch siehst nur du sie|{n} handouts created. Only you can see them so far', { n: ids.length }) : t('{n} Handouts angelegt|{n} handouts created', { n: ids.length }))
+  return ids
+}
+/** Makes an element accept files dropped onto it. */
+function useFileDrop(on) {
+  const [over, so] = useState(false), has = (e) => e.dataTransfer.types.includes('Files')
+  return [over, { onDragOver: e => { if (has(e)) { e.preventDefault(); e.stopPropagation(); so(true) } }, onDragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) so(false) }, onDrop: e => { so(false); if (e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); on([...e.dataTransfer.files]) } } }]
+}
+const Progress = () => uploads.value.map(u => <label class="upl" key={u.id}><span>{u.name}</span><progress value={u.p} /></label>)
+
 export function JournalPanel() {
+  const [over, drop] = useFileDrop(uploadHandouts), up = async () => uploadHandouts(await pickFiles(HAND))
   const [q, sq] = useState(''), lq = q.toLowerCase(), ls = S.list('handout').filter(h => !q || h.name.toLowerCase().includes(lq) || (h.text || '').toLowerCase().includes(lq)).sort(S.cmp)
   const nu = (x = {}) => { const id = S.add({ type: 'handout', name: t('Neues Handout|New handout'), text: '', view: [], edit: [], owner: S.me.value.id, ...x }); S.emit('open', { type: 'handout', id, edit: true }) }
-  return <div class="panel"><div class="row"><input type="search" placeholder={t('Titel und Text durchsuchen|Search title and text')} value={q} onInput={e => sq(e.currentTarget.value)} /><MenuBtn i="Plus" title="Neu|New"><MI i="NotebookPen" onClick={() => nu()}>{S.isGm() ? t('Handout schreiben|Write a handout') : t('Eigene Notiz|Personal note')}</MI><MI i="ImagePlus" onClick={async () => { for (const a of await uploadFiles(await pickFiles('image/*,application/pdf'))) nu({ name: a.name.replace(/\.\w+$/, ''), [a.kind === 'pdf' ? 'file' : 'img']: a.id }) }}>{t('Aus Bildern oder PDFs|From images or PDFs')}</MI></MenuBtn></div>
-    {!ls.length && <Empty i="BookOpenText">{S.isGm() ? t('Briefe, Bilder, Karten, Regel-PDFs: Hier liegt alles, was du der Runde zeigen willst.|Letters, pictures, maps, rule PDFs: everything you want to show your players.') : t('Hier erscheinen Handouts, die dir gezeigt wurden, und deine eigenen Notizen.|Handouts shown to you and your own notes appear here.')}</Empty>}
+  return <div class={`panel ${over ? 'filedrop' : ''}`} {...drop}><input type="search" placeholder={t('Titel und Text durchsuchen|Search title and text')} value={q} onInput={e => sq(e.currentTarget.value)} />
+    <div class="row"><Btn i="Upload" kind="pri" onClick={up}>{t('Bild oder PDF hochladen|Upload image or PDF')}</Btn><Btn i="NotebookPen" onClick={() => nu()}>{S.isGm() ? t('Text|Text') : t('Notiz|Note')}</Btn></div>
+    <Progress />
+    {!ls.length && <Empty i="BookOpenText">{S.isGm() ? t('Briefe, Bilder, Karten, Regel-PDFs: Hier liegt alles, was du der Runde zeigen willst. Du kannst Dateien auch einfach hierher ziehen.|Letters, pictures, maps, rule PDFs: everything you want to show your players. You can also drop files here.') : t('Hier erscheinen Handouts, die dir gezeigt wurden, und deine eigenen Notizen.|Handouts shown to you and your own notes appear here.')}</Empty>}
     <Folders keyBase="h" items={ls} render={h => <div class="li" key={h.id} draggable={S.isGm()} onDragStart={e => e.dataTransfer.setData('tr/handout', h.id)}><button type="button" class="lim" onClick={() => S.emit('open', { type: 'handout', id: h.id })}>{h.img ? <span class="thumb"><img src={src(h.img, true)} alt="" loading="lazy" /></span> : <span class="thumb"><Ic n={h.file ? 'FileText' : 'ScrollText'} s={20} /></span>}<span><b>{h.name}</b>{S.isGm() && <small class={h.view?.length ? '' : 'sec-c'}>{h.view?.includes('all') ? t('Für alle sichtbar|Visible to everyone') : h.view?.length ? t('Sichtbar für {n}|Visible to {n}', { n: S.members.value.filter(m => h.view.includes(m.id)).map(m => m.name).join(', ') }) : t('Nur für dich|Only you')}</small>}</span></button>{S.isGm() && <ShowBtn d={h} />}</div>} />
   </div>
 }
@@ -42,10 +61,12 @@ export function JournalPanel() {
 export function ShowBtn({ d }) { const ps = S.members.value.filter(m => m.role !== 'gm'), go = (to) => { S.send({ t: 'show', id: d.id, to }); S.toast('Wird gerade gezeigt|Showing now') }; return <MenuBtn i="Presentation" title="Spielenden zeigen|Show to players"><MI i="Users" onClick={() => go('all')}>{t('Allen zeigen|Show to everyone')}</MI>{ps.map(m => <MI key={m.id} i="User" onClick={() => go([m.id])}>{m.name}</MI>)}</MenuBtn> }
 
 export function HandoutWin({ w }) {
-  const h = S.useDoc(w.id); if (!h) { setTimeout(() => closeWin(w.key)); return null }
-  const ed = S.canEditDoc(h), gm = S.isGm(), up = (p) => S.up(h.id, p)
-  return <Win w={w} title={h.name} icon="ScrollText" tools={<>{gm && <ShowBtn d={h} />}{ed && <MenuBtn><MI i="Image" onClick={async () => { const r = await pickImage(); if (r) up({ img: r }) }}>{t('Bild wählen|Choose image')}</MI>{h.img && <MI i="ImageOff" onClick={() => up({ img: null })}>{t('Bild entfernen|Remove image')}</MI>}<MI i="FileText" onClick={async () => { const r = await pickImage(['pdf']); if (r) up({ file: r }) }}>{t('PDF anhängen|Attach PDF')}</MI>{h.file && <MI i="FileX" onClick={() => up({ file: null })}>{t('PDF entfernen|Remove PDF')}</MI>}{(gm || h.owner === S.me.value.id) && <MI i="Trash2" danger onClick={async () => (await confirmDel(h.name)) && S.del(h.id)}>{t('Löschen|Delete')}</MI>}</MenuBtn>}</>}>
-    <div class="sheet handout">{ed && <Text class="h" v={h.name} on={x => x.trim() && up({ name: x.trim() })} aria-label={t('Titel|Title')} />}
+  const h = S.useDoc(w.id), ed = !!h && S.canEditDoc(h), gm = S.isGm(), up = (p) => S.up(h.id, p)
+  const attach = async (files) => { if (ed) for (const a of await uploadFiles(onlyHand(files))) up({ [slot(a)]: a.id }) }, [over, drop] = useFileDrop(attach)
+  if (!h) { setTimeout(() => closeWin(w.key)); return null }
+  return <Win w={w} title={h.name} icon="ScrollText" tools={<>{gm && <ShowBtn d={h} />}{ed && <MenuBtn><MI i="Upload" onClick={async () => attach(await pickFiles(HAND, false))}>{t('Bild oder PDF hochladen|Upload image or PDF')}</MI><MI i="Image" onClick={async () => { const r = await pickImage(); if (r) up({ img: r }) }}>{t('Bild wählen|Choose image')}</MI>{h.img && <MI i="ImageOff" onClick={() => up({ img: null })}>{t('Bild entfernen|Remove image')}</MI>}<MI i="FileText" onClick={async () => { const r = await pickImage(['pdf']); if (r) up({ file: r }) }}>{t('PDF anhängen|Attach PDF')}</MI>{h.file && <MI i="FileX" onClick={() => up({ file: null })}>{t('PDF entfernen|Remove PDF')}</MI>}{(gm || h.owner === S.me.value.id) && <MI i="Trash2" danger onClick={async () => (await confirmDel(h.name)) && S.del(h.id)}>{t('Löschen|Delete')}</MI>}</MenuBtn>}</>}>
+    <div class={`sheet handout ${over ? 'filedrop' : ''}`} {...(ed ? drop : {})}>{ed && <Text class="h" v={h.name} on={x => x.trim() && up({ name: x.trim() })} aria-label={t('Titel|Title')} />}
+      {ed && !h.img && !h.file && <div class="row hup"><Btn i="Upload" onClick={async () => attach(await pickFiles(HAND, false))}>{t('Bild oder PDF hochladen|Upload image or PDF')}</Btn><Btn i="Images" onClick={async () => { const r = await pickImage(['image', 'pdf']); if (r) up({ [assets.value?.find(a => a.id === r)?.kind === 'pdf' ? 'file' : 'img']: r }) }}>{t('Aus der Bibliothek|From the library')}</Btn></div>}
       {h.img && <img class="hero" src={src(h.img)} alt="" onClick={() => S.emit('open', { type: 'img', id: h.img, src: h.img, name: h.name })} />}
       {h.file && <Suspense fallback={null}><PdfSheet file={h.file} values={{}} name={h.name} /></Suspense>}
       {(h.text || ed) && <Rich v={h.text} on={x => up({ text: x })} ed={ed} ph="Text des Handouts|Handout text" />}

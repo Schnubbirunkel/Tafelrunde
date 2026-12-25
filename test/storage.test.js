@@ -23,6 +23,7 @@ test('files in use are recognised everywhere', () => {
 })
 test('a file placed a moment ago is kept, even before the room is saved', () => {
   const id = file('neu'), rm = room(gid); rm.put({ id: newId('d'), type: 'handout', img: id })
+  const pdf = file('brief.pdf', { kind: 'pdf' }); rm.put({ id: newId('d'), type: 'handout', file: pdf }); assert.equal(cleanUp({ ids: [pdf], used: [] }).kept, 1)
   assert.equal(cleanUp({ ids: [id], used: [] }).kept, 1); assert.ok(there(id))
 })
 test('running uploads stay, abandoned ones and stray files can go', () => {

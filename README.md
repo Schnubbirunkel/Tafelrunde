@@ -24,6 +24,8 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 
 ![Putting a sound scene together with the AI helper](docs/ki-klangszene.png)
 
+![Uploading handouts](docs/handouts.png)
+
 ![Start page](docs/startseite.png)
 
 ## Getting started
@@ -51,7 +53,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Rulebooks:** add your own PDFs, read them in the browser and search all of them at once; players see a book only once the GM shares it. The server admin can offer books to all GMs. A built-in reference in our own words covers all six systems, and entries go to the sheet, into chat or become enemies
 - **AI helper (optional):** ask rules questions in plain language and get a short answer: from your own rulebooks with book and page if you uploaded them, otherwise from the built-in reference and the AI's general knowledge, marked as such; draft NPCs from one sentence, with stats for the game system, quirk, goal and secret; describe a scene and get a suggested sound scene to preview, swap and save. GM only
 - **Music and sounds:** background music (YouTube, your MP3s), looping ambience and effects at the press of a button, all independent and at the same time; sound scenes bundle everything for a location and start with one click; 78 free sounds included, more from Freesound; playlists, in sync for everyone
-- **More:** handouts, initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
+- **More:** handouts (text, uploaded images and PDFs, by button or drag and drop), initiative tracker with timed effects, macros, random tables, card decks, library, whispers, ZIP backup, co-GMs, guests, mobile layout, German and English
 
 ## Settings
 

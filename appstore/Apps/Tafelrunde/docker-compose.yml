@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "The toolbar slides together into the active tool when you leave it and opens again when you hover over it. On phones, tap the active icon to open it."
-    de_DE: "Die Werkzeugleiste fährt zum aktiven Symbol zusammen, wenn die Maus weg ist, und öffnet sich beim Darüberfahren wieder. Am Handy öffnet ein Tipp auf das aktive Symbol."
+    en_US: "New: upload images and PDFs directly as handouts, by button or by dropping them onto the list, an open handout or the map."
+    de_DE: "Neu: Bilder und PDFs direkt als Handouts hochladen, per Knopf oder durch Hineinziehen in die Liste, ein offenes Handout oder auf die Karte."

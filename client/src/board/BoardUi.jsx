@@ -6,6 +6,7 @@ import { Board, board, opts, editing, noEyes, placeToken, placeImage } from './b
 import { Ic, IBtn, Btn, Seg, Num, Color, Select, Field, Check, Dialog, Menu, MI, MenuBtn, Text, ask, confirmDel, pickImage, pickFiles, uploadFiles, loadAssets, Empty } from '../ui.jsx'
 import { StatusPick } from '../sheet/Token.jsx'
 import { barsOf } from '../sheet/Sheet.jsx'
+import { uploadHandouts } from '../panels/Journal.jsx'
 import { src } from '../art.js'
 
 const uw = () => S.scene()?.unit || { n: 1.5, l: 'm' }
@@ -133,7 +134,9 @@ export function BoardView() {
     const ch = d.getData('tr/char'), as = d.getData('tr/asset'), ho = d.getData('tr/handout'); if (ch) { const c = S.get(ch); return void placeToken({ ...c, _bars: barsOf(c) }, x, y) } if (!gm) return
     if (ho) return void S.add({ type: 'item', kind: 'pin', sceneId: S.sceneId.value, layer: 'gm', x, y, name: S.get(ho).name, ref: ho, z: board.top() })
     const put = (a) => (!S.scene() ? sceneFromMap(a) : placeImage(a.id, x, y, { ...a.meta, name: a.name.replace(/\.\w+$/, '') })); if (as) { const a = JSON.parse(as); if (a.kind === 'image' || a.kind === 'video') put(a); return }
-    for (const a of await uploadFiles([...d.files])) if (a.kind === 'image' || a.kind === 'video') await put(a); const u = d.getData('text/uri-list'); if (!d.files.length && /^https?:/.test(u)) placeImage(u, x, y)
+    const files = [...d.files], pdf = (f) => /\.pdf$/i.test(f.name), link = d.getData('text/uri-list')
+    for (const id of await uploadHandouts(files.filter(pdf))) if (S.scene()) S.add({ type: 'item', kind: 'pin', sceneId: S.sceneId.value, layer: 'gm', x, y, name: S.get(id)?.name, ref: id, z: board.top() })
+    for (const a of await uploadFiles(files.filter(f => !pdf(f)))) if (a.kind === 'image' || a.kind === 'video') await put(a); if (!files.length && /^https?:/.test(link)) placeImage(link, x, y)
   }
   return <div class={`board ${over ? 'over' : ''}`} onDragOver={e => { e.preventDefault(); so(true) }} onDragLeave={() => so(false)} onDrop={drop}><canvas ref={cv} tabIndex={-1} aria-label={t('Spieltisch|Game table')} />
     <Hud /><Ctx /><TextEdit /><PinDlg />

@@ -24,6 +24,8 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 
 ![Klangszene mit der KI-Hilfe zusammenstellen](docs/ki-klangszene.png)
 
+![Handouts hochladen](docs/handouts.png)
+
 ![Startseite](docs/startseite.png)
 
 ## Starten
@@ -67,7 +69,7 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 
 **Musik und Geräusche:** Hintergrundmusik (YouTube, eigene MP3s), Ambience in Schleife und Effekte auf Knopfdruck laufen unabhängig voneinander und gleichzeitig. Klangszenen fassen alles für einen Ort zusammen und starten mit einem Klick. 78 freie Geräusche sind dabei, weitere kommen auf Wunsch von Freesound. Playlists, Überblendung, alle hören dasselbe, jeder regelt die eigene Lautstärke.
 
-**Außerdem:** Handouts, Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
+**Außerdem:** Handouts (Text, hochgeladene Bilder und PDFs, per Knopf oder Hineinziehen), Initiative mit Rundenzähler und ablaufenden Effekten, Makros, Zufallstabellen, Kartendecks mit Handkarten, Dateibibliothek, Flüstern, Sprechen als Figur, Sicherung als ZIP, Duplizieren, mehrere Spielleitungen, Gäste ohne Konto, Handyansicht, Deutsch und Englisch.
 
 ## Einstellungen
 

@@ -1,12 +1,13 @@
-Die Werkzeugleiste macht Platz für die Karte.
+Neu: Bilder und PDFs direkt als Handouts hochladen.
 
-- **Die Leiste fährt von selbst ein:** Etwa anderthalb Sekunden, nachdem die Maus weg ist, gleiten alle Werkzeuge zu dem einen Symbol zusammen, das gerade aktiv ist. Mit der Maus darüber fährt sie sofort wieder auseinander
-- **Auf Handy und Tablet** fährt sie nach der Auswahl eines Werkzeugs ein. Ein Tipp auf das aktive Symbol öffnet sie wieder
-- Die Karte unter der eingefahrenen Leiste lässt sich ganz normal anklicken
+- **Knopf „Bild oder PDF hochladen“** steht jetzt oben im Bereich Handouts. Aus jeder Datei wird ein Handout, auch aus mehreren auf einmal. Bisher war das im Plus-Menü versteckt
+- **Hineinziehen:** Dateien lassen sich in die Handout-Liste oder in ein offenes Handout ziehen. Zieht die Spielleitung ein PDF auf die Karte, entsteht ein Handout mit einer Notiz an dieser Stelle
+- **Im Handout selbst** gibt es Knöpfe zum Hochladen und für Dateien aus der Bibliothek
+- Neue Handouts der Spielleitung sind zuerst nur für sie sichtbar. „Spielenden zeigen“ gibt sie frei und öffnet sie bei der Runde. Auch Spielende können eigene Bilder und PDFs ablegen
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** The toolbar makes room for the map. About a second and a half after the mouse leaves, all tools slide together into the one that is active, and hovering over it opens the bar again at once. On phones and tablets it closes after you pick a tool, and a tap on the active icon opens it again. The map beneath the closed bar can be clicked as usual.
+**English:** New: upload images and PDFs directly as handouts. The button now sits at the top of the Handouts section, and every file becomes a handout, several at once if you like. You can also drop files onto the list or an open handout. A PDF the GM drops on the map becomes a handout with a map note. The GM's new handouts stay private until shown to the players. Players can upload their own images and PDFs too.
