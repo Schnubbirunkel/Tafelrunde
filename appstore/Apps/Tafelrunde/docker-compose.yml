@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "Fixed: stuttering in menus and in the sound library. The glass look stays."
-    de_DE: "Behoben: Ruckeln in Menüs und in der Klangbibliothek. Der Glas-Look bleibt."
+    en_US: "The background behind the glass moves live again while you pan and zoom the map. Menus stay smooth."
+    de_DE: "Der Hintergrund hinter dem Glas läuft beim Verschieben und Zoomen der Karte wieder live mit. Die Menüs bleiben flüssig."
