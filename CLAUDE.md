@@ -2,6 +2,7 @@
 
 - Interface strings are written in place as `t('Deutsch|English')`; always give both.
 - The server decides what a player may see: `view()` and `allowed()` in `server/room.js`.
+- Changes in the client (`store.js`) show at once and carry a number `n`; the server answers `{ t: 'ok', n }` after their effects (`Room.receive`). Until then `base` holds the server's state, so refused changes vanish and late echoes do no harm. Remove a deleted game's room only with `Room.close()`.
 - New sheet fields and systems: `shared/systems.js`. Dice syntax: `shared/dice.js`, with tests. Custom dice are `macro` docs with a `die` config; `shared/dicekit.js` turns it into the chat command, `client/src/dice/DiceKit.jsx` is the editor.
 - Sound: a `track` doc has a `kind` (`music`, `amb`, `sfx`), see `shared/audio.js`. A sound scene is a `mood` doc `{ name, items: [{ id: trackId, vol }] }`; several music items play in a row. Client: `addTrack(kind, { name, src, dur, credit })` returns the id, `addMood(name, items)`, `act('mood', id)` starts it (`panels/SoundPick.jsx`). Server: `room.create(c, doc)`, `room.playMood(mood)`.
 - Playback (`client/src/audio.js`): Safari only plays audio elements that were started inside a click, but our playback starts after the server answers. Get elements with `take()` and return them with `giveBack()`, never `new Audio()`, for anything not started directly in a click.

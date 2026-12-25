@@ -48,7 +48,7 @@ class El {
   start() { this.a.play().then(() => { block(this, false); if (!this.dead) this.sync(true) }).catch(e => { if (e.name === 'NotAllowedError' && !this.dead) block(this) }) }
   again() { this.start() }
   volume(v) { this.a.volume = Math.max(0, Math.min(1, v)) }
-  sync(hard) { const a = this.a; a.loop = loops(this.d); if (!a.duration || !Number.isFinite(a.duration)) return; let w = position({ ...this.d, dur: a.duration }); if (!loops(this.d) && w >= a.duration - 0.2) return; if (Math.abs(a.currentTime - w) > (hard ? 0.35 : 1.5)) a.currentTime = w; if (a.paused && !blocked.has(this)) this.start() }
+  sync(hard) { const a = this.a; a.loop = loops(this.d); if (!a.duration || !Number.isFinite(a.duration)) return; let w = position({ ...this.d, dur: a.duration }); if (!loops(this.d) && w >= a.duration - 0.2) return; const off = Math.abs(a.currentTime - w); if ((loops(this.d) ? Math.min(off, a.duration - off) : off) > (hard ? 0.35 : 1.5)) a.currentTime = w; if (a.paused && !blocked.has(this)) this.start() }
   stop() { this.dead = true; block(this, false); giveBack(this.a) }
 }
 let ac

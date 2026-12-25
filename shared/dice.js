@@ -191,8 +191,9 @@ export function roll(src, rng) {
         return { v, p: [...a.p, ` ${n.op} `, ...b.p] }
       }
       case 'fn': {
-        const as = n.args.map(ev)
-        return { v: FUNCS[n.f](...as.map(a => a.v)), p: [n.f + '(', ...as.flatMap((a, i) => (i ? [', ', ...a.p] : a.p)), ')'] }
+        const as = n.args.map(ev), v = FUNCS[n.f](...as.map(a => a.v))
+        if (!Number.isFinite(+v)) throw new DiceError('Das lässt sich nicht berechnen|This cannot be calculated')
+        return { v, p: [n.f + '(', ...as.flatMap((a, i) => (i ? [', ', ...a.p] : a.p)), ')'] }
       }
       case 'digits': {
         const rs = n.items.map(x => {

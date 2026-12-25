@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "The background behind the glass moves live again while you pan and zoom the map. Menus stay smooth."
-    de_DE: "Der Hintergrund hinter dem Glas läuft beim Verschieben und Zoomen der Karte wieder live mit. Die Menüs bleiben flüssig."
+    en_US: "Fixed about 30 bugs: server crashes, lost explored areas, jumping values on slow connections and more."
+    de_DE: "Rund 30 Fehler behoben: Abstürze des Servers, verlorene erkundete Karten, springende Werte bei langsamer Verbindung und mehr."

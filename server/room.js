@@ -67,7 +67,7 @@ class Room {
         if (d.layer === 'gm' || (d.hidden && d.owner !== c.uid)) return null
         const mine = this.canControl(c, d)
         const { gmNotes, ...r } = d
-        if (d.kind === 'wall') { delete r.src; delete r.mapId; if (d.door === 'secret') r.door = '' }
+        if (d.kind === 'wall') { delete r.src; delete r.mapId; if (d.door === 'secret' && !d.open) { r.door = ''; delete r.lock } } // once it stands open, everyone can look through
         if (d.kind === 'token') {
           if (!mine) {
             r.bars = (d.bars || []).map(b => (!b || !b.vis ? null : b.vis === 'pct' ? { p: b.m > 0 ? share(b.v / b.m) : 0, vis: 'pct' } : b))
@@ -157,21 +157,28 @@ class Room {
     if (d.type === 'scene') {
       for (const x of [...this.docs.values()]) if (x.type === 'item' && x.sceneId === id) this.drop(x.id)
       run('DELETE FROM explored WHERE scene_id=?', id)
-      if (this.data.activeScene === id) this.setData({ activeScene: null })
+      const assign = Object.fromEntries(Object.entries(this.data.assign).filter(([, s]) => s !== id)), was = this.data.activeScene === id
+      if (was || Object.keys(assign).length < Object.keys(this.data.assign).length) this.setData({ assign, ...(was ? { activeScene: null } : {}) })
+      for (const c of this.clients) if (c.sceneId === id) this.showScene(c, this.startScene(c))
     }
     const cb = this.combat()
     if (cb && (d.type === 'item' || d.type === 'character') && cb.entries.some(e => e.ref === id)) this.setCombat(cb.entries.filter(e => e.ref !== id), cb)
   }
-  schedule() { this.saveT ||= setTimeout(() => this.flush(), 400) }
+  schedule() { if (!this.closed) this.saveT ||= setTimeout(() => { try { this.flush() } catch (e) { console.error('[save]', e) } }, 400) }
   flush() {
     clearTimeout(this.saveT); this.saveT = null
-    if (!this.dirty.size && !this.gone.size) return
+    if (this.closed || (!this.dirty.size && !this.gone.size)) return
     tx(() => {
       for (const id of this.dirty) { const d = this.docs.get(id); if (d) putDoc(this.id, d) }
       for (const id of this.gone) run('DELETE FROM docs WHERE id=?', id)
       run('UPDATE games SET updated=? WHERE id=?', Date.now(), this.id)
     })
     this.dirty.clear(); this.gone.clear()
+  }
+  /** The game is being deleted: send everyone away and never write to the database again. */
+  close() {
+    this.closed = true; clearTimeout(this.saveT); for (const id of [...this.timers.keys()]) this.disarm(id)
+    this.cast({ t: 'kicked' }); if (rooms.get(this.id) === this) rooms.delete(this.id); for (const c of [...this.clients]) c.ws?.close()
   }
   setData(p) {
     Object.assign(this.data, p)
@@ -181,16 +188,19 @@ class Room {
   }
   gameView(c) { const { assign, libOff, ...d } = this.data; return { id: this.id, name: this.name, owner: this.owner, invite: c.gm ? this.invite : undefined, ...d, ...(c.gm ? { assign } : { activeScene: undefined }) } }
 
+  startScene(c) { return this.sceneFor(c.uid) || (c.gm ? [...this.docs.values()].find(d => d.type === 'scene')?.id : null) || null }
+
   /* ---------------------------------------------------------- clients */
   join(c) {
-    c.sceneId = c.gm && this.docs.has(c.want) ? c.want : this.sceneFor(c.uid) || (c.gm ? [...this.docs.values()].find(d => d.type === 'scene')?.id : null) || null
+    c.sceneId = c.gm && this.docs.get(c.want)?.type === 'scene' ? c.want : this.startScene(c)
     this.clients.add(c)
     const chat = all('SELECT id,data FROM messages WHERE game_id=? ORDER BY id DESC LIMIT 400', this.id).reverse().map(r => ({ ...JSON.parse(r.data), id: r.id })).filter(m => this.sees(c, m)).slice(-150)
     c.send({ t: 'init', now: Date.now(), game: this.gameView(c), me: { id: c.uid, name: c.name, gm: c.gm }, members: this.members(), docs: this.sceneDocs(c, true), scene: c.sceneId, explored: this.explored(c), chat })
     this.presence()
   }
   leave(c) {
-    this.clients.delete(c); this.cast({ t: 'gone', u: c.uid }); this.presence()
+    this.clients.delete(c); if (this.closed) return
+    this.cast({ t: 'gone', u: c.uid }); this.presence()
     if (!this.clients.size) { this.flush(); setTimeout(() => { if (!this.clients.size && !this.timers.size && rooms.get(this.id) === this) { this.flush(); rooms.delete(this.id) } }, 60000).unref() }
   }
   presence() { this.cast({ t: 'members', m: this.members() }) }
@@ -241,7 +251,8 @@ class Room {
 
   create(c, d) {
     if (!TYPES.has(d?.type) || d.type === 'combat') return
-    const doc = { ...d, id: /^d_[0-9a-f]{16}$/.test(d.id || '') && !this.docs.has(d.id) ? d.id : newId('d') }
+    if (this.docs.has(d.id)) return // sent again after a lost connection
+    const doc = { ...d, id: /^d_[0-9a-f]{16}$/.test(d.id || '') ? d.id : newId('d') }
     if (!c.gm) {
       delete doc.gmNotes; delete doc.hidden; delete doc.shared
       doc.owner = c.uid
@@ -333,13 +344,15 @@ class Room {
   deckOp(c, o) {
     const d = this.docs.get(o.id); if (!d || d.type !== 'deck') return
     const n = structuredClone(d); n.hands ||= {}; n.discard ||= []; n.table ||= []
-    const mine = n.hands[c.uid] ||= []
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rng(i + 1) - 1; [a[i], a[j]] = [a[j], a[i]] } return a }
     const name = id => n.cards.find(x => x.id === id)
+    // cards that were taken out of the deck since it was shuffled
+    const real = ls => ls.filter(name); n.pile = real(n.pile || []); n.discard = real(n.discard); for (const u in n.hands) n.hands[u] = real(n.hands[u])
     const say = (cards) => this.post({ uid: c.uid, name: c.name, color: this.color(c.uid), kind: 'cards', label: n.name, cards: cards.map(x => ({ name: x.name, text: x.text, img: x.img })) })
+    const mine = n.hands[c.uid] ||= []
     if (!c.gm && !(d.show && (o.a === 'play' || o.a === 'discard' || (o.a === 'draw' && d.draw && o.to === c.uid)))) return
     switch (o.a) {
-      case 'reset': n.pile = shuffle(n.cards.flatMap(x => Array(Math.max(1, x.n || 1)).fill(x.id))); n.hands = {}; n.discard = []; n.table = []; break
+      case 'reset': n.pile = shuffle(n.cards.flatMap(x => Array(Math.max(1, Math.min(99, x.n | 0 || 1))).fill(x.id))); n.hands = {}; n.discard = []; n.table = []; break
       case 'shuffle': shuffle(n.pile); break
       case 'reshuffle': n.pile = shuffle([...n.pile, ...n.discard]); n.discard = []; break
       case 'draw': {
@@ -401,11 +414,13 @@ class Room {
       if (kindOf(d) === 'sfx') return this.cast({ t: 'sfx', src: d.src, vol: d.vol ?? 0.8 })
       if (o.solo && kindOf(d) === 'music') for (const x of this.tracks('music')) if (x.id !== d.id && x.play?.on) this.stopTrack(x)
       this.playTrack(d.id, +o.pos || 0, { q: o.pos != null && d.play?.q })
-    } else if (o.a === 'pause') { this.disarm(d.id); this.put({ ...d, play: { on: false, q: d.play?.q, pos: d.play?.on ? ((d.play.pos || 0) + (Date.now() - d.play.at) / 1000) % (d.dur || 1e9) : 0 } }) }
+    } else if (o.a === 'pause') { this.disarm(d.id); this.put({ ...d, play: { on: false, q: d.play?.q, pos: d.play?.on ? ((d.play.pos || 0) + (Date.now() - d.play.at) / 1000) % (d.dur || 1e9) : d.play?.pos || 0 } }) }
     else if (o.a === 'stop') this.stopTrack(d)
   }
 
   /* --------------------------------------------------------- messages */
+  /** One message from a client. Numbered changes are answered with 'ok' once everything they cause has been sent, see store.js. */
+  receive(c, m) { if (this.closed) return; try { this.handle(c, m) } finally { if (m?.n && ['new', 'up', 'del', 'batch'].includes(m.t)) c.send({ t: 'ok', n: m.n }) } }
   handle(c, m) {
     switch (m.t) {
       case 'new': this.create(c, m.d); break
@@ -435,7 +450,7 @@ class Room {
       case 'game': if (c.gm) { const p = {}; for (const [k, v] of Object.entries(m.p || {})) if ((k in GAME_DEFAULTS && !['assign', 'activeScene'].includes(k)) || k === 'plMode' || k === 'listVol') p[k] = v; if (typeof m.name === 'string' && m.name.trim()) this.name = m.name.trim().slice(0, 100); this.setData(p) } break
       case 'door': {
         const w = this.docs.get(m.id); if (!w || w.kind !== 'wall' || !w.door || w.sceneId !== c.sceneId) return
-        if (!c.gm && (!this.data.playersDoors || w.door === 'secret' || w.lock)) { if (w.lock) c.send({ t: 'err', m: 'Die Tür ist verschlossen|The door is locked' }); return }
+        if (!c.gm && (!this.data.playersDoors || w.door === 'secret' || w.lock)) { if (w.lock && w.door !== 'secret') c.send({ t: 'err', m: 'Die Tür ist verschlossen|The door is locked' }); return }
         this.put({ ...w, open: !w.open }); break
       }
       case 'explore': { const s = this.docs.get(c.sceneId); if (s && typeof m.data === 'string' && m.data.length < 1.5e6 && /^data:image\/(png|webp);base64,/.test(m.data) && m.id === c.sceneId) run('INSERT INTO explored VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET data=excluded.data', this.id, c.sceneId, c.uid, m.data); break }

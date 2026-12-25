@@ -112,7 +112,7 @@ api.patch('/me', auth, W((q) => {
     run('UPDATE users SET pass=?, guest=0 WHERE id=?', hashPass(cleanPass(b.pass)), u.id) // turns a guest into a full account
   }
   if (b.name && b.name !== u.name) { const n = cleanName(b.name), o = get('SELECT id FROM users WHERE name=?', n); if (o && o.id !== u.id) throw new Fail(409, 'Dieser Name ist schon vergeben|This name is already taken'); run('UPDATE users SET name=? WHERE id=?', n, u.id) }
-  if (b.settings) run('UPDATE users SET settings=? WHERE id=?', JSON.stringify({ ...JSON.parse(u.settings), ...b.settings }).slice(0, 20000), u.id)
+  if (b.settings) { const s = JSON.stringify({ ...JSON.parse(u.settings), ...b.settings }); if (s.length > 20000) throw new Fail(400, 'Die Einstellungen sind zu groß|The settings are too large'); run('UPDATE users SET settings=? WHERE id=?', s, u.id) }
   for (const rm of rooms.values()) for (const c of rm.clients) if (c.uid === u.id) { if (b.name) c.name = cleanName(b.name); rm.presence() }
 }))
 
@@ -131,12 +131,12 @@ api.post('/games', auth, W((q) => {
   if (q.body.demo) seedDemo(id, q.user.id, q.body.lang === 'en' ? 1 : 0)
   return { id }
 }))
-api.delete('/games/:id', auth, W((q) => { const g = mustGm(q); if (g.owner !== q.user.id) throw new Fail(403, 'Nur wer die Runde angelegt hat, kann sie löschen|Only the creator can delete the game'); const rm = rooms.get(g.id); if (rm) { rm.dirty.clear(); rm.gone.clear(); clearTimeout(rm.saveT); for (const t of rm.timers.values()) clearTimeout(t); rm.cast({ t: 'kicked' }); rooms.delete(g.id) } run('DELETE FROM games WHERE id=?', g.id) }))
+api.delete('/games/:id', auth, W((q) => { const g = mustGm(q); if (g.owner !== q.user.id) throw new Fail(403, 'Nur wer die Runde angelegt hat, kann sie löschen|Only the creator can delete the game'); const rm = rooms.get(g.id); rm?.close(); run('DELETE FROM games WHERE id=?', g.id) }))
 api.post('/games/:id/invite', auth, W((q) => { const g = mustGm(q), code = inviteCode(); run('UPDATE games SET invite=? WHERE id=?', code, g.id); const rm = rooms.get(g.id); if (rm) { rm.invite = code; rm.setData({}) } return { invite: code } }))
 api.patch('/games/:id/members/:uid', auth, W((q) => {
   const g = mustGm(q); if (q.params.uid === g.owner) throw new Fail(400, 'Die Rolle der Gründerin oder des Gründers bleibt SL|The creator always stays GM')
   run('UPDATE members SET role=? WHERE game_id=? AND user_id=?', q.body.role === 'gm' ? 'gm' : 'player', g.id, q.params.uid)
-  const rm = rooms.get(g.id); if (rm) { for (const c of rm.clients) if (c.uid === q.params.uid) c.send({ t: 'reload' }); rm.presence() }
+  const rm = rooms.get(g.id); if (rm) { for (const c of rm.clients) if (c.uid === q.params.uid) { c.gm = q.body.role === 'gm'; c.send({ t: 'reload' }) } rm.presence() }
 }))
 api.delete('/games/:id/members/:uid', auth, W((q) => {
   const g = get('SELECT * FROM games WHERE id=?', q.params.id); if (!g) throw new Fail(404, 'Diese Runde gibt es nicht mehr|This game no longer exists')
@@ -228,7 +228,7 @@ api.patch('/assets/:id', auth, W((q) => { const a = myAsset(q); run('UPDATE asse
 api.delete('/assets/:id', auth, W((q) => {
   const { id } = myAsset(q)
   if (inLibrary(id)) { if (q.query.unused === '1') return { kept: true }; throw new Fail(409, 'Das ist ein gemeinsames Regelwerk. Nimm es erst dort heraus|This is a shared rulebook. Take it out there first') }
-  if (q.query.unused === '1') { flushAll(); if (get('SELECT 1 FROM docs WHERE instr(data,?) LIMIT 1', id) || get('SELECT 1 FROM games WHERE instr(data,?) LIMIT 1', id)) return { kept: true } } // e.g. still shown by a copied scene
+  if (q.query.unused === '1') { flushAll(); if (['docs', 'games', 'messages'].some(x => get(`SELECT 1 FROM ${x} WHERE instr(data,?) LIMIT 1`, id)) || get('SELECT 1 FROM users WHERE instr(settings,?) LIMIT 1', id)) return { kept: true } } // e.g. still shown by a copied scene
   delAsset(id)
 }))
 /* rulebooks: PDFs that only live on this server, with a text index for searching */
@@ -331,7 +331,7 @@ api.patch('/admin/users/:id', admin, W((q) => {
 }))
 api.delete('/admin/users/:id', admin, W((q) => {
   if (q.params.id === q.user.id) throw new Fail(400, 'Dein eigenes Konto kannst du hier nicht löschen|You cannot delete your own account here')
-  for (const g of all('SELECT id FROM games WHERE owner=?', q.params.id)) { const rm = rooms.get(g.id); if (rm) { rm.dirty.clear(); rm.gone.clear(); clearTimeout(rm.saveT); rm.cast({ t: 'kicked' }); rooms.delete(g.id) } }
+  for (const g of all('SELECT id FROM games WHERE owner=?', q.params.id)) rooms.get(g.id)?.close()
   for (const rm of rooms.values()) for (const c of rm.clients) if (c.uid === q.params.id) c.ws.close()
   handOver(q.params.id, q.user.id)
   for (const a of all('SELECT id FROM assets WHERE user_id=?', q.params.id)) delAsset(a.id)
@@ -361,8 +361,9 @@ app.use((q, r) => { if (!/^(GET|HEAD)$/.test(q.method) || /\.\w+$/.test(q.path))
 const server = http.createServer(app)
 const wss = new WebSocketServer({ noServer: true, maxPayload: 12 * 1048576 })
 server.on('upgrade', (q, sock, head) => {
+  sock.on('error', () => sock.destroy())
   const deny = (c) => { sock.write(`HTTP/1.1 ${c}\r\nConnection: close\r\n\r\n`); sock.destroy() }
-  const url = new URL(q.url, 'http://x'); if (url.pathname !== '/ws') return deny('404 Not Found')
+  const url = URL.canParse(q.url, 'http://x') ? new URL(q.url, 'http://x') : {}; if (url.pathname !== '/ws') return deny('404 Not Found')
   try { const o = q.headers.origin && new URL(q.headers.origin).host; if (o && o !== q.headers.host && o !== q.headers['x-forwarded-host']) return deny('403 Forbidden') } catch { return deny('403 Forbidden') }
   const user = sessionUser(cookie(q)), gid = url.searchParams.get('game'), rl = user && role(gid, user.id)
   if (!user) return deny('401 Unauthorized')
@@ -374,7 +375,7 @@ server.on('upgrade', (q, sock, head) => {
     const tick = setInterval(() => { budget = 400 }, 1000)
     const ping = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping() }, 25000)
     ws.on('pong', () => (alive = true))
-    ws.on('message', (d) => { alive = true; if (--budget < 0) return; let m; try { m = JSON.parse(d) } catch { return } try { rm.handle(c, m); if (m.t === 'game' && c.gm) syncBooks(rm) } catch (e) { console.error('[ws]', e) } })
+    ws.on('message', (d) => { alive = true; if (--budget < 0) return; let m; try { m = JSON.parse(d) } catch { return } try { rm.receive(c, m); if (m?.t === 'game' && c.gm && !rm.closed) syncBooks(rm) } catch (e) { console.error('[ws]', e) } })
     ws.on('close', () => { clearInterval(tick); clearInterval(ping); rm.leave(c) })
     ws.on('error', () => {})
     if (c.gm) syncBooks(rm)

@@ -4,7 +4,7 @@ import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { uploadFiles } from '../ui.jsx'
 import { board } from '../board/board.js'
-import { newScene, goScene } from '../board/BoardUi.jsx'
+import { newScene, shownScene } from '../board/BoardUi.jsx'
 import { compute, tableWalls, layersOf } from './geom.js'
 import { picture, hasSecrets, styleOf } from './paint.js'
 import { blocks } from './symbols.js'
@@ -24,7 +24,6 @@ export function extras(map) {
   const lights = map.els.filter(e => (e.k === 'light' || (e.k === 'obj' && e.light)) && !e.gm && on.get(on.has(e.l) ? e.l : first)).map(e => { const l = e.k === 'light' ? e : e.light; return { x: e.x, y: e.y, light: { bright: l.bright, dim: l.dim, color: l.color, flicker: !!l.flicker, angle: 360 } } })
   return { walls: tableWalls(map, comp, blocks), lights }
 }
-const shown = (id) => new Promise(ok => { if (S.sceneId.peek() === id) return ok(true); const off = S.on('scene', () => { if (S.sceneId.peek() === id) { off(); clearTimeout(tm); ok(true) } }), tm = setTimeout(() => { off(); ok(false) }, 8000); goScene(id) })
 
 /**
  * target: 'new', 'here' (into the open scene) or the id of a scene made from this drawing, which is then renewed:
@@ -35,9 +34,9 @@ export async function place(map, { target = 'new', walls = true, lights = true, 
   const up = await uploadFiles(files, t('Gezeichnete Karten|Drawn maps')); if (up.length < files.length) throw new Error('Die Karte wurde nicht hochgeladen|The map was not uploaded')
   const X = extras(map), g = { type: map.grid || 'square', size: CELL, ox: 0, oy: 0, color: styleOf(map).gridColor, alpha: 0.3, hide: true }
   let id = target, size = CELL, ox = 0, oy = 0, old = []
-  if (target === 'new') { id = newScene({ name: map.name, w: map.w * CELL, h: map.h * CELL, bg: styleOf(map).bg, grid: g, mapId: map.id, light: { on: dyn && walls, day: !X.lights.length || !lights, explore: true } }); if (!await shown(id)) throw new Error('Die neue Szene öffnet sich nicht|The new scene does not open') }
+  if (target === 'new') { id = newScene({ name: map.name, w: map.w * CELL, h: map.h * CELL, bg: styleOf(map).bg, grid: g, mapId: map.id, light: { on: dyn && walls, day: !X.lights.length || !lights, explore: true } }); if (!await shownScene(id)) throw new Error('Die neue Szene öffnet sich nicht|The new scene does not open') }
   else if (target === 'here') { id = S.sceneId.peek(); const sc = S.get(id), sg = sc.grid || {}; size = sg.size || CELL; const f = (v, o, n) => Math.round((v - n * size / 2 - (o || 0)) / size) * size + (o || 0); ox = f(board?.cam.x ?? sc.w / 2, sg.ox, map.w); oy = f(board?.cam.y ?? sc.h / 2, sg.oy, map.h) }
-  else { if (!await shown(id)) throw new Error('Die Szene öffnet sich nicht|The scene does not open'); old = [...S.docs.values()].filter(d => d.type === 'item' && d.sceneId === id && d.mapId === map.id); size = S.get(id).grid?.size || CELL }
+  else { if (!await shownScene(id)) throw new Error('Die Szene öffnet sich nicht|The scene does not open'); old = [...S.docs.values()].filter(d => d.type === 'item' && d.sceneId === id && d.mapId === map.id); size = S.get(id).grid?.size || CELL }
   const item = (d) => ({ t: 'new', d: { id: S.newId(), type: 'item', sceneId: id, mapId: map.id, ...d } }), at = ([x, y]) => [Math.round((x * size + ox) * 10) / 10, Math.round((y * size + oy) * 10) / 10], was = new Map(old.filter(d => d.src).map(d => [d.src, d]))
   const z = target === 'here' ? board.top() : target === 'new' ? 0 : Math.min(0, ...old.filter(d => d.kind === 'image').map(d => d.z || 0)), pic = (a, layer) => item({ kind: 'image', layer, x: ox + map.w * size / 2, y: oy + map.h * size / 2, w: map.w * size, h: map.h * size, rot: 0, img: a.id, locked: true, z, name: map.name })
   const ops = [...old.filter(d => d.kind === 'image' || (d.kind === 'wall' && walls) || (d.kind === 'light' && lights)).map(d => ({ t: 'del', id: d.id })), pic(up[0], 'map')]

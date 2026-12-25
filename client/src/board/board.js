@@ -82,9 +82,9 @@ export class Board {
     })) this.off.push(S.on(n, f))
     for (const s of [S.rev.item, S.rev.scene, S.rev.combat, S.sel, S.tool, S.gmLayer, S.preview, S.members, S.game]) this.off.push(s.subscribe(() => this.dirty()))
     this.off.push(S.tool.subscribe(() => { this.cancel(); this.cursor() }))
-    this.sendDrag = throttle(50, i => S.send({ t: 'drag', i })); this.sendCur = throttle(80, (x, y) => S.send({ t: 'cur', x: Math.round(x), y: Math.round(y) })); this.sendRuler = throttle(60, r => S.send({ t: 'ruler', r }))
+    this.sendDrag = throttle(50, i => S.send({ t: 'drag', i })); this.sendCur = throttle(80, (x, y) => S.send({ t: 'cur', x: Math.round(x), y: Math.round(y) })); this.sendRuler = throttle(60, r => this.ruling && S.send({ t: 'ruler', r }))
     this.saveExp = (() => { let tm; return () => { clearTimeout(tm); const id = S.sceneId.value; tm = setTimeout(() => { if (id === S.sceneId.value) S.send({ t: 'explore', id, data: this.E[0].toDataURL('image/webp', 0.6) }) }, 2500) } })()
-    this.frost = new Frost(cv); this.resize(); this.enter(null)
+    this.frost = new Frost(cv); this.resize(); this.enter(S.explored)
     const loop = (ts) => {
       this.raf = requestAnimationFrame(loop); const moving = this.moving, dt = ts - this.lastTs; this.lastTs = ts
       if (moving && this.wasMoving && dt < 400) this.pace(dt)
@@ -128,7 +128,7 @@ export class Board {
     this.live.clear(); this.tween.clear(); this.remote.clear(); this.rulers.clear(); this.cursors.clear(); this.polyCache.clear(); this.pings = []; this.expKey = ''; this.expRev++; this.sprites.clear(); this.tplCells.clear(); this.hexGrid = null; this.camAnim = null; this.act = null
     const s = this.scene; if (!s) return this.dirty(true)
     const k = Math.min(1, 1100 / Math.max(s.w, s.h)); this.ek = k; this.E[0].width = Math.ceil(s.w * k); this.E[0].height = Math.ceil(s.h * k)
-    if (explored) { const i = new Image(); i.onload = () => { this.E[1].setTransform(1, 0, 0, 1, 0, 0); this.E[1].drawImage(i, 0, 0, this.E[0].width, this.E[0].height); this.expRev++; this.dirty() }; i.src = explored }
+    if (explored) { const i = new Image(); i.onload = () => { if (this.scene?.id !== s.id) return; this.E[1].setTransform(1, 0, 0, 1, 0, 0); this.E[1].drawImage(i, 0, 0, this.E[0].width, this.E[0].height); this.expRev++; this.dirty() }; i.src = explored }
     let c; try { c = JSON.parse(sessionStorage.getItem('cam' + s.id)) } catch {}
     if (c) { this.cam = c; this.dirty(true) } else { this.fit(); const own = !S.isGm() && this.items().find(i => i.kind === 'token' && i.mine); if (own) { this.cam.z = Math.max(this.cam.z, 0.8); this.cam.x = own.x; this.cam.y = own.y; this.dirty(true) } }
   }
@@ -191,8 +191,9 @@ export class Board {
     if (this.scene?.fog?.on && this.fogged(x, y)) return false
     if (!this.limited) return true
     const L = this.scene.light, far = this.far()
-    return this.viewers().some(v => { if (!inPoly(x, y, this.poly(v.x, v.y, v.sight.range > 0 ? v.sight.range * this.grid.size : far))) return false; if (v.sight.range > 0 && Math.hypot(x - v.x, y - v.y) > v.sight.range * this.grid.size) return false; if (L.day) return true; if (Math.hypot(x - v.x, y - v.y) <= Math.max(this.nightOf(v), this.grid.size * 0.4)) return true; return this.lights().some(l => Math.hypot(x - l.x, y - l.y) <= l.d && inPoly(x, y, this.poly(l.x, l.y, l.d))) })
+    return this.viewers().some(v => { if (!inPoly(x, y, this.poly(v.x, v.y, v.sight.range > 0 ? v.sight.range * this.grid.size : far))) return false; if (v.sight.range > 0 && Math.hypot(x - v.x, y - v.y) > v.sight.range * this.grid.size) return false; if (L.day) return true; if (Math.hypot(x - v.x, y - v.y) <= Math.max(this.nightOf(v), this.grid.size * 0.4)) return true; return this.lights().some(l => Math.hypot(x - l.x, y - l.y) <= l.d && this.inCone(l, x, y) && inPoly(x, y, this.poly(l.x, l.y, l.d))) })
   }
+  inCone(l, x, y) { if (l.ang >= 360) return true; const d = Math.atan2(y - l.y, x - l.x) / D2R - (l.rot - 90); return Math.abs(((d % 360) + 540) % 360 - 180) <= l.ang / 2 }
   far() { const s = this.scene; return Math.hypot(s.w, s.h) * 1.1 }
   fogged(x, y) { const f = this.scene.fog; let h = f.base !== 'open'; for (const s of f.shapes || []) if (this.inFog(s, x, y)) h = s.m === 'hide'; return h }
   inFog(s, x, y) { if (s.s === 'rect') return x >= s.p[0][0] && x <= s.p[1][0] && y >= s.p[0][1] && y <= s.p[1][1]; if (s.s === 'ellipse') { const [a, b] = s.p, rx = (b[0] - a[0]) / 2 || 1, ry = (b[1] - a[1]) / 2 || 1; return ((x - a[0] - rx) / rx) ** 2 + ((y - a[1] - ry) / ry) ** 2 <= 1 } if (s.s === 'poly') return inPoly(x, y, s.p); return s.p.some((p, i) => segDist(x, y, ...p, ...(s.p[i + 1] || p)) <= s.w / 2) }
@@ -266,7 +267,7 @@ export class Board {
     const gm = S.isGm(), its = this.items(), lim = this.limited, lit = !!s.light?.on, wx = s.weather && s.weather !== 'none'; this.hasVideo = false; this.hasFlicker = lit && !s.light.day && its.some(i => i.light?.flicker)
     if (lit) this.vision(ts); else if (noEyes.value) noEyes.value = false
     this.world(c, d); c.fillStyle = s.bg || '#24383f'; c.fillRect(0, 0, s.w, s.h)
-    const L = (l) => its.filter(i => (i.layer || 'token') === l && i.kind !== 'wall' && i.kind !== 'light')
+    const pv = gm && S.preview.peek(), L = (l) => its.filter(i => (i.layer || 'token') === l && !(pv && i.hidden) && i.kind !== 'wall' && i.kind !== 'light')
     c.save(); c.beginPath(); c.rect(0, 0, s.w, s.h); c.clip(); for (const i of L('map')) this.draw(c, i, ts); this.drawGrid(c); c.restore()
     const place = (k) => { c.imageSmoothingQuality = 'low'; c.drawImage(this[k][0], 0, 0, s.w, s.h) }
     const toks = L('token'), under = toks.filter(i => i.kind !== 'token'), tk = toks.filter(i => i.kind === 'token'), all = [...under, ...tk]
@@ -590,7 +591,7 @@ export class Board {
       case 'draw': if (a.drag) this.finish(); return
       case 'wall': if (a.drag) this.finish(); return
       case 'fogpoly': return
-      case 'ruler': if (e.button === 2) return; this.act = null; this.ruling = false; setTimeout(() => S.send({ t: 'ruler', r: null }), 900); break
+      case 'ruler': if (e.button === 2) return; this.act = null; this.ruling = false; S.send({ t: 'ruler', r: [...a.pts, a.cur].map(p => p.map(Math.round)) }); setTimeout(() => S.send({ t: 'ruler', r: null }), 900); break
       case 'tpl': { this.act = null; const p = a.p; if (p.r > 4) S.sel.value = [S.add({ type: 'item', kind: 'template', sceneId: sid, layer: 'token', shape: p.shape, x: p.x, y: p.y, r: p.r, ang: p.ang, angle: p.angle, width: p.width, color: p.color, owner: S.me.value.id, z: -1 })]; S.tool.value = 'select'; break }
       case 'fog': this.act = null; this.addFog(a.fog); break
       case 'laser': this.act = null; if (!a.moved) this.ping(...this.lz, e.shiftKey); else if (a.b.length) S.send({ t: 'laser', p: a.b }); break
@@ -600,7 +601,7 @@ export class Board {
   addFog(f) { const r = p => p.map(q => q.map(v => Math.round(v))); if (f.s === 'brush') f.p = simplify(f.p, f.w / 30); else if (f.s !== 'poly' && (f.p[1][0] - f.p[0][0] < 3 || f.p[1][1] - f.p[0][1] < 3)) return; const cur = this.scene.fog || {}; S.up(this.scene.id, { fog: { base: 'closed', ...cur, on: true, shapes: [...(cur.shapes || []), { ...f, p: r(f.p) }] } }) }
   /** Close the polygon, wall or drawing in progress. */
   finish() {
-    const a = this.act; if (!a) return; this.act = null; const sid = S.sceneId.value, rd = v => Math.round(v * 10) / 10
+    const a = this.act; if (!a || !['draw', 'fogpoly', 'wall'].includes(a.t)) return; this.act = null; const sid = S.sceneId.value, rd = v => Math.round(v * 10) / 10
     if (a.t === 'draw') {
       const o = opts.draw.value; let p = o.shape === 'free' ? simplify(a.pts, 1.2 / this.cam.z) : a.pts; if (p.length < 2 || (o.shape === 'poly' && p.length < 3)) return this.dirty()
       const b = bbox(p); if (b.w + b.h < 3) return this.dirty(); const cx = b.x + b.w / 2, cy = b.y + b.h / 2, w = Math.max(1, b.w), h = Math.max(1, b.h)
@@ -628,7 +629,7 @@ export class Board {
 
   /* ---------------------------------------------------------- keyboard */
   key(e) {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || !this.scene) return
+    if (modals.peek() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || !this.scene) return
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, sel = S.sel.value.map(S.get).filter(Boolean)
     if (e.code === 'Space') { this.space = true; this.cursor(); e.preventDefault(); return }
     if (k === 'escape') { if (this.act) this.cancel(); else if (S.menu.value) S.menu.value = null; else { S.sel.value = []; S.tool.value = 'select' } return }
@@ -650,7 +651,8 @@ export class Board {
   paste(near) {
     if (!this.clip?.length) return; const g = this.grid.size, c = this.clip, at = near || !this.mouse ? null : this.mouse, f = c.find(i => i.x != null) || { x: c[0].pts[0][0], y: c[0].pts[0][1] }
     let dx = g, dy = 0; if (at) { const [x, y] = f.kind === 'token' ? snap(this.grid, ...at, f.w, f.h) : at; dx = x - f.x; dy = y - f.y } const ids = [], z = this.top()
-    S.commit(c.map((i, n) => { const id = S.newId(); ids.push(id); const { mine, ...r } = i; const m = /^(.*?)(?: (\d+))?$/.exec(i.name || ''); return { t: 'new', d: { ...r, id, sceneId: S.sceneId.value, z: z + n, ...(i.pts && i.kind === 'wall' ? { pts: i.pts.map(([x, y]) => [x + dx, y + dy]) } : { x: i.x + dx, y: i.y + dy }), ...(i.kind === 'token' && !i.charId && i.name ? { name: this.nextName(m[1]) } : {}) } } })); S.sel.value = ids
+    const groups = new Map(), group = (g) => { if (!groups.has(g)) groups.set(g, S.newId()); return groups.get(g) }
+    S.commit(c.map((i, n) => { const id = S.newId(); ids.push(id); const { mine, ...r } = i; if (r.group) r.group = group(r.group); const m = /^(.*?)(?: (\d+))?$/.exec(i.name || ''); return { t: 'new', d: { ...r, id, sceneId: S.sceneId.value, z: z + n, ...(i.pts && i.kind === 'wall' ? { pts: i.pts.map(([x, y]) => [x + dx, y + dy]) } : { x: i.x + dx, y: i.y + dy }), ...(i.kind === 'token' && !i.charId && i.name ? { name: this.nextName(m[1]) } : {}) } } })); S.sel.value = ids
   }
   nextName(b) { const ns = this.items().map(i => i.name).filter(n => n && (n === b || new RegExp('^' + b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\d+$').test(n))); return ns.length ? `${b} ${Math.max(1, ...ns.map(n => +/(\d+)$/.exec(n)?.[1] || 1)) + 1}` : b }
 }

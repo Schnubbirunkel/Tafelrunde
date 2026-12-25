@@ -2,7 +2,7 @@ import { Component } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { t } from './i18n.js'
 import * as S from './store.js'
-import { Ic, IBtn, Avatar, Btn, openWin, Win, Toasts, AskHost, PickHost, loadAssets } from './ui.jsx'
+import { Ic, IBtn, Avatar, Btn, openWin, Win, Toasts, AskHost, PickHost, loadAssets, assets } from './ui.jsx'
 import { BoardView, SceneBar, Toolbar } from './board/BoardUi.jsx'
 import { ChatPanel, sendChat } from './panels/Chat.jsx'
 import { CharsPanel, JournalPanel, HandoutWin, ImgWin } from './panels/Journal.jsx'
@@ -31,7 +31,7 @@ class Guard extends Component {
 
 export function Game({ id, leave }) {
   useEffect(() => {
-    S.connect(id); const open = (w) => openWin({ size: SIZES[w.type], ...w }), ref = (r) => { const d = S.get(r); d ? open({ type: d.type === 'character' ? 'char' : 'handout', id: r }) : S.toast('Dieses Handout ist nicht für dich freigegeben|This handout is not shared with you') }
+    assets.value = null; S.connect(id); const open = (w) => openWin({ size: SIZES[w.type], ...w }), ref = (r) => { const d = S.get(r); d ? open({ type: d.type === 'character' ? 'char' : 'handout', id: r }) : S.toast('Dieses Handout ist nicht für dich freigegeben|This handout is not shared with you') }
     const off = [S.on('open', open), S.on('openRef', ref), S.on('drawMap', m => (drawing.value = m)), S.on('drawNew', () => (drawing.value = newMap())), S.on('leave', leave), S.on('show', m => setTimeout(() => ref(m.id), 120)), S.on('showImg', m => open({ type: 'img', id: m.src, src: m.src, name: m.name }))]
     const stop = (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() }; addEventListener('dragover', stop); addEventListener('drop', stop)
     return () => { off.forEach(f => f()); removeEventListener('dragover', stop); removeEventListener('drop', stop); drawing.value = null; S.disconnect() }

@@ -46,9 +46,10 @@ export function processChat(room, c, { text, as, sel }) {
   const doTable = (name, n = 1) => {
     const t = [...room.docs.values()].find(d => d.type === 'table' && d.name.toLowerCase() === name.trim().toLowerCase())
     if (!t || !(gm || t.show)) throw new DiceError(`Tabelle „${name}“ nicht gefunden|Table “${name}” not found`)
-    const rows = (t.rows || []).filter(r => (r.w ?? 1) > 0), sum = rows.reduce((a, r) => a + (r.w ?? 1), 0)
+    const all = (t.rows || []).map(r => [r, +(r.w ?? 1)]).filter(([, w]) => w > 0), k = all.every(([, w]) => Number.isInteger(w)) ? 1 : 1000 // weights may be fractions
+    const rows = all.map(([r, w]) => [r, Math.max(1, Math.round(w * k))]), sum = rows.reduce((a, [, w]) => a + w, 0)
     if (!rows.length) throw new DiceError('Die Tabelle ist leer|The table is empty')
-    return Array.from({ length: Math.min(n, 20) }, () => { let x = rng(sum); return rows.find(r => (x -= r.w ?? 1) <= 0) })
+    return Array.from({ length: Math.min(n, 20) }, () => { let x = rng(sum); return rows.find(([, w]) => (x -= w) <= 0)[0] })
   }
 
   const rollList = (rolls) => (s) => {

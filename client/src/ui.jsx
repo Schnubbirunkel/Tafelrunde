@@ -31,16 +31,17 @@ export const Empty = ({ i, children }) => <div class="empty"><Ic n={i} s={26} />
 /** Text input that keeps its own draft while focused, so remote updates never eat typing. */
 export function Text({ v, on, area, live, class: c, ...p }) {
   const [d, sd] = useState(null), tm = useRef(), cur = useRef(null)
-  const flush = () => { clearTimeout(tm.current); if (cur.current !== null && cur.current !== String(v ?? '')) on(cur.current); cur.current = null }
-  useEffect(() => () => { clearTimeout(tm.current); if (cur.current !== null) on(cur.current) }, [])
-  const P = { value: d ?? v ?? '', class: c, onFocus: () => { sd(String(v ?? '')); cur.current = null }, onInput: e => { const x = e.currentTarget.value; sd(x); cur.current = x; clearTimeout(tm.current); tm.current = setTimeout(() => { on(x) }, live ? 0 : 500) }, onBlur: () => { flush(); sd(null) }, ...p }
+  const now = useRef(); now.current = { v, on } // a delayed change must go to what is on screen by then, not to an old copy of the list around it
+  const flush = () => { clearTimeout(tm.current); const x = cur.current; cur.current = null; if (x !== null && x !== String(now.current.v ?? '')) now.current.on(x) }
+  useEffect(() => flush, [])
+  const P = { value: d ?? v ?? '', class: c, onFocus: () => { sd(String(v ?? '')); cur.current = null }, onInput: e => { const x = e.currentTarget.value; sd(x); cur.current = x; clearTimeout(tm.current); tm.current = setTimeout(flush, live ? 0 : 500) }, onBlur: () => { flush(); sd(null) }, ...p }
   return area ? <textarea {...P} /> : <input type="text" onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} {...P} />
 }
 /** Number input that also understands +5, -3 and =10. */
 export function Num({ v, on, min, max, rel, ...p }) {
-  const [d, sd] = useState(null)
-  const done = (x) => { sd(null); x = String(x).trim().replace(',', '.'); if (x === '') return v !== '' && v != null && on(''); let n = rel && /^[+-]\d/.test(x) ? (+v || 0) + +x : +x.replace(/^=/, ''); if (!Number.isFinite(n)) return; if (min != null) n = Math.max(min, n); if (max != null) n = Math.min(max, n); if (n !== v) on(n) }
-  return <input type="text" inputmode={rel ? 'text' : 'decimal'} class="num" value={d ?? v ?? ''} onFocus={e => { sd(String(v ?? '')); e.currentTarget.select() }} onInput={e => sd(e.currentTarget.value)} onBlur={e => done(e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (!rel && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const n = (+e.currentTarget.value || 0) + (e.key === 'ArrowUp' ? 1 : -1); sd(String(n)); on(min != null ? Math.max(min, n) : n) } }} {...p} />
+  const [d, sd] = useState(null), typed = useRef(false) // leaving the field untouched must not add a shown -1 once more
+  const done = (x) => { sd(null); if (!typed.current) return; typed.current = false; x = String(x).trim().replace(',', '.'); if (x === '') return !(min > 0) && v !== '' && v != null && on(''); let n = rel && /^[+-]\d/.test(x) ? (+v || 0) + +x : +x.replace(/^=/, ''); if (!Number.isFinite(n)) return; if (min != null) n = Math.max(min, n); if (max != null) n = Math.min(max, n); if (n !== v) on(n) }
+  return <input type="text" inputmode={rel ? 'text' : 'decimal'} class="num" value={d ?? v ?? ''} onFocus={e => { typed.current = false; sd(String(v ?? '')); e.currentTarget.select() }} onInput={e => { typed.current = true; sd(e.currentTarget.value) }} onBlur={e => done(e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (!rel && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const n = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, (+e.currentTarget.value.replace(',', '.') || 0) + (e.key === 'ArrowUp' ? 1 : -1))); typed.current = false; sd(String(n)); on(n) } }} {...p} />
 }
 export const Color = ({ v, on, none, title = 'Farbe|Color' }) => <span class="color"><input type="color" value={v || '#ffffff'} title={t(title)} aria-label={t(title)} onInput={e => on(e.currentTarget.value)} />{none && <button type="button" class="ib sm" title={t('Keine Farbe|No color')} aria-label={t('Keine Farbe|No color')} onClick={() => on('')}><Ic n={v ? 'X' : 'Ban'} s={14} /></button>}</span>
 
@@ -109,10 +110,10 @@ const picking = signal(null)
 /** Choose an image: library, upload, web address or built-in token. */
 export const pickImage = (kinds = ['image']) => new Promise(res => (picking.value = { kinds, res }))
 export function PickHost() {
-  const p = picking.value, [q, sq] = useState(''), [tb, st] = useState('lib'), [col, sc] = useState('#3f7d8c'), [url, su] = useState('')
+  const p = picking.value, [q, sq] = useState(''), [tab, st] = useState('lib'), [col, sc] = useState('#3f7d8c'), [url, su] = useState('')
   useEffect(() => { if (p && !assets.value) loadAssets() }, [p])
   if (!p) return null
-  const end = (v) => { picking.value = null; p.res(v) }, isImg = p.kinds.includes('image')
+  const end = (v) => { picking.value = null; p.res(v) }, isImg = p.kinds.includes('image'), tb = isImg ? tab : 'lib'
   const accept = p.kinds.map(k => ({ image: 'image/*', video: 'video/mp4,video/webm', pdf: 'application/pdf', audio: 'audio/*' })[k]).join(',')
   const ls = (assets.value || []).filter(a => p.kinds.includes(a.kind) && a.name.toLowerCase().includes(q.toLowerCase()))
   return <Dialog wide title={isImg ? 'Bild auswählen|Choose an image' : 'Datei auswählen|Choose a file'} onClose={() => end(null)}>

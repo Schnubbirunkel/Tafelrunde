@@ -61,7 +61,7 @@ const openBook = (b, page, q) => S.emit('open', { type: 'book', id: b.id, page, 
 
 export function RulesPanel() {
   const gm = S.isGm(), g = S.game.value, refs = Object.keys(REF), [q, sq] = useState(''), [sys, ss] = useState(g.system), [data, sd] = useState([]), [cat, sc] = useState(''), [hits, sh] = useState(null), [dlg, sg] = useState(false), [max, sm] = useState(60), [sysBook, ssb] = useState(''), top = useRef(), find = useRef()
-  const opts = refs.map(k => [k, SYSTEMS[k].name]); if (!REF[g.system]) opts.unshift([g.system, systemOf(g.system, S.get(g.system)).name]); const name = t(opts.find(o => o[0] === sys)[1])
+  const opts = refs.map(k => [k, SYSTEMS[k].name]); if (!REF[g.system]) opts.unshift([g.system, systemOf(g.system, S.get(g.system)).name]); const name = t((opts.find(o => o[0] === sys) || [0, SYSTEMS[g.system]?.name || ''])[1])
   const books = S.list('book').sort(S.cmp), lq = q.trim().toLowerCase()
   useEffect(() => { let dead; sd([]); sc(''); loadRef(sys).then(x => !dead && sd(x), S.fail); return () => { dead = true } }, [sys])
   useEffect(() => { sm(60) }, [q, cat, sys])
