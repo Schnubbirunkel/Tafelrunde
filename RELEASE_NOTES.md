@@ -1,15 +1,14 @@
-Tafelrunde hat ein neues Gesicht: Glas statt flacher Flächen.
+Neu: Monster direkt auf der Karte aufstellen.
 
-![Der neue Look](https://github.com/Schnubbirunkel/Tafelrunde/raw/main/docs/tisch-spielleitung.png)
-
-- **Glas-Look:** Leisten, Fenster, Menüs und Dialoge sind durchscheinend, mit weicher Unschärfe, Lichtkanten und Tiefe. Die Karte läuft hinter der Seitenleiste weiter und bleibt beim Auf- und Zuklappen stehen
-- **Startseite:** Die Runden liegen auf Glaskarten vor einem ruhig wandernden Farbschimmer
-- **Bewegung nur am Rand:** Seitenleiste, Fenster und Startseite gleiten sanft. Das Spielfeld selbst bleibt ruhig
-- **Bleibt flott:** Während du die Karte bewegst, wird das Glas kurz undurchsichtig. Ist ein Gerät zu langsam, schaltet es sich ab. Von Hand geht das unter „Einstellungen“, „Durchsichtige Oberfläche“
+- **Monster-Werkzeug** (Totenkopf links oder Taste G, auch per Rechtsklick auf die Karte und unter „Figuren“): Aussehen, Name, Beschreibung, Lebenspunkte und Größe festlegen und auf die Karte klicken. Jeder weitere Klick stellt noch eins auf, mit eigenen Lebenspunkten und Nummer. Angelegte Monster bleiben in deiner Liste
+- **46 gezeichnete Monster-Symbole**, jede Farbe ist möglich. **Eigene Bilder** lädst du direkt daneben hoch oder ziehst sie ins Fenster
+- **Lebensanzeige:** Pro Figur bestimmst du, ob Spielende nichts, nur den Balken oder auch die Zahlen sehen. Umschalten geht jederzeit über das Herz unter der Figur, für mehrere zugleich per Rechtsklick. Lebenspunkte stehen jetzt im Balken, ein violetter Rand heißt: nur du siehst ihn
+- **Beschreibung** erscheint beim Anklicken der Figur, für Spielende nur, wenn du sie freigibst
+- **Dichter gehalten:** Verborgene Werte ließen sich bisher über einen Chatbefehl abfragen, das geht nicht mehr. Bei „Nur Balken“ bekommen Spielende nur noch gerundete Werte. Ist der Name einer Figur nicht für alle sichtbar, steht für Spielende auch in der Initiative „???“
 
 **ZimaOS / CasaOS:** `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` als App-Quelle hinzufügen und Tafelrunde installieren.
 **Docker:** Repository klonen, `docker compose up -d`, dann `http://<server>:8420` öffnen. Mehr in der [Anleitung](https://github.com/Schnubbirunkel/Tafelrunde/blob/main/README.de.md).
 
 ---
 
-**English:** Tafelrunde has a new look: frosted glass instead of flat panels, with soft blur, light edges and depth. The map runs on behind the sidebar and stays put when you open or close it. The sidebar, windows and start page glide gently, while the playing field itself stays still. The glass turns solid while you move the map and switches itself off on slow devices; you can also turn it off under “Settings”, “See-through interface”.
+**English:** New: place monsters right on the map. Use the skull tool (key G), right-click the map or the Characters section: choose looks, name, description, hit points and size, then click on the map, once per monster. 46 drawn monster symbols in any colour, or upload your own images right next to them. For each token you decide whether players see no life at all, only the bar, or the numbers too; the heart below the token switches it. The description shows when the token is clicked, for players only if you allow it. Also fixed: players could read hidden values with a chat command, “bar only” now sends rounded values, and names hidden from players show as “???” in the initiative list.

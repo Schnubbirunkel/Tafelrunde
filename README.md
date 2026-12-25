@@ -14,6 +14,10 @@ A virtual tabletop for pen & paper games that runs as a single Docker container 
 |---|---|
 | ![Map editor](docs/karten-zeichnen.png) | ![Drawn map as a scene](docs/karte-im-raum.png) |
 
+| Creating a monster | Monsters on the map |
+| --- | --- |
+| ![Creating a monster](docs/monster.png) | ![Monsters on the map](docs/monster-karte.png) |
+
 ![Building your own dice](docs/wuerfel.png)
 
 ![Rulebooks and Blade Runner sheet](docs/regelwerke.png)
@@ -47,6 +51,7 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 - **Map:** scenes with images or animated maps (MP4, WebM), square and hex grids, grid matching, four layers, drawing, text, ruler with waypoints, area templates, pings, weather, map pins, split parties, trackpad gestures (two fingers pan, pinch zooms)
 - **Draw maps:** rooms, corridors, caves, walls and doors in the browser, plus terrain, 108 objects, your own images, text, lights and layers, in 12 styles, on squares or hexes; roll random dungeons, caves and houses; one click makes a scene with walls, doors and lights, secrets stay with the GM; keep drawing and renew the scene without losing tokens
 - **Light and fog:** dynamic lighting with walls, doors, secret doors, windows and curtains, darkvision, coloured and flickering lights, explored areas, manual fog, player preview
+- **Monsters:** pick looks, name, description, hit points and size, then click as many as you like onto the map; 46 drawn symbols or your own images; per token, players see no life, only the bar, or the numbers
 - **Tokens:** three bars linked to the sheet, 28 conditions, auras, light, elevation, over 60 built-in tokens
 - **Dice:** physical 3D dice for everyone, via buttons or chat, rolled on the server; keep, drop, explode, reroll, successes, secret and blind rolls; build your own dice as buttons, such as d66 with fixed tens and ones, pools or custom symbols. `/help` lists all commands
 - **Character sheets:** D&D 5e, Call of Cthulhu 7, Delta Green, DSA 5, Blade Runner, Cyberpunk 2020 and a freeform sheet; upload your own PDF or image, fill in PDF forms in place, or build your own sheet with formulas and rolls

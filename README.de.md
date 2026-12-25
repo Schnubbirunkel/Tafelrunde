@@ -14,6 +14,10 @@ Virtual Tabletop für Pen-and-Paper-Runden, läuft als ein Docker-Container auf 
 |---|---|
 | ![Karten-Editor](docs/karten-zeichnen.png) | ![Gezeichnete Karte als Szene](docs/karte-im-raum.png) |
 
+| Monster anlegen | Monster auf der Karte |
+| --- | --- |
+| ![Monster anlegen](docs/monster.png) | ![Monster auf der Karte](docs/monster-karte.png) |
+
 ![Eigene Würfel bauen](docs/wuerfel.png)
 
 ![Regelwerke und Blade-Runner-Bogen](docs/regelwerke.png)
@@ -56,6 +60,8 @@ Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/Ap
 **Karten zeichnen:** Räume, Gänge, Höhlen, Wände und Türen im Browser zeichnen, dazu Gelände, 108 Gegenstände, eigene Bilder, Text, Lichter und Ebenen, in 12 Stilen und mit Quadrat- oder Hexraster. Verliese, Höhlen und Häuser lassen sich auch auswürfeln. Ein Klick macht daraus eine Szene mit Wänden, Türen und Lichtern, Geheimes sieht nur die Spielleitung. Nach dem Weiterzeichnen lässt sich die Szene erneuern, Figuren und offene Türen bleiben. Sichern als Bild oder Kartendatei.
 
 **Licht und Nebel:** Dynamisches Licht mit Wänden, Türen, Geheimtüren, Fenstern und Vorhängen, Dunkelsicht, farbige und flackernde Lichtquellen, Entdecktes bleibt sichtbar. Dazu Nebel zum Aufdecken von Hand. Die Spielleitung kann sich die Ansicht der Spielenden zeigen lassen.
+
+**Monster:** Mit dem Totenkopf-Werkzeug (Taste G) Aussehen, Name, Beschreibung, Lebenspunkte und Größe festlegen und beliebig viele davon auf die Karte klicken. 46 gezeichnete Symbole oder eigene Bilder. Spielende sehen vom Leben nichts, nur den Balken oder auch die Zahlen, das bestimmst du pro Figur.
 
 **Figuren:** Bis zu drei Balken, mit dem Bogen verbunden, 28 Zustände, Auren, Licht, Höhe, Drehung, Größe. Über 60 fertige Spielsteine ohne Upload.
 

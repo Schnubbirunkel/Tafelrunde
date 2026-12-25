@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { newMonster } from '../board/Monster.jsx'
 import { t } from '../i18n.js'
 import * as S from '../store.js'
 import { Win, Ic, IBtn, Btn, Avatar, Text, Field, Perm, MenuBtn, MI, Menu, Empty, ImgField, confirmDel, closeWin, pickImage, pickFiles, uploadFiles, uploads, assets, ask, Select } from '../ui.jsx'
@@ -22,6 +23,7 @@ export function CharsPanel() {
   const fromFile = async () => { const a = (await uploadFiles(await pickFiles('application/pdf,image/*', false)))[0]; if (a) newChar(null, { sheetFile: a.id }) }
   const imp = async () => { for (const f of await pickFiles('.json,application/json')) try { const j = JSON.parse(await f.text()); if (j.format !== 'tafelrunde-char') throw 0; const { format, type, id, owner, ...r } = j; S.add({ ...r, type: 'character', name: String(r.name || '?'), edit: [], view: [], owner: S.me.value.id }) } catch { S.toast('Diese Datei ist keine gespeicherte Figur|This file is not a saved character', 'bad') } }
   return <div class="panel"><div class="row"><input type="search" placeholder={t('Figuren suchen|Search characters')} value={q} onInput={e => sq(e.currentTarget.value)} />{canNew() && <MenuBtn i="Plus" title="Neue Figur|New character"><MI i="UserPlus" onClick={() => newChar()}>{t('Leerer Bogen|Blank sheet')} ({t(systemOpts().find(o => o[0] === S.game.value.system)?.[1])})</MI>{systemOpts().filter(o => o[0] !== S.game.value.system).map(([k, l]) => <MI key={k} i="FileUser" onClick={() => newChar(k)}>{t(l)}</MI>)}<hr />{ai && <MI i="WandSparkles" onClick={() => sn(true)}>{t('NSC mit KI entwerfen|Draft an NPC with AI')}</MI>}<MI i="FileUp" onClick={fromFile}>{t('Eigenen Bogen hochladen (PDF, Bild)|Upload own sheet (PDF, image)')}</MI><MI i="FolderInput" onClick={imp}>{t('Gespeicherte Figur laden|Load saved character')}</MI></MenuBtn>}</div>
+    {gm && <Btn i="Skull" onClick={() => (S.scene() ? newMonster() : S.toast('Lege zuerst eine Szene an|Create a scene first'))}>{t('Monster aufstellen|Place a monster')}</Btn>}
     {ai && <Btn i="WandSparkles" onClick={() => sn(true)}>{t('NSC mit KI entwerfen|Draft an NPC with AI')}</Btn>}{npc && <NpcDialog onClose={() => sn(false)} />}
     {!ls.length && <Empty i="Users">{canNew() ? t('Noch keine Figuren. Lege eine an oder lade deinen Charakterbogen als PDF hoch.|No characters yet. Create one or upload your sheet as PDF.') : t('Die Spielleitung hat dir noch keine Figur zugewiesen.|The GM has not assigned you a character yet.')}</Empty>}
     {canNew() && !S.list('character').length && <div class="row"><Btn i="UserPlus" kind="pri" onClick={() => newChar()}>{t('Figur anlegen|Create character')}</Btn><Btn i="FileUp" onClick={fromFile}>{t('Bogen hochladen|Upload sheet')}</Btn></div>}

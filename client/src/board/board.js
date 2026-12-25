@@ -12,6 +12,7 @@ export const opts = {
   text: signal({ color: '#ffffff', size: 36, bg: '' }),
   fog: signal({ mode: 'reveal', shape: 'rect', size: 80 }),
   wall: signal({ kind: 'wall', shape: 'line' }),
+  mon: signal(''),
   tpl: signal({ shape: 'circle', color: '#ff7a59', angle: 53, width: 1, keep: true }),
   light: signal({ bright: 4, dim: 8, color: '#ffd9a0', angle: 360, flicker: false }),
 }
@@ -405,8 +406,18 @@ export class Board {
     const st = it.status || {}; const ks = Object.keys(st)
     if (st.dead) { c.strokeStyle = 'rgba(229,96,77,.92)'; c.lineWidth = r * 0.16; c.lineCap = 'round'; c.beginPath(); const q = r * 0.62; c.moveTo(-q, -q); c.lineTo(q, q); c.moveTo(q, -q); c.lineTo(-q, q); c.stroke() }
     const sz = Math.max(16, Math.min(26, r * 0.62)); ks.filter(k => k !== 'dead').forEach((k, i) => { const s = statusOf(k); if (!s) return; const per = Math.max(1, Math.floor(h / sz)), x = w / 2 - sz * 0.35 - Math.floor(i / per) * sz, y = -h / 2 + sz * 0.5 + (i % per) * sz; c.fillStyle = 'rgba(12,26,31,.9)'; c.beginPath(); c.arc(x, y, sz / 2, 0, TAU); c.fill(); const m2 = image2(s[1], s[3]); if (m2.ok) c.drawImage(m2.c, x - sz * 0.33, y - sz * 0.33, sz * 0.66, sz * 0.66); if (st[k] > 0 && st[k] !== true) { c.fillStyle = '#fff'; c.font = `700 ${sz * 0.55}px "Instrument Sans Variable",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(st[k], x + sz * 0.42, y + sz * 0.36) } })
-    const BC = ['#58c777', '#5aa9ff', '#ffbe3d'], bars = (it.bars || []).map((b, i) => [b, i]).filter(([b]) => b && (b.p != null || b.m > 0)); bars.forEach(([b, i], n) => { const k = b.p ?? Math.max(0, Math.min(1, b.v / b.m)), bh = Math.max(5, r * 0.15), y = -h / 2 - 5 - (bars.length - n) * (bh + 2); c.fillStyle = 'rgba(12,26,31,.85)'; c.beginPath(); c.roundRect(-w / 2, y, w, bh, bh / 2); c.fill(); if (k > 0) { c.fillStyle = i === 0 ? (k > 0.5 ? BC[0] : k > 0.25 ? '#ffbe3d' : '#e5604d') : BC[i]; c.beginPath(); c.roundRect(-w / 2 + 1, y + 1, Math.max(bh - 2, (w - 2) * k), bh - 2, bh / 2); c.fill() } })
-    if (it.name && (it.showName || S.mine(it))) { const fs = Math.max(11 / Math.min(1, z * 1.2), Math.min(16, g * 0.2)); c.globalAlpha *= it.showName ? 1 : 0.7; c.font = `600 ${fs}px "Instrument Sans Variable",sans-serif`; c.textAlign = 'center'; this.label(c, it.name, 0, h / 2 + fs * 0.95) }
+    // the GM looks through the players' eyes: only what the server would send them
+    const pv = S.isGm() && S.preview.peek() && !it.ctrl?.length && !S.get(it.charId)?.edit?.length, mine = S.mine(it) && !pv
+    const BC = ['#58c777', '#5aa9ff', '#ffbe3d'], bars = (it.bars || []).map((b, i) => [b, i]).filter(([b]) => b && (b.p != null || b.m > 0) && (!pv || b.vis))
+    let y = -h / 2 - 5
+    for (const [b, i] of [...bars].reverse()) {
+      const k = b.p ?? Math.max(0, Math.min(1, b.v / b.m)), base = Math.max(9, Math.min(20, r * 0.3)), fb = i ? base : Math.max(base, 9.5 / z) /* the first bar stays readable from afar */, num = b.p == null && (mine || b.vis === 'all') && fb * z >= 7.5 && fb * 0.58 * `${b.v}/${b.m}`.length <= w, bh = num ? fb * 1.25 : Math.max(5, r * 0.15), secret = S.isGm() && !pv && !b.vis; y -= bh + 2
+      c.fillStyle = 'rgba(12,26,31,.85)'; c.beginPath(); c.roundRect(-w / 2, y, w, bh, bh / 2); c.fill()
+      if (k > 0) { c.fillStyle = i === 0 ? (k > 0.5 ? BC[0] : k > 0.25 ? '#ffbe3d' : '#e5604d') : BC[i]; c.beginPath(); c.roundRect(-w / 2 + 1, y + 1, Math.max(bh - 2, (w - 2) * k), bh - 2, bh / 2); c.fill() }
+      if (secret) { c.strokeStyle = '#b79bff'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-w / 2, y, w, bh, bh / 2); c.stroke() }
+      if (num) { c.font = `700 ${fb}px "Instrument Sans Variable",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = fb * 0.28; c.lineJoin = 'round'; c.strokeStyle = 'rgba(12,26,31,.9)'; c.strokeText(`${b.v}/${b.m}`, 0, y + bh / 2 + 0.5); c.fillStyle = '#fff'; c.fillText(`${b.v}/${b.m}`, 0, y + bh / 2 + 0.5); c.textBaseline = 'alphabetic' }
+    }
+    if (it.name && (it.showName || mine)) { const fs = Math.max(11 / Math.min(1, z * 1.2), Math.min(16, g * 0.2)); c.globalAlpha *= it.showName ? 1 : 0.7; c.font = `600 ${fs}px "Instrument Sans Variable",sans-serif`; c.textAlign = 'center'; this.label(c, it.name, 0, h / 2 + fs * 0.95) }
     if (it.elev) { c.font = `700 ${Math.max(12, r * 0.36)}px "Instrument Sans Variable",sans-serif`; c.textAlign = 'center'; this.label(c, (it.elev > 0 ? '▲' : '▼') + Math.abs(it.elev), -w / 2, -h / 2 + 8) }
   }
   drawWeather(c, w, ts) {
@@ -514,6 +525,7 @@ export class Board {
       case 'light': { const p = this.sn(e, x, y); const { bright, dim, color, angle, flicker } = O.light.value; S.sel.value = [S.add({ type: 'item', kind: 'light', sceneId: S.sceneId.value, layer: 'light', x: p[0], y: p[1], light: { bright, dim, color, angle, flicker } })]; break }
       case 'ping': this.act = { t: 'laser', b: [], moved: false }; this.lz = [x, y]; break
       case 'pin': S.sel.value = [S.add({ type: 'item', kind: 'pin', sceneId: S.sceneId.value, layer: 'gm', x, y, name: '', z: this.top() })]; S.tool.value = 'select'; S.emit('pinNew', S.sel.value[0]); break
+      case 'monster': S.emit('monsterAt', { x, y }); break
       case 'align': this.act = { t: 'align', x0: x, y0: y, x, y }; break
     }
     this.dirty()
@@ -627,7 +639,7 @@ export class Board {
     if (k === 'q' && this.act?.t === 'ruler') return void this.act.pts.push(this.act.cur)
     if (k === 'q' && this.act?.t === 'move') { const p = this.pos(this.act.lead); return void this.act.path.push([p.x, p.y]) }
     if ((k === '[' || k === ']') && sel.length) { const mv = sel.filter(i => S.mine(i) && i.rot !== undefined || i.kind === 'token'); S.commit(mv.map(i => ({ t: 'up', id: i.id, p: { rot: (((i.rot || 0) + (k === ']' ? 15 : -15)) % 360 + 360) % 360 } }))); return }
-    const map = { v: 'select', h: 'pan', d: 'draw', t: 'text', m: 'measure', a: 'template', p: 'ping', ...(S.isGm() ? { f: 'fog', w: 'wall', l: 'light', n: 'pin' } : {}) }
+    const map = { v: 'select', h: 'pan', d: 'draw', t: 'text', m: 'measure', a: 'template', p: 'ping', ...(S.isGm() ? { f: 'fog', w: 'wall', l: 'light', n: 'pin', g: 'monster' } : {}) }
     if (map[k]) S.tool.value = map[k]
     else if (k === 'c') { const own = this.items().find(i => i.kind === 'token' && (S.isGm() ? S.sel.value.includes(i.id) : i.mine)); own ? this.focus(own.x, own.y) : this.fit() }
   }
@@ -648,6 +660,11 @@ export function placeToken(ch, x, y, extra = {}) {
   const b = board, g = b.grid.size, tk = ch.token || {}, s = (tk.size || 1) * g, [px, py] = snap(b.grid, x, y, s, s)
   const linked = !tk.mook, sys = ch._bars || []
   return S.add({ type: 'item', kind: 'token', sceneId: S.sceneId.value, layer: S.isGm() ? (S.gmLayer.value === 'map' ? 'token' : S.gmLayer.value) : 'token', x: px, y: py, w: s, h: s, rot: 0, z: b.top(), img: tk.img || ch.img, name: linked ? ch.name : b.nextName(ch.name), showName: tk.showName ?? true, ring: tk.ring, frame: tk.frame, bars: sys.map(q => ({ v: q.v, m: q.m, vis: tk.barVis ?? 'pct', ...(linked ? { link: q.k, linkMax: q.mk } : {}) })), charId: ch.id, sight: tk.sight || { on: true, dark: 0 }, light: tk.light, status: {}, ...extra })
+}
+/** Put a saved monster on the map. Every one has its own hit points; the second of a kind gets a number. */
+export function placeMonster(d, x, y) {
+  const b = board, s = (d.size || 1) * b.grid.size, [px, py] = snap(b.grid, x, y, s, s); S.gmLayer.value = 'token'
+  return S.add({ type: 'item', kind: 'token', sceneId: S.sceneId.value, layer: 'token', x: px, y: py, w: s, h: s, rot: 0, z: b.top(), img: d.img, name: b.nextName(d.name), showName: !!d.showName, desc: d.desc || '', showDesc: !!d.showDesc, frame: d.frame || 'circle', bars: d.hp > 0 ? [{ v: d.hp, m: d.hp, vis: d.vis || '' }] : [], hidden: !!d.hidden, sight: { on: false }, status: {} })
 }
 export async function placeImage(ref, x, y, meta = {}, layer) {
   const b = board, g = b.grid.size; layer ||= S.gmLayer.value

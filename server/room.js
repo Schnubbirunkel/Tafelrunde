@@ -11,7 +11,7 @@ export function room(id) {
   return r
 }
 
-const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder', 'book', 'mood', 'map'])
+const TYPES = new Set(['scene', 'item', 'character', 'handout', 'macro', 'table', 'deck', 'track', 'combat', 'sheet', 'folder', 'book', 'mood', 'map', 'monster'])
 // item fields a player may never touch, even on a token they control
 const ITEM_LOCKED = new Set(['id', 'type', 'sceneId', 'ctrl', 'owner', 'hidden', 'layer', 'gmNotes', 'charId', 'kind', 'locked', 'sight', 'light', 'lib'])
 const eq = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -29,6 +29,9 @@ function patchDoc(doc, patch) {
   d.id = doc.id; d.type = doc.type
   return d
 }
+
+/** How full a bar looks to players who may not know the numbers: steps of 5 %, as the exact share would give them away. */
+const share = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : Math.max(0.05, Math.min(0.95, Math.round(k * 20) / 20)))
 
 class Room {
   constructor(g) {
@@ -67,9 +70,10 @@ class Room {
         if (d.kind === 'wall') { delete r.src; delete r.mapId; if (d.door === 'secret') r.door = '' }
         if (d.kind === 'token') {
           if (!mine) {
-            r.bars = (d.bars || []).map(b => (!b || !b.vis ? null : b.vis === 'pct' ? { p: b.m > 0 ? Math.max(0, Math.min(1, b.v / b.m)) : 0, vis: 'pct' } : b))
+            r.bars = (d.bars || []).map(b => (!b || !b.vis ? null : b.vis === 'pct' ? { p: b.m > 0 ? share(b.v / b.m) : 0, vis: 'pct' } : b))
             if (!d.showName) delete r.name
-            delete r.charId
+            if (!d.showDesc) delete r.desc
+            delete r.charId; delete r.initFormula
           } else r.mine = true
         }
         if (d.kind === 'pin' && d.ref) { const t = this.docs.get(d.ref); if (!t || !this.view(t, c)) delete r.ref }
@@ -87,7 +91,7 @@ class Room {
       case 'combat': {
         const hiddenTurn = d.entries[d.turn]?.hidden
         const vis = d.entries.filter(e => !e.hidden)
-        return { ...d, entries: vis.map(({ note, ...e }) => ({ ...e, mine: this.entryMine(c, e) })), turn: hiddenTurn ? -1 : vis.indexOf(d.entries[d.turn]) }
+        return { ...d, entries: vis.map(({ note, ...e }) => { const mine = this.entryMine(c, e); return { ...e, ...(!mine && this.nameless(e.ref) ? { name: '???' } : {}), mine } }), turn: hiddenTurn ? -1 : vis.indexOf(d.entries[d.turn]) }
       }
       case 'deck': {
         if (!d.show) return null
@@ -97,6 +101,8 @@ class Room {
     }
     return null
   }
+  /** A token whose name the GM keeps from the players. */
+  nameless(id) { const it = this.docs.get(id); return it?.kind === 'token' && !it.showName }
   entryMine(c, e) { const it = this.docs.get(e.ref); return !!it && (it.type === 'item' ? this.canControl(c, it) : this.canEdit(c, it)) }
 
   allowed(c, op, d, patch) {
@@ -137,6 +143,8 @@ class Room {
       for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!eq(a[k], b[k])) p[k] = b[k] === undefined ? null : b[k]
       if (Object.keys(p).length) c.send({ t: 'up', id: doc.id, p })
     }
+    const cb = doc.kind === 'token' && old && !old.showName !== !doc.showName && this.combat()
+    if (cb && cb.entries.some(e => e.ref === doc.id)) for (const c of this.clients) if (!c.gm) c.send({ t: 'doc', d: this.view(cb, c) })
     // a changed character may change who sees its tokens' details
     if (doc.type === 'character' && old && (!eq(old.edit, doc.edit))) for (const d of this.docs.values()) if (d.type === 'item' && d.charId === doc.id) for (const c of this.clients) if (d.sceneId === c.sceneId) { const v = this.view(d, c); if (v) c.send({ t: 'doc', d: v }) }
     if (doc.type === 'handout' && old && !eq(old.view, doc.view)) for (const d of this.docs.values()) if (d.type === 'item' && d.ref === doc.id) for (const c of this.clients) if (d.sceneId === c.sceneId) { const v = this.view(d, c); if (v) c.send({ t: 'doc', d: v }) }
@@ -211,7 +219,7 @@ class Room {
       else if (msg.gm && hasRoll && this.data.secretRollNote) c.send({ t: 'chat', m: { id, ts: msg.ts, uid: msg.uid, name: msg.uid === c.uid ? msg.name : c.gm ? msg.name : this.roleName(msg), kind: 'secret', color: msg.color } })
     }
   }
-  roleName(m) { return m.name }
+  roleName(m) { return m.alias || m.name }
   color(uid) { return this.members().find(m => m.id === uid)?.color }
 
   /* ------------------------------------------------- bars <-> sheets */
@@ -276,11 +284,11 @@ class Room {
       const def = ch && systemOf(ch.system, this.docs.get(ch.system))
       const formula = it.initFormula || (def ? subst(def.init || '1d20', k => attr(def, ch.attrs, k)) : '1d20')
       const r = roll(formula, rng), name = it.name || ch?.name || '?'
-      const hidden = !!it.hidden || it.layer === 'gm'
+      const hidden = !!it.hidden || it.layer === 'gm', secret = hidden || (c.gm && this.nameless(id))
       const e = es.find(x => x.ref === id)
       if (e) es = es.map(x => (x === e ? { ...x, init: r.total } : x))
       else es.push({ id: newId('d'), ref: id, name, img: it.img || ch?.img || '', init: r.total, hidden, effects: [] })
-      this.post({ uid: c.uid, name, color: this.color(c.uid), as: { id: ch?.id || null, img: it.img || '' }, kind: 'roll', rolls: [{ expr: r.expr, total: r.total, parts: r.parts, dice: r.dice, crit: 0, label: 'Initiative|Initiative' }], ...(hidden ? { to: [c.uid], gm: true } : {}) })
+      this.post({ uid: c.uid, name, color: this.color(c.uid), as: { id: ch?.id || null, img: it.img || '' }, kind: 'roll', rolls: [{ expr: r.expr, total: r.total, parts: r.parts, dice: r.dice, crit: 0, label: 'Initiative|Initiative' }], ...(secret ? { alias: '???', to: [c.uid], gm: true } : {}) })
     }
     this.setCombat(this.sortCombat(es, cb.asc), cb)
   }

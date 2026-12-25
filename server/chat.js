@@ -10,14 +10,14 @@ export function processChat(room, c, { text, as, sel }) {
   if (!text) return []
   const gm = c.gm, chars = [...room.docs.values()].filter(d => d.type === 'character')
   const speaker = as && chars.find(d => d.id === as && room.canEdit(c, d))
-  const item = sel && room.docs.get(sel)
+  const item = sel && room.docs.get(sel), seen = item && room.view(item, c) // only what this person may know about it
   const base = { uid: c.uid, name: speaker?.name || c.name, as: speaker ? { id: speaker.id, img: speaker.img || '' } : null }
 
   const lookup = (key) => {
     const [a, b] = key.includes('|') ? key.split('|').map(s => s.trim()) : [null, key]
     let ch = a === null ? speaker : a === 'selected' ? item && room.docs.get(item.charId) : chars.find(d => d.name.toLowerCase() === a.toLowerCase())
-    if (a === 'selected' && item && /^bar[123](_max)?$/.test(b)) { const x = item.bars?.[+b[3] - 1]; return b.endsWith('max') ? x?.m : x?.v }
-    if (a === 'selected' && b === 'name') return item?.name
+    if (a === 'selected' && item && /^bar[123](_max)?$/.test(b)) { const x = seen?.bars?.[+b[3] - 1]; if (x?.v == null) throw new DiceError('Diesen Wert kennst du nicht|You do not know this value'); return b.endsWith('max') ? x?.m : x?.v }
+    if (a === 'selected' && b === 'name') return seen?.name
     if (!ch && a === null && item?.charId) ch = room.docs.get(item.charId)
     if (!ch && a === null && !gm) { const own = chars.filter(d => room.canEdit(c, d)); if (own.length === 1) ch = own[0] }
     if (!ch) throw new DiceError(a ? `Charakter „${a}“ nicht gefunden|Character “${a}” not found` : `Für @{${b}} fehlt ein Charakter: links neben dem Eingabefeld auswählen|@{${b}} needs a character: pick one next to the input`)

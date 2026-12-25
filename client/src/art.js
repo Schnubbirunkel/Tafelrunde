@@ -1,6 +1,7 @@
 // Built-in artwork: token discs and status markers are generated from line icons,
 // so a game can start without a single upload.
 import * as I from 'lucide'
+import { MONSTERS, monster } from './monsters.js'
 const NS = 'http://www.w3.org/2000/svg'
 const node = (n) => (I[n] || I.CircleHelp || I.Circle).map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')
 const uri = (s) => 'data:image/svg+xml,' + encodeURIComponent(s)
@@ -14,12 +15,12 @@ function disc(kind, val, color) {
     : `<text x="128" y="${val.length > 2 ? 152 : 164}" font-family="Arial,sans-serif" font-weight="700" font-size="${val.length > 2 ? 72 : 100}" text-anchor="middle" fill="${fg}">${esc(val)}</text>`
   return uri(`<svg xmlns="${NS}" width="256" height="256" viewBox="0 0 256 256"><circle cx="128" cy="128" r="128" fill="${color}"/><circle cx="128" cy="128" r="112" fill="none" stroke="${fg}" stroke-opacity=".35" stroke-width="5"/>${inner}</svg>`)
 }
-/** Resolve an image reference: asset id, "icon:Sword:#c33", "text:AB:#c33" or URL. */
+/** Resolve an image reference: asset id, "icon:Sword:#c33", "mon:goblin:#6a3", "text:AB:#c33" or URL. */
 export function src(ref, thumb) {
   if (!ref) return ''
   if (/^a_[0-9a-f]{16}$/.test(ref)) return `/a/${ref}${thumb ? '/t' : ''}`
-  const m = /^(icon|text):([^:]+):(#[0-9a-f]{6})$/i.exec(ref)
-  if (m) { if (!memo.has(ref)) memo.set(ref, disc(m[1], m[2], m[3])); return memo.get(ref) }
+  const m = /^(icon|text|mon):([^:]+):(#[0-9a-f]{6})$/i.exec(ref)
+  if (m) { if (!memo.has(ref)) memo.set(ref, m[1] === 'mon' ? uri(`<svg xmlns="${NS}" width="256" height="256" viewBox="0 0 256 256">${monster(MONSTERS[m[2]] ? m[2] : 'goblin', m[3])}</svg>`) : disc(m[1], m[2], m[3])); return memo.get(ref) }
   return /^(https?:|\/|data:image\/)/.test(ref) ? ref : ''
 }
 export const initials = (n = '?') => n.trim().split(/\s+/).map(w => [...w][0]).slice(0, 2).join('').toUpperCase() || '?'

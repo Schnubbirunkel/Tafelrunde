@@ -3,6 +3,7 @@ import * as I from 'lucide'
 import { t } from './i18n.js'
 import * as S from './store.js'
 import { src, autoToken, TOKEN_ICONS } from './art.js'
+import { MONSTERS, monsterRef } from './monsters.js'
 import { api, upload } from './api.js'
 import { busy } from './glass.js'
 
@@ -101,6 +102,9 @@ export async function uploadFiles(files, folder = '') {
 }
 export const pickFiles = (accept, multiple = true) => new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = multiple; i.onchange = () => res([...i.files]); i.oncancel = () => res([]); i.click() })
 
+/** All drawn monster faces; on(ref) gets the picked one in its own colour. */
+export const MonsterGrid = ({ v, on }) => <div class="igrid mons">{Object.entries(MONSTERS).map(([k, [n]]) => <button type="button" key={k} title={t(n)} aria-label={t(n)} aria-pressed={!!v?.startsWith(`mon:${k}:`)} class={v?.startsWith(`mon:${k}:`) ? 'on' : ''} onClick={() => on(monsterRef(k), t(n))}><img src={src(monsterRef(k))} alt="" width="52" height="52" /></button>)}</div>
+
 const picking = signal(null)
 /** Choose an image: library, upload, web address or built-in token. */
 export const pickImage = (kinds = ['image']) => new Promise(res => (picking.value = { kinds, res }))
@@ -112,10 +116,11 @@ export function PickHost() {
   const accept = p.kinds.map(k => ({ image: 'image/*', video: 'video/mp4,video/webm', pdf: 'application/pdf', audio: 'audio/*' })[k]).join(',')
   const ls = (assets.value || []).filter(a => p.kinds.includes(a.kind) && a.name.toLowerCase().includes(q.toLowerCase()))
   return <Dialog wide title={isImg ? 'Bild auswählen|Choose an image' : 'Datei auswählen|Choose a file'} onClose={() => end(null)}>
-    {isImg && <Seg v={tb} on={st} opts={[['lib', 'Bibliothek|Library'], ['icon', 'Fertige Spielsteine|Built-in tokens'], ['url', 'Webadresse|Web address']]} />}
+    {isImg && <Seg v={tb} on={st} opts={[['lib', 'Bibliothek|Library'], ['mon', 'Monster|Monsters'], ['icon', 'Fertige Spielsteine|Built-in tokens'], ['url', 'Webadresse|Web address']]} />}
     {tb === 'lib' && <><div class="row"><input type="search" placeholder={t('Suchen|Search')} value={q} onInput={e => sq(e.currentTarget.value)} /><Btn i="Upload" kind="pri" onClick={async () => { const a = await uploadFiles(await pickFiles(accept, false)); if (a[0]) end(a[0].id) }}>{t('Hochladen|Upload')}</Btn></div>
       {uploads.value.map(u => <progress key={u.id} value={u.p} />)}
       <div class="agrid">{ls.map(a => <button type="button" key={a.id} class="asset" title={a.name} onClick={() => end(a.id)}>{a.meta.thumb ? <img src={src(a.id, true)} alt="" loading="lazy" /> : <Ic n={a.kind === 'pdf' ? 'FileText' : a.kind === 'video' ? 'Film' : 'Image'} s={34} />}<span>{a.name}</span></button>)}</div>{!ls.length && <Empty i="Images">{t('Hier ist noch nichts. Lade eine Datei hoch.|Nothing here yet. Upload a file.')}</Empty>}</>}
+    {tb === 'mon' && <MonsterGrid on={end} />}
     {tb === 'icon' && <><div class="row"><Field l="Farbe|Color"><Color v={col} on={sc} /></Field></div><div class="igrid">{TOKEN_ICONS.map(n => <button type="button" key={n} title={n} onClick={() => end(`icon:${n}:${col}`)}><img src={src(`icon:${n}:${col}`)} alt={n} width="52" height="52" /></button>)}</div></>}
     {tb === 'url' && <form class="row" onSubmit={e => { e.preventDefault(); if (/^https?:\/\//.test(url)) end(url) }}><input type="url" placeholder="https://…" value={url} onInput={e => su(e.currentTarget.value)} /><button class="btn pri">{t('Verwenden|Use')}</button></form>}
   </Dialog>
