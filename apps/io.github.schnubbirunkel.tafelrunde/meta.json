@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New sound library from Soundza for music, ambience and effects (free key), with categories and German search. Freesound and the effect buttons on the table are gone.",
+  "release_note": "Names of handouts and characters in notes become links by themselves. Every handout has a Show button for everyone or a single player.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86702288,
-    "arm64": 86320707
+    "amd64": 86702230,
+    "arm64": 86320668
   }
 }
