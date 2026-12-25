@@ -63,6 +63,17 @@ test('studio files become small MP3s; loops carry their beginning at the end', (
   const x = convert(b, { gain: 6, loop: 'make' }); assert.equal(x.ext, 'mp3'); assert.ok(x.tail && Math.abs(x.dur - 8) < 0.01); assert.ok(x.data.length < b.length / 10 && Math.abs(x.data.length / 24000 - x.dur - TAIL) < 0.2)
   assert.equal(convert(wav(44100, 1, 16)).tail, false); assert.equal(convert(Buffer.from('ID3 not a wav file, but something else entirely')), null)
 })
+test('long recordings are cut, slow ones answered in steps, failures explained', async () => {
+  const { kvSet } = await import('../server/db.js'), { importSoon } = await import('../server/sounds.js'), real = globalThis.fetch; let mode = 'long', files = 0
+  kvSet('keys', { soundza: 'k' })
+  const long = () => { const b = wav(16000, 1); b.writeUInt32LE(4e7, 40); const h = b.subarray(0, 44), sec = b.subarray(44); let n = 0; return new Response(new ReadableStream({ pull(c) { if (!n++) c.enqueue(new Uint8Array(h)); else if (n > 402) c.close(); else c.enqueue(new Uint8Array(sec)) } })) }
+  globalThis.fetch = async (u) => { if (!/\/file$/.test(u)) return Response.json({ id: 'x', title: 'Rain', duration: 400, file_extension: 'wav', url: 'https://soundza.com/sound/rain' }); files++; if (mode === 'bad') return new Response('', { status: 503 }); if (mode === 'slow') await new Promise(ok => setTimeout(ok, 150)); return long() }
+  try {
+    const a = await importSoon('rain00001', 'amb', 'u_x', null); assert.ok(a.dur > 290 && a.dur <= 300, String(a.dur))
+    mode = 'slow'; assert.deepEqual(await importSoon('rain00002', 'amb', 'u_x', null, undefined, 20), { pending: true }); assert.match((await importSoon('rain00002', 'amb', 'u_x', null)).src, /^a_/); assert.equal(files, 2)
+    mode = 'bad'; await assert.rejects(importSoon('rain00003', 'amb', 'u_x', null), /Fehler 503/); assert.equal(files, 4)
+  } finally { globalThis.fetch = real; kvSet('keys', {}) }
+})
 test('a library sound is fetched once, kept as a file and played from here', async () => {
   const { kvSet, get, assetPath } = await import('../server/db.js'), real = globalThis.fetch, seen = []
   kvSet('keys', { soundza: 'k' })

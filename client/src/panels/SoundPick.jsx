@@ -17,7 +17,15 @@ export function addTrack(kind, x) {
   const have = tracks(kind); return have.find(d => d.src === x.src)?.id || S.add({ type: 'track', kind, vol: x.vol ?? (kind === 'amb' ? 0.5 : 0.7), loop: kind !== 'sfx', list: '', sort: have.length ? have.at(-1).sort + 1 || have.length : 0, play: { on: false }, name: x.name, src: x.src, dur: x.dur || undefined, credit: x.credit, seam: x.seam })
 }
 /** Hits from the library are only pointers; this makes the server fetch the file. Everything else passes through. */
-export const fetchSound = async (kind, x) => (/^sz:/.test(x.src) ? { ...x, ...(await api('/sounds/import', 'POST', { id: x.src.slice(3), kind, game: S.game.value.id })), hear: undefined } : x)
+export async function fetchSound(kind, x) {
+  if (!/^sz:/.test(x.src)) return x
+  const game = S.game.value.id
+  for (let n = 0; ;) {
+    try { const r = await api('/sounds/import', 'POST', { id: x.src.slice(3), kind, game }); if (!r.pending) return { ...x, ...r, hear: undefined } }
+    // the server goes on loading even if the connection breaks
+    catch (e) { if ((e.code && e.code < 502) || ++n > 2) throw e; await new Promise(ok => setTimeout(ok, 2000)) }
+  }
+}
 /** A prepared scene from tracks that are already on the table: [{ id, vol }]. */
 export const addMood = (name, items, wait) => S.add({ type: 'mood', name, items, ...(wait?.length && { wait }), sort: S.list('mood').length })
 
@@ -52,7 +60,7 @@ export async function loadMood(id, play) {
         S.up(id, { items: [...m.items.filter(i => i.id !== tr), { id: tr, vol: w.vol }], wait: wait.length ? wait : null })
         if (w.kind === 'sfx') continue
         if (play && !since) start(); else if (S.game.value.mood === id || Date.now() - since < 1500) act('play', tr, { solo: true })
-      } catch (e) { mark(key(w), here() ? e.message : ''); if (here() && !told.has(e.message)) { told.add(e.message); S.fail(e) } }
+      } catch (e) { mark(key(w), here() ? e.message : ''); if (here() && !told.has(e.message)) { told.add(e.message); S.toast(`${w.name}: ${t(e.message)}`, 'bad') } }
     }
   }
   await Promise.all([one(), one(), one(), one()])

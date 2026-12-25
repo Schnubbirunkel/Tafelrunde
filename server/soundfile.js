@@ -7,6 +7,8 @@ import { Mp3Encoder } from '@breezystack/lamejs'
 /** Looping MP3s carry this many seconds of their own beginning at the end, so the player can loop inside the file (see Loop in client/src/audio.js). */
 export const TAIL = 0.5, LONG = 150 // longer files are streamed and need no tail
 
+/** Bytes per second of a WAV, from its beginning; 0 if it is none. */
+export const wavRate = (b) => { if (b.length < 44 || b.toString('latin1', 0, 4) !== 'RIFF') return 0; const p = b.indexOf('fmt ', 12, 'latin1'); return p > 0 && p + 20 <= b.length ? b.readUInt32LE(p + 16) : 0 }
 export function readWav(b) {
   if (b.length < 44 || b.toString('latin1', 0, 4) !== 'RIFF' || b.toString('latin1', 8, 12) !== 'WAVE') return null
   let f, d
@@ -26,10 +28,11 @@ function slower({ rate, ch }) {
 /** Blend the end into the beginning. */
 const seam = (x, n) => { const o = x.slice(n); for (let i = 0; i < n; i++) { const a = (i / n) * (Math.PI / 2); o[o.length - n + i] = o[o.length - n + i] * Math.cos(a) + x[i] * Math.sin(a) } return o }
 
-/** Returns { data, dur, ext } or null if the file is not a WAV this can read. `gain` in dB; `loop`: 'ready' (already seamless) or 'make'. */
-export function convert(buf, { gain = 0, loop } = {}) {
+/** Returns { data, dur, ext } or null if the file is not a WAV this can read. `gain` in dB; `loop`: 'ready' (already seamless) or 'make'; `cut`: the file goes on, so the end needs care. */
+export function convert(buf, { gain = 0, loop, cut } = {}) {
   let w = readWav(buf); if (!w) return null
   let { rate, ch } = slower(w); if (![32000, 44100, 48000, 22050, 24000, 16000].includes(rate)) return null
+  if (cut && loop) loop = 'make'; else if (cut) { const n = Math.min(ch[0].length, rate * 6); for (const x of ch) for (let i = 1; i <= n; i++) x[x.length - i] *= i / n }
   if (loop === 'make' && ch[0].length > rate * 8) ch = ch.map(x => seam(x, rate * 2))
   const dur = ch[0].length / rate, tail = !!loop && dur <= LONG; if (tail) ch = ch.map(x => { const n = Math.min(x.length, Math.round(rate * TAIL)), o = new Float32Array(x.length + n); o.set(x); o.set(x.subarray(0, n), x.length); return o })
   const g = 10 ** (gain / 20) * 32767, pcm = ch.map(x => Int16Array.from(x, v => Math.max(-32768, Math.min(32767, Math.round(v * g)))))

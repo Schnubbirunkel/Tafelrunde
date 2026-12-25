@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "AI sound scenes save instantly and load in the background, better suggestions, effect buttons in the sound menu, YouTube without its picture."
-    de_DE: "Klangszenen mit KI sind sofort gespeichert und laden im Hintergrund, bessere Vorschläge, Effekt-Knöpfe im Klang-Menü, YouTube ohne Bild."
+    en_US: "Fixed: long sounds from the library failed with error 502. Clearer messages when a sound cannot be loaded."
+    de_DE: "Behoben: Lange Klänge aus der Bibliothek scheiterten mit Fehler 502. Klarere Meldungen, wenn ein Klang nicht lädt."

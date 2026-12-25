@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws'
 import { zip, unzipSync, strToU8, strFromU8 } from 'fflate'
 import { db, get, all, run, tx, kvGet, kvSet, newId, ID_RE, inviteCode, hashPass, checkPass, newSession, sessionUser, dropSession, role, createGame, putDoc, assetPath, DATA } from './db.js'
 import { room, rooms, flushAll } from './room.js'
-import { searchSounds, importSound, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
+import { searchSounds, importSoon, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
 import { upgradeTrack } from '../shared/audio.js'
 import { seedDemo, demoSounds } from './demo.js'
 import { searchBooks, findPages, saveText, folderBooks, bookPath, textInfo } from './books.js'
@@ -298,13 +298,14 @@ api.post('/games/:id/ai/sound', auth, W((q) => {
   return makeSoundscape({ text, lang, mine })
 }))
 /* sounds: Soundza, YouTube, bundled selection */
-const online = (f) => W(async (q) => { try { return await f(q) } catch (e) { throw e instanceof SourceError ? new Fail(502, e.message) : e } })
+// never 502 to 504: a proxy in front, such as Cloudflare, replaces those answers with its own page and the reason is lost
+const online = (f) => W(async (q) => { try { return await f(q) } catch (e) { throw e instanceof SourceError ? new Fail(424, e.message) : e } })
 const soundKind = (k) => (['music', 'sfx'].includes(k) ? k : 'amb')
 api.get('/sources', auth, W(() => { const s = sources(); return { youtube: !!s.youtube, soundza: !!s.soundza } }))
 api.get('/sounds', auth, online((q) => searchSounds(String(q.query.q || '').slice(0, 100), soundKind(q.query.kind), { page: Math.max(1, Math.min(10, +q.query.page || 1)), own: q.query.own === '1' })))
 api.post('/sounds/import', auth, online((q) => {
   canHost(q); const { id, kind, game } = q.body
-  return importSound(String(id || ''), soundKind(kind), q.user.id, game && role(game, q.user.id) ? game : null, (size) => space(q, size))
+  return importSoon(String(id || ''), soundKind(kind), q.user.id, game && role(game, q.user.id) ? game : null, (size) => space(q, size))
 }))
 api.get('/youtube', auth, online((q) => { canHost(q); return searchYoutube(String(q.query.q || '').trim().slice(0, 100)) }))
 api.get('/youtube/:id', auth, online((q) => { if (!/^[\w-]{11}$/.test(q.params.id)) throw new Fail(404, 'Video nicht gefunden|Video not found'); return youtubeInfo(q.params.id) }))

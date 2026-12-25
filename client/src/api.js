@@ -4,7 +4,7 @@ export async function api(path, method = 'GET', body) {
   try { r = await fetch('/api' + path, { method, headers: { 'x-tr': '1', ...(body && !(body instanceof Blob) ? { 'content-type': 'application/json' } : {}) }, body: body instanceof Blob ? body : body && JSON.stringify(body) }) }
   catch { throw new ApiError('Der Server ist gerade nicht erreichbar|The server cannot be reached right now', 0) }
   const j = await r.json().catch(() => ({}))
-  if (!r.ok) throw new ApiError(j.error || `Fehler ${r.status}|Error ${r.status}`, r.status)
+  if (!r.ok) throw new ApiError(j.error || (r.status > 501 && `Der Server hat nicht rechtzeitig geantwortet (Fehler ${r.status}). Versuch es noch einmal|The server did not answer in time (error ${r.status}). Try again`) || `Fehler ${r.status}|Error ${r.status}`, r.status)
   return j
 }
 
