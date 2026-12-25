@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "Fixed: several sounds play at the same time, also in browsers with strict sound rules such as Safari. “Turn on sound” starts everything. Music can be mixed in with one button.",
+  "release_note": "Shared rulebooks: the admin places PDFs once under “Server”, all GMs can add them to their games.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86501870,
-    "arm64": 86120293
+    "amd64": 86503849,
+    "arm64": 86122257
   }
 }
