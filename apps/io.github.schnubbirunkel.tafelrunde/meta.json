@@ -26,16 +26,16 @@
     "before_install": "The first account you create becomes admin. Create it before you make the address public.\n"
   },
   "title": "Tafelrunde",
-  "release_note": "New dice sound: real, uncut recordings, two in turn.",
+  "release_note": "New: profile pictures, with cropping, shown at the table, in chat and on the start page.",
   "base_url": "https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages",
   "id": "io.github.schnubbirunkel.tafelrunde",
-  "version": "1.25.1",
+  "version": "1.26.0",
   "categories": [
     "games"
   ],
   "min_memory": 0,
   "min_image_size": {
-    "amd64": 86809041,
-    "arm64": 86427476
+    "amd64": 86811052,
+    "arm64": 86429472
   }
 }
