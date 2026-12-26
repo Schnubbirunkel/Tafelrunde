@@ -71,10 +71,10 @@ test('other services: own model names, missing options, readable errors', async 
 test('rule question: only matching pages are sent, answers cite real pages', async () => {
   seen.length = 0
   const books = [{ id: 'd_1', name: 'Grundregeln' }], pages = [{ book: 'd_1', name: 'Grundregeln', page: 7, text: 'Ringen: vergleichende Probe.' }]
-  reply = (b) => (/search words/.test(b.messages[0].content) ? { de: ['Ringen', 'Handgemenge'], en: ['grapple'] } : { found: true, answer: 'Vergleichende Probe [1]. Mehr [9].' })
+  reply = (b) => (/search words/.test(b.messages[0].content) ? { headings: [], de: ['Ringen', 'Handgemenge'], en: ['grapple'] } : { complete: true, found: true, answer: 'Vergleichende Probe [1]. Mehr [9].' })
   const asked = []
   const r = await ai.askRules({ question: 'Wie funktioniert Ringen?', system: 'CoC', books, lang: 'German', find: async (b, terms) => { asked.push(terms); return pages } })
-  assert.ok(asked[0].includes('Ringen') && asked[0].includes('funktioniert') && asked[1].includes('grapple') && !asked[0].includes('grapple'))
+  assert.equal(asked.length, 1); assert.ok(asked[0].de.includes('Ringen') && !asked[0].de.includes('funktioniert') && asked[0].en.includes('grapple') && !asked[0].de.includes('grapple'))
   assert.deepEqual(r, { found: true, answer: 'Vergleichende Probe [1]. Mehr.', sources: [{ book: 'd_1', page: 7 }] })
   assert.equal(seen.at(-1).model, 'gpt-6-luna'); assert.equal(seen.at(-1).response_format.type, 'json_object')
   assert.deepEqual(ai.cite({ found: true, answer: 'Ohne Beleg.' }, pages), { found: true, answer: 'Ohne Beleg.', sources: [], loose: true, near: [{ book: 'd_1', page: 7 }] }); assert.equal(ai.cite({ found: true, answer: '' }, pages).found, false)
@@ -86,16 +86,36 @@ test('rule question: only matching pages are sent, answers cite real pages', asy
   const entries = (w) => findEntries('coc7', w, 'de'); assert.match(entries(['Akademiker'])[0].text, /Finanzkraft: 20–70/); assert.deepEqual(findEntries('../x', ['a'], 'de'), [])
   reply = (b) => (assert.match(b.messages[1].content, /\[1\] Reference entry Akademiker/), { found: true, answer: 'Finanzkraft 20 bis 70 [1]. Rest.' })
   assert.deepEqual((await ai.askRules({ question: 'Was kann ein Akademiker?', system: 'CoC', lang: 'German', books: [], entries })).sources, [{ ref: 'coc7', name: 'Akademiker/in' }])
-  reply = () => ({ de: ['x'], en: [] })
+  reply = () => ({ headings: [], de: ['x'], en: [] })
   const n = seen.length; assert.equal((await ai.askRules({ question: 'Nichts dergleichen', system: 'CoC', books, lang: 'German', find: async () => [] })).found, false)
   assert.ok(!seen.slice(n).some(b => /numbered excerpts/.test(b.messages[0].content)))
 })
-test('a German question reaches the English book as well', async () => {
-  const P = (book, page, text) => ({ book, name: book, page, text, low: text.toLowerCase() }), fill = ' Die Gruppe reist durch das Land.'.repeat(10)
-  const all = [...Array.from({ length: 12 }, (_, i) => P('de', i + 1, 'Ringen und Handgemenge, Ringen.' + fill)), P('en', 40, 'Grappling: make a contested check.' + ' The party travels on.'.repeat(10))]
-  reply = (b) => (/search words/.test(b.messages[0].content) ? { de: ['Ringen', 'Handgemenge'], en: ['grappling', 'contested check'] } : { found: true, answer: `Wettstreit (contested check) [${/\[(\d+)\] en, page 40/.exec(b.messages[1].content)[1]}].` })
-  const r = await ai.askRules({ question: 'Wie funktioniert Ringen?', system: 'D&D', books: [{ id: 'de', name: 'de' }, { id: 'en', name: 'en' }], lang: 'German', find: async (_, terms) => rankPages(all, terms) })
-  assert.deepEqual(r.sources, [{ book: 'en', page: 40 }]); assert.match(seen.at(-1).messages[0].content, /language of the question/); assert.equal(ai.inTurns([[P('a', 1, '')], [P('a', 1, ''), P('b', 1, '')]], 8).length, 2)
+test('questions find the page that explains the rule, in German and English books', async () => {
+  const { saveText } = await import('../server/books.js'), { assetPath } = await import('../server/db.js'), path = await import('node:path')
+  const put = (n, pages) => { const file = 'a_' + String(n).padStart(16, '0'); fs.mkdirSync(path.dirname(assetPath(file)), { recursive: true }); saveText(file, pages); return { id: 'b' + n, name: 'Buch ' + n, file } }
+  const filler = 'Die Rolle in der Stadt ist nicht einfach und der Start am Stand mit der Santa Maria. '.repeat(12), spell = 'Der Zauber kostet 1W4 STA, das Ziel verliert Stabilitätspunkte und geistige Stabilität. '.repeat(14)
+  const toc = Array.from({ length: 30 }, (_, i) => `Abschnitt ${i} ..... ${i + 10}`).join(' ') + ' Punkte und Proben der Stabilität ..... 41', rule = filler + 'Die Spielleitung verlangt Stabilitätswürfe. Gewürfelt wird 1W100 gegen den aktuellen Wert. ' + filler
+  const de = put(1, [toc, ...Array(38).fill(filler), rule, 'Fortsetzung der Regel auf der nächsten Seite. ' + filler, ...Array(30).fill(spell)]), en = put(2, [...Array(20).fill('The party of the keeper is in the town and it rolls on with the loss of time. '.repeat(12)), 'A Sanity roll is made with percentile dice and compared to the current value. ' + 'The rest of the text is here. '.repeat(20)])
+  const { findPages, contents, vocabulary } = await import('../server/books.js')
+  assert.match(await contents([de]), /Punkte und Proben der Stabilität/); assert.ok((await vocabulary([de], ['Stabilität'])).includes('Stabilitätswürfe'))
+  const T = { de: ['Stabilitätswurf', 'STA', 'Stabilitätspunkte'], en: ['Sanity roll', 'SAN', 'loss'] }, one = await findPages([de], T), both = await findPages([de, en], T)
+  assert.match(one.slice(0, 2).find(p => p.page === 40).text, /1W100/); assert.ok(one.some(p => p.page === 41)); assert.ok(both.some(p => p.book === 'b1' && p.page === 40) && both.some(p => p.book === 'b2' && p.page === 21))
+  assert.ok(!(await findPages([de], { de: ['STA'], en: [] })).some(p => p.page < 40)) // STA is not Stadt
+  // poor first search words: the second round finds it with the words of the book
+  let round = 0
+  reply = (b) => {
+    const [sys, user] = [b.messages[0].content, b.messages[1].content]
+    if (/search words/.test(sys)) return ++round === 1 ? { headings: [], de: ['STA', 'Stabilitätspunkte'], en: ['SAN'] } : (assert.match(user, /Stabilitätswürfe/), { headings: [], de: ['Stabilitätswürfe'], en: [] })
+    const n = /\[(\d+)\] Buch 1, page 40/.exec(user)?.[1]
+    return n ? { found: true, complete: true, answer: `Gewürfelt wird 1W100 [${n}].`, missing: '', search: [] } : { found: true, complete: false, answer: 'Zauber kosten STA [1].', missing: 'der Wurf', search: ['Wurf'] }
+  }
+  const r = await ai.askRules({ question: 'Wie funktionieren Sanity Würfe?', system: 'CoC', books: [de], lang: 'German' })
+  assert.deepEqual([round, r.sources, r.missing], [2, [{ book: 'b1', page: 40 }], undefined]); assert.match(seen.at(-1).messages[0].content, /language of the question/)
+})
+test('stray Chinese words are translated or removed', async () => {
+  let n = 0; reply = () => (n++ ? { a: 'Verluste und Zeiträume' } : { a: 'Verluste,以及 Zeiträume' }); assert.deepEqual(await ai.complete('s', 'u', 'x', {}), { a: 'Verluste und Zeiträume' })
+  reply = () => ({ a: 'Verluste以及 Zeiträume', b: ['ok'] }); assert.deepEqual(await ai.complete('s', 'u', 'x', {}), { a: 'Verluste Zeiträume', b: ['ok'] })
+  n = 0; reply = () => (n++, { a: '以及' }); await ai.complete('s', 'Was heißt 以及?', 'x', {}); assert.equal(n, 1)
 })
 test('pages are ranked by the search words', () => {
   const P = (page, text) => ({ book: 'b', name: 'B', page, text, low: text.toLowerCase() }), fill = 'Allgemeiner Text über das Spiel und seine Welt. '.repeat(20)

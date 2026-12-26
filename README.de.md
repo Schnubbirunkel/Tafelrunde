@@ -126,7 +126,7 @@ Auf der Startseite „Server“ öffnen und unter „KI-Hilfe für die Spielleit
 
 - Der Key liegt in der Datenbank im Datenordner und wird nie an einen Browser geschickt. Er ist dort nicht verschlüsselt, behandle Sicherungen des Datenordners entsprechend.
 - An den Dienst gehen deine Eingabe, Name und System der Runde und die Buchtitel, bei Regelfragen dazu höchstens acht passende Textstellen aus deinen Büchern, bei Klangszenen die Titel deiner Audiodateien. Ganze Bücher, Chat und Figuren bleiben auf dem Server.
-- Die Seitenzahl ist die Seite im PDF, wie in der Suche. Auch mit Quellenangabe kann eine Antwort falsch sein, im Zweifel gilt das Buch.
+- Die Seitenzahl ist die Seite im PDF, wie in der Suche. Findet die erste Suche die Regel nicht, sucht die KI ein zweites Mal mit Wörtern, die wirklich im Buch stehen. Auch mit Quellenangabe kann eine Antwort falsch sein, im Zweifel gilt das Buch.
 - Klangszenen entstehen aus deinen eigenen Dateien, und, mit den Schlüsseln dafür, aus Soundza und YouTube, ohne Soundza-Schlüssel aus den mitgelieferten Geräuschen. Die KI kennt nur die Titel und hört nichts. Je Vorschlag geht eine der 100 kostenlosen YouTube-Suchen am Tag drauf.
 - Die Umgebungsvariable `OPENAI_BASE_URL` ändert die voreingestellte Base-URL. Nötig ist sie nicht.
 

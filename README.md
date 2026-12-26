@@ -97,7 +97,7 @@ Open “Server” on the start page and fill in “AI helper for the GM”:
 
 - The key is stored in the database in the data folder and is never sent to a browser. It is not encrypted there, so treat backups of the data folder accordingly.
 - The service receives your input, the game's name and system and the book titles, plus at most eight matching passages for rules questions and the titles of your audio files for sound scenes. Whole books, chat and characters stay on the server.
-- The page number is the page of the PDF, as in the search. An answer can be wrong even with a source; when in doubt, the book decides.
+- The page number is the page of the PDF, as in the search. If the first search misses the rule, the AI searches a second time with words that are really in the book. An answer can be wrong even with a source; when in doubt, the book decides.
 - Sound scenes are built from your own files, and, with their keys, Soundza and YouTube; without a Soundza key from the bundled sounds. The AI only knows titles and hears nothing. Each suggestion uses one of the 100 free YouTube searches a day.
 - The environment variable `OPENAI_BASE_URL` changes the default base URL. You do not need it.
 

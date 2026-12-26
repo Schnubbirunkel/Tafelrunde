@@ -10,7 +10,7 @@ import { room, rooms, flushAll } from './room.js'
 import { searchSounds, importSoon, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
 import { upgradeTrack } from '../shared/audio.js'
 import { seedDemo, demoSounds } from './demo.js'
-import { searchBooks, findPages, saveText, folderBooks, bookPath, textInfo } from './books.js'
+import { searchBooks, saveText, folderBooks, bookPath, textInfo } from './books.js'
 import { findEntries } from './reference.js'
 import { guessSystem, bookSystem } from '../shared/rulebooks.js'
 import { aiState, aiSettings, saveAi, models, askRules } from './ai.js'
@@ -298,7 +298,7 @@ api.get('/games/:id/ai/books', auth, W(async (q) => {
 }))
 api.post('/games/:id/ai/rules', auth, W(async (q) => {
   const { rm, text, lang } = aiGm(q), books = (await booksOf(rm)).filter(b => b.use === 'yes' && b.text).map(b => b.d), sys = rm.data.system
-  const r = await askRules({ question: text, system: systemOf(sys, rm.docs.get(sys)).name.split('|')[0], books, entries: (terms) => findEntries(sys, terms, lang), find: findPages, free: q.body.free === true, lang: lang === 'en' ? 'English' : 'German' })
+  const r = await askRules({ question: text, system: systemOf(sys, rm.docs.get(sys)).name.split('|')[0], books, entries: (terms) => findEntries(sys, terms, lang), free: q.body.free === true, lang: lang === 'en' ? 'English' : 'German' })
   return { ...r, searched: r.free ? [] : books.map(b => b.id) }
 }))
 api.post('/games/:id/ai/npc', auth, W((q) => {
