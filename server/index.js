@@ -6,6 +6,7 @@ import express from 'express'
 import { WebSocketServer } from 'ws'
 import { zip, unzipSync, strToU8, strFromU8 } from 'fflate'
 import { db, get, all, run, tx, kvGet, kvSet, newId, ID_RE, inviteCode, hashPass, checkPass, newSession, sessionUser, dropSession, role, createGame, putDoc, assetPath, DATA } from './db.js'
+import { listen } from './https.js'
 import { room, rooms, flushAll } from './room.js'
 import { searchSounds, importSoon, searchYoutube, youtubeInfo, sources, setKey, SourceError } from './sounds.js'
 import { upgradeTrack } from '../shared/audio.js'
@@ -25,6 +26,7 @@ const PORT = +(process.env.PORT || 8080)
 const MAX_UPLOAD = +(process.env.MAX_UPLOAD_MB || 500) * 1048576
 const QUOTA = +(process.env.QUOTA_MB || 0) * 1048576
 const registration = () => kvGet('registration', process.env.REGISTRATION || 'invite') // open | invite | closed
+let httpsOn = false // set once the port is open
 const app = express()
 app.set('trust proxy', process.env.TRUST_PROXY === '0' ? false : true)
 app.disable('x-powered-by')
@@ -47,7 +49,9 @@ app.use((q, r, n) => {
 app.get('/healthz', (q, r) => r.send('ok'))
 
 const cookie = (q) => /(?:^|;\s*)tr=([\w-]+)/.exec(q.headers.cookie || '')?.[1]
-const setCookie = (q, r, t) => r.cookie('tr', t, { httpOnly: true, sameSite: 'lax', secure: q.secure, maxAge: 90 * 864e5, path: '/' })
+// "secure" only behind an HTTPS proxy: with the built-in HTTPS, http:// and https:// share one address, and a secure cookie would block signing in over http://
+const proxied = (q) => app.get('trust proxy') && /^https\b/i.test(q.get('x-forwarded-proto') || '')
+const setCookie = (q, r, t) => r.cookie('tr', t, { httpOnly: true, sameSite: 'lax', secure: !!proxied(q), maxAge: 90 * 864e5, path: '/' })
 class Fail extends Error { constructor(code, msg) { super(msg); this.code = code } }
 const api = express.Router()
 api.use((q, r, n) => {
@@ -83,7 +87,8 @@ const addUser = (name, pass, guest) => {
 }
 const joinGame = (g, uid) => { if (!role(g.id, uid)) { run('INSERT INTO members VALUES(?,?,?,?)', g.id, uid, 'player', Date.now()); rooms.get(g.id)?.presence() } }
 
-api.get('/me', W((q) => ({ user: q.user && { ...q.user, ai: aiState(q.user), version: VERSION }, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration() })))
+api.get('/me', W((q) => ({ user: q.user && { ...q.user, ai: aiState(q.user), version: VERSION }, setup: !get('SELECT 1 FROM users WHERE guest=0'), registration: registration(),
+  https: httpsOn && !q.get('x-forwarded-proto') && !q.get('x-forwarded-for') }))) // the same address also answers to https://, unless a proxy is in between
 api.post('/register', W((q, r) => {
   const { name, pass, invite } = q.body, first = !get('SELECT 1 FROM users WHERE guest=0'), g = gameByInvite(invite)
   if (!first && registration() !== 'open' && !(registration() === 'invite' && joinable(g))) throw new Fail(403, 'Ein neues Konto geht hier nur über den Einladungslink einer Runde|New accounts need an invite link to a game')
@@ -411,7 +416,7 @@ server.on('upgrade', (q, sock, head) => {
 // unfinished uploads
 for (const a of all('SELECT id FROM assets WHERE ready=0 AND created<?', Date.now() - 864e5)) delAsset(a.id)
 
-server.listen(PORT, () => console.log(`Tafelrunde läuft auf Port ${PORT}, Daten in ${DATA}`))
+listen(server, PORT, path.join(DATA, 'tls'), (on) => { httpsOn = on; console.log(`Tafelrunde läuft auf Port ${PORT} (${on ? 'http und https' : 'nur http'}), Daten in ${DATA}`) })
 const bye = () => { flushAll(); db.close(); process.exit(0) }
 process.on('SIGTERM', bye); process.on('SIGINT', bye)
 process.on('unhandledRejection', (e) => console.error(e))

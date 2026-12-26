@@ -50,6 +50,8 @@ This pulls the ready-made image for x86 and ARM. If it cannot be pulled, Docker 
 
 **ZimaOS / CasaOS app store:** add the source `https://cdn.jsdelivr.net/gh/Schnubbirunkel/Tafelrunde@gh-pages/store.json` and install Tafelrunde; updates arrive through the store. Data lives in `/DATA/AppData/tafelrunde/data`.
 
+**HTTPS in your home network** works without any setup: open `https://<server-ip>:8420`, the same port accepts HTTP and HTTPS. The certificate is self-signed, so the browser shows a warning. Choose “Advanced” and “Proceed”; Chrome and Brave remember this for about a week. In ZimaOS you can select `https` instead of `http` in the app settings.
+
 **Reachable from outside:** create a public hostname in Cloudflare Tunnel with the service `http://<server-ip>:8420`. Uploads are sent in 8 MB pieces and stay below Cloudflare's 100 MB limit. Any other reverse proxy must allow WebSockets and pass on the `Host` and `X-Forwarded-Proto` headers.
 
 ## Features

@@ -8,6 +8,8 @@ COPY . .
 RUN npm run build && npm prune --omit=dev
 
 FROM node:24-alpine
+# issues the certificate for the built-in HTTPS
+RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 DATA_DIR=/data DROP_ROOT=1
 COPY --from=build /app/node_modules ./node_modules

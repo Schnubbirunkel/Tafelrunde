@@ -57,6 +57,8 @@ Das lädt das fertige Image für x86 und ARM. Ist es nicht erreichbar, baut Dock
 
 Neue Versionen erscheinen als Update im App-Store. Die Daten liegen in `/DATA/AppData/tafelrunde/data` und bleiben erhalten.
 
+**HTTPS im Heimnetz** geht ohne Einrichtung: `https://<server-ip>:8420` öffnen, derselbe Port nimmt HTTP und HTTPS an. Das Zertifikat ist selbst ausgestellt, deshalb warnt der Browser. „Erweitert“ und „Weiter“ wählen; Chrome und Brave merken sich das etwa eine Woche. In ZimaOS lässt sich in den App-Einstellungen dafür `https` statt `http` wählen.
+
 **Von außen erreichbar:** Im Cloudflare Tunnel einen Public Hostname mit dem Dienst `http://<server-ip>:8420` anlegen. WebSockets laufen dort ohne weitere Einstellung. Uploads gehen in 8-MB-Stücken raus und stoßen daher nicht an Cloudflares 100-MB-Grenze. Bei einem anderen Reverse Proxy müssen WebSockets erlaubt und die Kopfzeilen `Host` und `X-Forwarded-Proto` durchgereicht werden.
 
 ## Was drin ist

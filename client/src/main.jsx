@@ -21,9 +21,9 @@ function App() {
   useEffect(() => { sv(null); if (!code) return; se(''); api('/join/' + code).then(async r => { const u = (await api('/me')).user; if (u) { await api('/join/' + code, 'POST'); go('/game/' + r.id) } else sv({ ...r, code }) }).catch(e => se(e.message)) }, [code])
   if (err) return <div class="loading"><h2>{t(err)}</h2><Btn kind="pri" onClick={() => { se(''); go('/'); load() }}>{t('Zur Startseite|To the start page')}</Btn></div>
   if (!info || (code && !inv)) return <div class="loading"><img src="/icon.svg" width="72" height="72" alt="" /></div>
-  if (!S.user.value) return <Auth key={inv?.code} setup={info.setup} registration={info.registration} invite={inv} onDone={async g => { await load(); go(g ? '/game/' + g : gid ? path : '/') }} />
+  if (!S.user.value) return <Auth key={inv?.code} setup={info.setup} registration={info.registration} invite={inv} https={info.https} onDone={async g => { await load(); go(g ? '/game/' + g : gid ? path : '/') }} />
   if (gid) return <Game id={gid} leave={() => go('/')} />
-  return <Lobby refresh={load} />
+  return <Lobby refresh={load} https={info.https} />
 }
 if (import.meta.env.DEV || localStorage.getItem('debug')) window.__S = S
 render(<App />, document.getElementById('app'))

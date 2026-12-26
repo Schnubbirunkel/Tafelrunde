@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "The AI finds the right page in your rulebooks: better search, table of contents, and a second try with words from the book. No more stray Chinese words in answers."
-    de_DE: "Die KI findet in deinen Regelbüchern die richtige Seite: bessere Suche, Inhaltsverzeichnis und ein zweiter Versuch mit Wörtern aus dem Buch. Keine chinesischen Wörter mehr in Antworten."
+    en_US: "New: HTTPS in your home network without setup, on the same port. Select https in the app settings; the browser warns about the self-signed certificate the first time."
+    de_DE: "Neu: HTTPS im Heimnetz ohne Einrichtung, auf demselben Port. In den App-Einstellungen https wählen; der Browser warnt beim ersten Mal vor dem selbst ausgestellten Zertifikat."
