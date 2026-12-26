@@ -8,7 +8,10 @@ import { inLibrary } from './library.js'
 const DAY = 864e5, SIDE = ['', '.t', '.x'], ASSET_RE = /\ba_[0-9a-f]{16}\b/g // file, preview, text of a PDF
 const sizeOf = (p) => { try { return fs.statSync(p).size } catch { return 0 } }
 const onDisk = (id) => SIDE.reduce((n, s) => n + sizeOf(assetPath(id) + s), 0)
-export const delAsset = (id) => { run('DELETE FROM assets WHERE id=?', id); for (const s of SIDE) fs.rmSync(assetPath(id) + s, { force: true }) }
+export const delAsset = (id) => { run('DELETE FROM assets WHERE id=?', id); run("UPDATE users SET settings=json_remove(settings,'$.img') WHERE json_extract(settings,'$.img')=?", id); for (const s of SIDE) fs.rmSync(assetPath(id) + s, { force: true }) }
+
+/** Quick check for one file: is it mentioned anywhere? */
+export const mentioned = (id) => { flushAll(); return ['docs', 'games', 'messages'].some(x => get(`SELECT 1 FROM ${x} WHERE instr(data,?) LIMIT 1`, id)) || !!get('SELECT 1 FROM users WHERE instr(settings,?) LIMIT 1', id) || inLibrary(id) }
 
 /** Map of asset id to where it is mentioned: { games, chats } as sets of game ids, `user` for account settings, `library` for the shared rulebooks. */
 export function usage() {

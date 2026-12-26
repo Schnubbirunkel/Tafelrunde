@@ -43,7 +43,7 @@ class Room {
     for (const d of this.docs.values()) if (d.type === 'track' && d.play?.on) this.armTrack(d)
   }
   combat() { for (const d of this.docs.values()) if (d.type === 'combat') return d }
-  members() { return all('SELECT u.id,u.name,u.guest,u.settings,m.role FROM members m JOIN users u ON u.id=m.user_id WHERE m.game_id=? ORDER BY m.joined', this.id).map(m => ({ id: m.id, name: m.name, guest: !!m.guest, role: m.role, color: JSON.parse(m.settings).color, dice: JSON.parse(m.settings).dice, online: [...this.clients].some(c => c.uid === m.id) })) }
+  members() { return all('SELECT u.id,u.name,u.guest,u.settings,m.role FROM members m JOIN users u ON u.id=m.user_id WHERE m.game_id=? ORDER BY m.joined', this.id).map(m => ({ id: m.id, name: m.name, guest: !!m.guest, role: m.role, color: JSON.parse(m.settings).color, img: JSON.parse(m.settings).img, dice: JSON.parse(m.settings).dice, online: [...this.clients].some(c => c.uid === m.id) })) }
   sceneFor(uid) { const a = this.data.assign[uid]; return a && this.docs.has(a) ? a : this.docs.has(this.data.activeScene) ? this.data.activeScene : null }
 
   /* ------------------------------------------------------- permissions */

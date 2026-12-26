@@ -17,7 +17,7 @@ import { aiState, aiSettings, saveAi, models, askRules } from './ai.js'
 import { makeNpc } from './npc.js'
 import { makeSoundscape } from './soundscape.js'
 import { inLibrary, listLibrary, addToLibrary, setText, setSystem, renameBook, removeBook, handOver, syncBooks, syncAll } from './library.js'
-import { delAsset, listFiles, cleanUp, fixedBooks } from './storage.js'
+import { delAsset, mentioned, listFiles, cleanUp, fixedBooks } from './storage.js'
 import { systemOf, SYSTEMS } from '../shared/systems.js'
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version
@@ -112,8 +112,22 @@ api.patch('/me', auth, W((q) => {
     run('UPDATE users SET pass=?, guest=0 WHERE id=?', hashPass(cleanPass(b.pass)), u.id) // turns a guest into a full account
   }
   if (b.name && b.name !== u.name) { const n = cleanName(b.name), o = get('SELECT id FROM users WHERE name=?', n); if (o && o.id !== u.id) throw new Fail(409, 'Dieser Name ist schon vergeben|This name is already taken'); run('UPDATE users SET name=? WHERE id=?', n, u.id) }
-  if (b.settings) { const s = JSON.stringify({ ...JSON.parse(u.settings), ...b.settings }); if (s.length > 20000) throw new Fail(400, 'Die Einstellungen sind zu groß|The settings are too large'); run('UPDATE users SET settings=? WHERE id=?', s, u.id) }
+  if (b.settings) { const o = JSON.parse(u.settings), s = JSON.stringify({ ...o, ...b.settings, img: o.img }); // the picture has its own route
+    if (s.length > 20000) throw new Fail(400, 'Die Einstellungen sind zu groß|The settings are too large'); run('UPDATE users SET settings=? WHERE id=?', s, u.id) }
   for (const rm of rooms.values()) for (const c of rm.clients) if (c.uid === u.id) { if (b.name) c.name = cleanName(b.name); rm.presence() }
+}))
+/** Profile picture: an uploaded image of one's own, `null` takes it away. Everyone at a shared table sees the change at once. */
+function setPicture(uid, id) {
+  const { img: old, ...s } = JSON.parse(get('SELECT settings FROM users WHERE id=?', uid).settings)
+  run('UPDATE users SET settings=? WHERE id=?', JSON.stringify(id ? { ...s, img: id } : s), uid)
+  // the one before was cut out for this purpose only; it stays if it has become a token or the like
+  if (old && old !== id && get("SELECT 1 FROM assets WHERE id=? AND user_id=? AND folder='Profilbild'", old, uid) && !mentioned(old)) delAsset(old)
+  for (const rm of rooms.values()) if (role(rm.id, uid)) rm.presence()
+}
+api.put('/me/picture', auth, W((q) => {
+  const id = q.body.asset ?? null
+  if (id !== null && !get("SELECT 1 FROM assets WHERE id=? AND user_id=? AND kind='image' AND ready=1", String(id), q.user.id)) throw new Fail(404, 'Datei nicht gefunden|File not found')
+  setPicture(q.user.id, id); return { img: id }
 }))
 
 /* ----------------------------------------------------------------- games */
@@ -125,7 +139,7 @@ const noGuest = (q) => { if (q.user.guest) throw new Fail(403, 'Lege in deinem P
 const tableImg = (g, d) => d.img || (g.role === 'gm' && d.activeScene ? get("SELECT json_extract(data,'$.img') i FROM docs WHERE game_id=? AND type='item' AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.kind')='image' AND json_extract(data,'$.layer')='map' ORDER BY json_extract(data,'$.w')*json_extract(data,'$.h') DESC LIMIT 1", g.id, d.activeScene)?.i : undefined) || undefined
 api.get('/games', auth, W((q) => all('SELECT g.*, m.role FROM games g JOIN members m ON m.game_id=g.id WHERE m.user_id=? ORDER BY g.updated DESC', q.user.id).map(g => {
   const d = JSON.parse(g.data)
-  return { id: g.id, name: g.name, role: g.role, owner: g.owner, system: d.system, img: tableImg(g, d), desc: d.desc, updated: g.updated, invite: g.role === 'gm' ? g.invite : undefined, members: all('SELECT u.id,u.name,u.settings,m.role FROM members m JOIN users u ON u.id=m.user_id WHERE m.game_id=? ORDER BY m.joined', g.id).map(m => ({ id: m.id, name: m.name, role: m.role, color: JSON.parse(m.settings).color, online: [...(rooms.get(g.id)?.clients || [])].some(c => c.uid === m.id) })) }
+  return { id: g.id, name: g.name, role: g.role, owner: g.owner, system: d.system, img: tableImg(g, d), desc: d.desc, updated: g.updated, invite: g.role === 'gm' ? g.invite : undefined, members: all('SELECT u.id,u.name,u.settings,m.role FROM members m JOIN users u ON u.id=m.user_id WHERE m.game_id=? ORDER BY m.joined', g.id).map(m => ({ id: m.id, name: m.name, role: m.role, color: JSON.parse(m.settings).color, img: JSON.parse(m.settings).img, online: [...(rooms.get(g.id)?.clients || [])].some(c => c.uid === m.id) })) }
 })))
 api.post('/games', auth, W((q) => {
   canHost(q); const name = String(q.body.name || '').trim().slice(0, 100) || 'Neue Runde'
@@ -230,7 +244,7 @@ api.patch('/assets/:id', auth, W((q) => { const a = myAsset(q); run('UPDATE asse
 api.delete('/assets/:id', auth, W((q) => {
   const { id } = myAsset(q)
   if (inLibrary(id)) { if (q.query.unused === '1') return { kept: true }; throw new Fail(409, 'Das ist ein gemeinsames Regelwerk. Nimm es erst dort heraus|This is a shared rulebook. Take it out there first') }
-  if (q.query.unused === '1') { flushAll(); if (['docs', 'games', 'messages'].some(x => get(`SELECT 1 FROM ${x} WHERE instr(data,?) LIMIT 1`, id)) || get('SELECT 1 FROM users WHERE instr(settings,?) LIMIT 1', id)) return { kept: true } } // e.g. still shown by a copied scene
+  if (q.query.unused === '1') { if (mentioned(id)) return { kept: true } } // e.g. still shown by a copied scene
   delAsset(id)
 }))
 /* rulebooks: PDFs that only live on this server, with a text index for searching */
@@ -319,7 +333,7 @@ api.get('/admin', admin, W(() => {
   return {
     registration: registration(), envRegistration: process.env.REGISTRATION || 'invite', games: get('SELECT count(*) c FROM games').c, bytes: get('SELECT sum(size) s FROM assets').s || 0, keys: sources(),
     bookBytes: sum(books),
-    users: all('SELECT u.id,u.name,u.guest,u.admin,u.host,u.created,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created').map(u => ({ ...u, bytes: u.bytes - sum(books.filter(b => b.user === u.id)) })), // without the fixed rulebooks
+    users: all('SELECT u.id,u.name,u.guest,u.admin,u.host,u.created,u.settings,(SELECT count(*) FROM games WHERE owner=u.id) games,(SELECT coalesce(sum(size),0) FROM assets WHERE user_id=u.id) bytes FROM users u ORDER BY u.created').map(({ settings, ...u }) => ({ ...u, img: JSON.parse(settings).img, color: JSON.parse(settings).color, bytes: u.bytes - sum(books.filter(b => b.user === u.id)) })), // without the fixed rulebooks
   }
 }))
 api.patch('/admin', admin, W((q) => { if (['open', 'invite', 'closed'].includes(q.body.registration)) kvSet('registration', q.body.registration) }))
@@ -338,6 +352,7 @@ api.patch('/admin/users/:id', admin, W((q) => {
     if (get('SELECT guest FROM users WHERE id=?', q.params.id)?.guest) throw new Fail(400, 'Ein Gast braucht erst ein Passwort|A guest needs a password first')
     run('UPDATE users SET host=? WHERE id=?', q.body.host ? 1 : 0, q.params.id)
   }
+  if (q.body.img === null && get('SELECT 1 FROM users WHERE id=?', q.params.id)) setPicture(q.params.id, null)
   if ('admin' in q.body && q.params.id !== q.user.id) run('UPDATE users SET admin=? WHERE id=?', q.body.admin ? 1 : 0, q.params.id)
 }))
 api.delete('/admin/users/:id', admin, W((q) => {

@@ -85,7 +85,7 @@ export function MenuBtn({ i = 'EllipsisVertical', title = 'Mehr|More', label, ch
 export function Perm({ l, v = [], on }) {
   const all = v.includes('all'), ps = S.members.value.filter(m => m.role !== 'gm')
   const tg = (id) => on(v.includes(id) ? v.filter(x => x !== id) : [...v, id])
-  return <div class="field"><span class="fl">{t(l)}</span><div class="chips"><button type="button" class={`chip ${all ? 'on' : ''}`} aria-pressed={all} onClick={() => tg('all')}>{t('Alle|Everyone')}</button>{ps.map(m => <button type="button" key={m.id} class={`chip ${all || v.includes(m.id) ? 'on' : ''}`} aria-pressed={v.includes(m.id)} disabled={all} onClick={() => tg(m.id)}><i style={{ background: m.color }} />{m.name}</button>)}{!ps.length && <span class="hint">{t('Noch keine Mitspielenden|No players yet')}</span>}</div></div>
+  return <div class="field"><span class="fl">{t(l)}</span><div class="chips"><button type="button" class={`chip ${all ? 'on' : ''}`} aria-pressed={all} onClick={() => tg('all')}>{t('Alle|Everyone')}</button>{ps.map(m => <button type="button" key={m.id} class={`chip ${all || v.includes(m.id) ? 'on' : ''}`} aria-pressed={v.includes(m.id)} disabled={all} onClick={() => tg(m.id)}>{m.img ? <Avatar img={m.img} name={m.name} color={m.color} s={18} /> : <i style={{ background: m.color }} />}{m.name}</button>)}{!ps.length && <span class="hint">{t('Noch keine Mitspielenden|No players yet')}</span>}</div></div>
 }
 
 /* ---------------------------------------------------------- asset picking */
@@ -108,16 +108,16 @@ export const MonsterGrid = ({ v, on }) => <div class="igrid mons">{Object.entrie
 
 const picking = signal(null)
 /** Choose an image: library, upload, web address or built-in token. */
-export const pickImage = (kinds = ['image']) => new Promise(res => (picking.value = { kinds, res }))
+export const pickImage = (kinds = ['image'], { url = true } = {}) => new Promise(res => (picking.value = { kinds, url, res }))
 export function PickHost() {
   const p = picking.value, [q, sq] = useState(''), [tab, st] = useState('lib'), [col, sc] = useState('#3f7d8c'), [url, su] = useState('')
   useEffect(() => { if (p && !assets.value) loadAssets() }, [p])
   if (!p) return null
-  const end = (v) => { picking.value = null; p.res(v) }, isImg = p.kinds.includes('image'), tb = isImg ? tab : 'lib'
+  const end = (v) => { picking.value = null; p.res(v) }, isImg = p.kinds.includes('image'), tb = isImg && (p.url || tab !== 'url') ? tab : 'lib'
   const accept = p.kinds.map(k => ({ image: 'image/*', video: 'video/mp4,video/webm', pdf: 'application/pdf', audio: 'audio/*' })[k]).join(',')
   const ls = (assets.value || []).filter(a => p.kinds.includes(a.kind) && a.name.toLowerCase().includes(q.toLowerCase()))
   return <Dialog wide title={isImg ? 'Bild auswählen|Choose an image' : 'Datei auswählen|Choose a file'} onClose={() => end(null)}>
-    {isImg && <Seg v={tb} on={st} opts={[['lib', 'Bibliothek|Library'], ['mon', 'Monster|Monsters'], ['icon', 'Fertige Spielsteine|Built-in tokens'], ['url', 'Webadresse|Web address']]} />}
+    {isImg && <Seg v={tb} on={st} opts={[['lib', 'Bibliothek|Library'], ['mon', 'Monster|Monsters'], ['icon', 'Fertige Spielsteine|Built-in tokens'], ...(p.url ? [['url', 'Webadresse|Web address']] : [])]} />}
     {tb === 'lib' && <><div class="row"><input type="search" placeholder={t('Suchen|Search')} value={q} onInput={e => sq(e.currentTarget.value)} /><Btn i="Upload" kind="pri" onClick={async () => { const a = await uploadFiles(await pickFiles(accept, false)); if (a[0]) end(a[0].id) }}>{t('Hochladen|Upload')}</Btn></div>
       {uploads.value.map(u => <progress key={u.id} value={u.p} />)}
       <div class="agrid">{ls.map(a => <button type="button" key={a.id} class="asset" title={a.name} onClick={() => end(a.id)}>{a.meta.thumb ? <img src={src(a.id, true)} alt="" loading="lazy" /> : <Ic n={a.kind === 'pdf' ? 'FileText' : a.kind === 'video' ? 'Film' : 'Image'} s={34} />}<span>{a.name}</span></button>)}</div>{!ls.length && <Empty i="Images">{t('Hier ist noch nichts. Lade eine Datei hoch.|Nothing here yet. Upload a file.')}</Empty>}</>}

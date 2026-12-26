@@ -47,7 +47,7 @@ class Scene {
     this.setTokens(tokens); this.lookBack()
   }
   load() { const i = new Image(); i.src = '/demo/gruft.webp'; return i.decode().then(() => { this.img = i }) }
-  setTokens(refs) { this.tokens = refs.map(sprite); this.ghoul ||= sprite('icon:Skull:#5d6b3f') }
+  setTokens(refs) { this.tokens = refs.map(sprite); this.ghoul ||= sprite({ ref: 'icon:Skull:#5d6b3f' }) }
   resize(w, h) { this.w = w; this.h = h; const r = Math.min(devicePixelRatio || 1, this.q); this.cv.width = Math.round(w * r); this.cv.height = Math.round(h * r); this.low.width = Math.ceil(w / 4); this.low.height = Math.ceil(h / 4); this.r = r }
   /** Fill in what the party has already seen when the picture does not start at the stairs. */
   lookBack() { this.sx.clearRect(0, 0, map.w, map.h); const end = distAt(this.t); for (let d = LEAD; d < end; d += 45) this.remember(place(d), sightPoly(...place(d), blockers(d), 460), 0.4) }
@@ -110,16 +110,23 @@ class Scene {
 const trace = (c, p) => { c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath() }
 const dot = (rgb) => { const s = canvas(64, 64), c = s.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(0.3, `rgba(${rgb},.5)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(0, 0, 64, 64); return s }
 /** Token picture with its shadow, drawn once. */
-function sprite(ref) {
+function sprite({ ref, img, color }) {
   const s = canvas(160, 160), c = s.getContext('2d'), i = new Image()
-  s.ready = new Promise(res => { i.onload = () => { c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 12; c.shadowOffsetY = 5; c.drawImage(i, 18, 18, 124, 124); res() }; i.onerror = res }); i.src = src(ref); return s
+  s.ready = new Promise(res => { i.onload = () => {
+    c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 12; c.shadowOffsetY = 5
+    if (i.own) { // profile picture: round, in a ring of the player's colour
+      c.fillStyle = color || '#5b7f8a'; c.beginPath(); c.arc(80, 80, 62, 0, 7); c.fill(); c.shadowColor = 'transparent'
+      c.beginPath(); c.arc(80, 80, 56, 0, 7); c.clip(); c.drawImage(i, 24, 24, 112, 112)
+    } else c.drawImage(i, 18, 18, 124, 124)
+    res()
+  }; i.onerror = () => { if (i.own) { i.own = false; i.src = src(ref) } else res() } }); i.own = !!img; i.src = img ? src(img, true) : src(ref); return s
 }
 
 const still = matchMedia('(prefers-reduced-motion:reduce)')
 const saved = () => { try { return localStorage.getItem('stillStart') === '1' } catch { return false } }
-/** members: [{name, color}] walk in front; the rest of the party are stock heroes. side: where the party stands, 0..1 */
+/** members: [{name, color, img}] walk in front; the rest of the party are stock heroes. side: where the party stands, 0..1 */
 export function Crypt({ members = [], side = 0.5 }) {
-  const cv = useRef(), sc = useRef(), [off, so] = useState(saved() || still.matches), refs = [...members.slice(0, 4).map(m => autoToken(m.name, /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : undefined)), ...HEROES].slice(0, 4), key = refs.join()
+  const cv = useRef(), sc = useRef(), [off, so] = useState(saved() || still.matches), refs = [...members.slice(0, 4).map(m => { const color = /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : undefined; return { ref: autoToken(m.name, color), img: m.img, color } }), ...HEROES.map(ref => ({ ref }))].slice(0, 4), key = JSON.stringify(refs)
   useEffect(() => { const s = sc.current; if (!s) return; s.setTokens(refs); Promise.all(s.tokens.map(x => x.ready)).then(() => s.draw()) }, [key])
   useEffect(() => {
     const el = cv.current, host = el.parentElement, s = (sc.current = new Scene(el, refs, side)); let raf = 0, last = 0, seen = true, dead = false

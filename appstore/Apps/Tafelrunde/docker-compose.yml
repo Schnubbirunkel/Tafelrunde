@@ -100,5 +100,5 @@ x-casaos:
       de_DE: |
         Das erste Konto, das du anlegst, wird Admin. Leg es an, bevor du die Adresse öffentlich machst.
   release_notes:
-    en_US: "New dice sound: real, uncut recordings, two in turn."
-    de_DE: "Neues Würfelgeräusch: echte, ungeschnittene Aufnahmen, zwei im Wechsel."
+    en_US: "New: profile pictures, with cropping, shown at the table, in chat and on the start page."
+    de_DE: "Neu: eigenes Profilbild mit Zuschneiden, sichtbar am Tisch, im Chat und auf der Startseite."
