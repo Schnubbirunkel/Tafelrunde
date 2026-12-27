@@ -112,6 +112,12 @@ test('questions find the page that explains the rule, in German and English book
   const r = await ai.askRules({ question: 'Wie funktionieren Sanity Würfe?', system: 'CoC', books: [de], lang: 'German' })
   assert.deepEqual([round, r.sources, r.missing], [2, [{ book: 'b1', page: 40 }], undefined]); assert.match(seen.at(-1).messages[0].content, /language of the question/)
 })
+test('answers have the same layout with every model', () => {
+  assert.equal(ai.layout({ short: '**Wurf mit 1W100** [1].', points: [{ label: 'Erfolg:', text: 'Wenig Verlust [1].' }, { label: '', text: '- Kein Bonuswürfel' }, 'Nur Text', {}] }), '**Wurf mit 1W100 [1].**\n\n- **Erfolg:** Wenig Verlust [1].\n- Kein Bonuswürfel\n- Nur Text')
+  // one long paragraph instead of the parts
+  assert.equal(ai.layout({ answer: 'Ein Wurf mit 1W100. [1] Bei Erfolg z. B. kein Verlust, sonst 1/1W4+1 STA [2]. Es gibt keine Bonuswürfel.' }), '**Ein Wurf mit 1W100. [1]**\n\n- Bei Erfolg z. B. kein Verlust, sonst 1/1W4+1 STA [2].\n- Es gibt keine Bonuswürfel.')
+  assert.equal(ai.layout({ answer: 'Kurz.\n\n- a\n- b' }), 'Kurz.\n\n- a\n- b'); assert.equal(ai.layout({}), '')
+})
 test('stray Chinese words are translated or removed', async () => {
   let n = 0; reply = () => (n++ ? { a: 'Verluste und Zeiträume' } : { a: 'Verluste,以及 Zeiträume' }); assert.deepEqual(await ai.complete('s', 'u', 'x', {}), { a: 'Verluste und Zeiträume' })
   reply = () => ({ a: 'Verluste以及 Zeiträume', b: ['ok'] }); assert.deepEqual(await ai.complete('s', 'u', 'x', {}), { a: 'Verluste Zeiträume', b: ['ok'] })
